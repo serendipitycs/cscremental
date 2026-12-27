@@ -17,9 +17,9 @@ type checker enforce this.
 - **`packages/sim`** holds every game rule. It has no UI, DOM, Node, clock or `Math.random`, and it
   imports only types from `content`. Content is passed in as an argument.
 - **`packages/save`** turns game state into stored text and back. It knows nothing about rules.
-- **`packages/format`** turns amounts into text for people. The final notation isn't designed yet. To
-  change it, write a `Notation` and set `ACTIVE_NOTATION` in `format.ts`. Never format an amount
-  anywhere else, and never save formatted text.
+- **`packages/format`** turns amounts, gains and wait times into text for people. A setting
+  stores a key of `notations`, and `formatNum` and `formatMultiplier` take `notations[key]`. Never
+  format an amount anywhere else, and never save formatted text.
 - **`apps/web`** shows state and sends commands. It never calculates a price, income or drop itself.
 
 Packages export TypeScript source, and Node runs it directly. There is no build step between
