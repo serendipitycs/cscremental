@@ -49,12 +49,12 @@ function deliver(state: GameState, event: GameEvent) {
 	return { state: deliver(state), events: events.slice(1) };
 }
 
-/** As `ascend/` does it: the old recruits are still there when `ascended` arrives. */
+/** From inside the rules, as when a run ends by itself. A player's command would end the idle time. */
 function ascend(state: GameState): GameState {
-	const { ascensions } = state.permanent;
-	const run = { ...createRunState(), recruits: state.run.recruits };
-	const cleared = change(state, run, { ascensions: ascensions + 1 });
-	return deliver(cleared, { type: 'ascended', previousRun: state.run, renown: num(10) }).state;
+	const { rules, deliver } = createEngine(content);
+	const next = rules.apply(state, { type: 'ascend' });
+	if (typeof next === 'string') throw new Error(next);
+	return deliver(next);
 }
 
 function winCup(state: GameState) {
@@ -159,6 +159,16 @@ describe('the Coach', () => {
 		expect(SEATS.every((seat) => run.recruits[seat])).toBe(true);
 	});
 
+	it('waits while the player holds to fire, and signs once the shots stop', () => {
+		const holding = (ticksSinceShot: number): GameState => {
+			const { session } = samples.newTeam;
+			const range = { ...session.range, heldAim: { x: 80, y: 50 }, ticksSinceShot };
+			return { ...samples.newTeam, session: { idleTicks: MINUTE, range } };
+		};
+		expect(ticksUntilCoachSigns(holding(5))).toBe(10 * TICKS_PER_SECOND - 5);
+		expect(ticksUntilCoachSigns(holding(MINUTE))).toBe(0);
+	});
+
 	it('waits again after a command, and never signs before he arrives', () => {
 		const later = advance(samples.newTeam, content, 90).state;
 		const starred = mustApply(later, { type: 'starAlias', seat: 'entry', aliasId: 'alias-001' });
@@ -230,6 +240,13 @@ describe('subbing', () => {
 		expect(playsOn.run.player.isIn).toBe(true);
 		const stops = advance(quiet(state, MINUTE), content, 1).state;
 		expect(stops.run.player).toEqual({ seat: 'sniper', isIn: false });
+	});
+
+	it('leaves a player in who only holds to fire', () => {
+		const { session } = samples.readyToAscend;
+		const range = { ...session.range, heldAim: { x: 80, y: 50 }, ticksSinceShot: 5 };
+		const holding = { ...samples.readyToAscend, session: { idleTicks: 2 * MINUTE, range } };
+		expect(advance(holding, content, 1).state.run.player.isIn).toBe(true);
 	});
 
 	it('gives a player who subs in a new minute to start shooting', () => {
