@@ -1,0 +1,8 @@
+{
+	"version": 1,
+	"data": {
+		"tick": 1234,
+		"money": "1.2345678901234567e4321",
+		"upgradeLevels": { "placeholder-manual": 3 }
+	}
+}

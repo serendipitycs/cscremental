@@ -1,0 +1,23 @@
+{
+	"version": 1,
+	"data": {
+		"rng": [1, 2, 3, 4],
+		"inventory": [
+			{
+				"id": 1,
+				"itemId": "placeholder-item-a",
+				"stars": 1,
+				"origin": { "kind": "case", "caseId": "placeholder-case" }
+			},
+			{
+				"id": 3,
+				"itemId": "placeholder-item-b",
+				"stars": 5,
+				"origin": { "kind": "case", "caseId": "placeholder-case" }
+			}
+		],
+		"nextCopyId": 4,
+		"loadout": [3],
+		"treeNodes": ["placeholder-root"]
+	}
+}

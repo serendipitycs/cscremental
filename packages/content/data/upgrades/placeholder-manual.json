@@ -1,0 +1,8 @@
+{
+	"id": "placeholder-manual",
+	"name": "Placeholder Manual Upgrade",
+	"description": "Raises income from the manual action.",
+	"baseCost": "10",
+	"costGrowth": 1.5,
+	"effects": [{ "stat": "manualIncome", "op": "add", "value": "1" }]
+}
