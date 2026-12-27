@@ -78,11 +78,17 @@ function Reveal({ opening, content, left, onOpenNext, onClose }: Props) {
 	const done = step.phase === 'done';
 	const skip = () => setIndex(steps.length - 1);
 
+	// All timers start together, so a slow frame doesn't delay the later steps.
 	useEffect(() => {
-		if (step.phase === 'done') return;
-		const timer = setTimeout(() => setIndex(index + 1), step.ms);
-		return () => clearTimeout(timer);
-	}, [step, index]);
+		if (done) return;
+		let start = 0;
+		const timers = steps.map((step, index) => {
+			const timer = setTimeout(() => setIndex(index), start);
+			if (step.phase !== 'done') start += step.ms;
+			return timer;
+		});
+		return () => timers.forEach(clearTimeout);
+	}, [steps, done]);
 
 	// Screen readers then read the result. No button gets the focus, so pressing a key twice to skip
 	// can't open the next case.
