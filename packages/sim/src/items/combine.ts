@@ -1,0 +1,219 @@
+import type { Content, Rarity } from '@cscremental/content';
+import type { Rules } from '../rules.ts';
+import {
+	RARITIES,
+	SEATS,
+	SLOTS,
+	type GameState,
+	type OwnedCopy,
+	type SlotId,
+	type Stars,
+} from '../state.ts';
+import { openSlots } from './index.ts';
+import { equippedIds, equipSeats } from './equip.ts';
+import { COPIES_PER_STAR, MAX_STARS, SPARES_PER_ITEM } from './numbers.ts';
+import { copyPower, powerOf } from './power.ts';
+
+/**
+ * What the Coach does with new copies: he fills the seats, combines what is left, puts useless
+ * copies with the spares and fills the seats again. Locked and equipped copies are never used up.
+ */
+export function settle(state: GameState, rules: Rules): GameState {
+	let next = equipSeats(state, rules.content, SEATS);
+	for (;;) {
+		const changed = combineOne(next, rules) ?? spareOne(next, rules);
+		if (!changed) return equipSeats(next, rules.content, SEATS);
+		next = changed;
+	}
+}
+
+/** The first copy gains the star and the best wear of all, and the others are used up. */
+export function combine(
+	state: GameState,
+	{ emit }: Rules,
+	target: OwnedCopy,
+	usedUp: readonly OwnedCopy[],
+): GameState {
+	const copy: OwnedCopy = {
+		...target,
+		stars: (target.stars + 1) as Stars,
+		wear: Math.min(target.wear, ...usedUp.map(({ wear }) => wear)),
+	};
+	const gone = new Set(usedUp.map(({ id }) => id));
+	const inventory = state.permanent.inventory
+		.filter(({ id }) => !gone.has(id))
+		.map((owned) => (owned.id === copy.id ? copy : owned));
+	emit({ type: 'copyUpgraded', copy });
+	return { ...state, permanent: { ...state.permanent, inventory } };
+}
+
+/** Null when nothing can be combined without using up a copy that is needed. */
+function combineOne(state: GameState, rules: Rules): GameState | null {
+	const needed = neededIds(state, rules.content);
+	const stacks = new Map<string, OwnedCopy[]>();
+	for (const copy of state.permanent.inventory) {
+		if (copy.locked || copy.stars >= MAX_STARS || !rules.content.items.has(copy.itemId)) continue;
+		const key = `${copy.itemId}/${copy.stars}`;
+		stacks.set(key, [...(stacks.get(key) ?? []), copy]);
+	}
+
+	for (const stack of stacks.values()) {
+		stack.sort((a, b) => a.wear - b.wear);
+		const inUse = stack.filter(({ id }) => needed.has(id));
+		const loose = stack.filter(({ id }) => !needed.has(id));
+		// A copy in use can gain the star where it is, but it can't be used up.
+		if (loose.length < COPIES_PER_STAR - Math.min(inUse.length, 1)) continue;
+		const best = stack[0]!;
+		const target = inUse.length === 0 || inUse.includes(best) ? best : inUse.at(-1)!;
+		// The best wear always moves up a star. The rest are the worst ones.
+		const usedUp = target === best ? [] : [best];
+		usedUp.push(...loose.slice(usedUp.length - (COPIES_PER_STAR - 1)));
+		return combine(state, rules, target, usedUp);
+	}
+	return null;
+}
+
+/**
+ * Equipped copies, and the best five of each slot at full strength. The second group matters while
+ * recruits still climb the ranks: they may use other copies for now, but want these later.
+ */
+function neededIds(state: GameState, content: Content): Set<number> {
+	const needed = equippedIds(state);
+	for (const slot of SLOTS) {
+		for (const { id } of strongestCopies(state, content, slot)) needed.add(id);
+	}
+	return needed;
+}
+
+/** At most one for each seat, strongest first, whatever the recruits can use right now. */
+function strongestCopies(state: GameState, content: Content, slot: SlotId): OwnedCopy[] {
+	return state.permanent.inventory
+		.filter(({ itemId }) => content.items.get(itemId)?.slot === slot)
+		.sort((a, b) => copyPower(b, content) - copyPower(a, content))
+		.slice(0, SEATS.length);
+}
+
+/** Null when every copy might still be useful. */
+function spareOne(state: GameState, rules: Rules): GameState | null {
+	const { content } = rules;
+	const { inventory } = state.permanent;
+	const needed = neededIds(state, content);
+	const weakest = new Map(
+		SLOTS.map((slot) => {
+			const copy = strongestCopies(state, content, slot)[SEATS.length - 1];
+			// With an empty seat, any copy is useful.
+			return [slot, copy ? copyPower(copy, content) : 0];
+		}),
+	);
+	const pinnedItems = pinnedItemIds(state);
+	const spare = inventory.find((copy) => {
+		const item = content.items.get(copy.itemId);
+		// There is no rarity after gold to exchange them for.
+		if (!item || item.rarity === 'gold' || copy.locked || needed.has(copy.id)) return false;
+		// Three of them could still raise the item that the player chose.
+		if (pinnedItems.has(item.id)) return false;
+		// Perfect wear, because combining could still bring a better one.
+		const potential = powerOf(RARITIES.indexOf(item.rarity), MAX_STARS, 0);
+		return potential <= weakest.get(item.slot)!;
+	});
+	return spare ? addSpare(state, rules, spare) : null;
+}
+
+/** Items that a pinned slot holds below the last star. */
+function pinnedItemIds({ permanent }: GameState): Set<string> {
+	const pinned = new Set(
+		SEATS.flatMap((seat) =>
+			SLOTS.flatMap((slot) => {
+				const equipped = permanent.loadouts[seat][slot];
+				return equipped?.pinned ? [equipped.copyId] : [];
+			}),
+		),
+	);
+	return new Set(
+		permanent.inventory.flatMap(({ id, itemId, stars }) =>
+			pinned.has(id) && stars < MAX_STARS ? [itemId] : [],
+		),
+	);
+}
+
+/**
+ * Once 30 are waiting, the player can choose what to get. The Coach chooses when more come in,
+ * because a save keeps only one best wear for each rarity.
+ */
+function addSpare(state: GameState, rules: Rules, copy: OwnedCopy): GameState {
+	const { rarity } = rules.content.items.get(copy.itemId)!;
+	let next = state;
+	while (next.permanent.spares[rarity].count >= SPARES_PER_ITEM) {
+		const itemId = coachItem(next, rules.content, rarity);
+		if (itemId === null) break;
+		next = exchange(next, rules, rarity, itemId);
+	}
+	const { permanent } = next;
+	const { count, bestWear } = permanent.spares[rarity];
+	const added = {
+		// A copy counts as all the 1-star copies that went into it.
+		count: count + COPIES_PER_STAR ** (copy.stars - 1),
+		bestWear: Math.min(bestWear, copy.wear),
+	};
+	return {
+		...next,
+		permanent: {
+			...permanent,
+			inventory: permanent.inventory.filter(({ id }) => id !== copy.id),
+			spares: { ...permanent.spares, [rarity]: added },
+		},
+	};
+}
+
+/** Items that spare copies of a rarity can pay for. Those of a season only come from its Tour. */
+export function spareItems(content: Content, rarity: Rarity): string[] {
+	const next = RARITIES[RARITIES.indexOf(rarity) + 1];
+	return [...content.items.values()]
+		.filter((item) => item.rarity === next && item.seasonId === undefined)
+		.map(({ id }) => id);
+}
+
+/** One for the weakest open slot, or null when content has none. */
+function coachItem(state: GameState, content: Content, rarity: Rarity): string | null {
+	const open = openSlots(state, content);
+	const power = (slot: SlotId) =>
+		strongestCopies(state, content, slot).reduce((sum, copy) => sum + copyPower(copy, content), 0);
+	const rank = (itemId: string) => {
+		const { slot } = content.items.get(itemId)!;
+		return open.includes(slot) ? power(slot) : Infinity;
+	};
+	const [best] = spareItems(content, rarity)
+		.map((itemId) => ({ itemId, rank: rank(itemId) }))
+		.sort((a, b) => (a.rank === b.rank ? 0 : a.rank - b.rank));
+	return best?.itemId ?? null;
+}
+
+/** Only for an item from `spareItems`, with enough spare copies. */
+export function exchange(
+	state: GameState,
+	{ emit }: Rules,
+	rarity: Rarity,
+	itemId: string,
+): GameState {
+	const { permanent } = state;
+	const { count, bestWear } = permanent.spares[rarity];
+	const copy: OwnedCopy = {
+		id: permanent.nextCopyId,
+		itemId,
+		stars: 1,
+		wear: bestWear,
+		origin: { kind: 'spares' },
+		locked: false,
+	};
+	emit({ type: 'sparesExchanged', rarity, copy });
+	return {
+		...state,
+		permanent: {
+			...permanent,
+			inventory: [...permanent.inventory, copy],
+			nextCopyId: permanent.nextCopyId + 1,
+			// The best wear went into the new copy, and nobody knows the wear of the others.
+			spares: { ...permanent.spares, [rarity]: { count: count - SPARES_PER_ITEM, bestWear: 1 } },
+		},
+	};
+}
