@@ -5,10 +5,18 @@ import type { CupEvent } from './cups/index.ts';
 import type { ItemEvent } from './items/index.ts';
 import type { RangeEvent } from './range/index.ts';
 import type { RecruitEvent } from './recruits/index.ts';
+import type { TreeEvent } from './tree/index.ts';
 
 /**
  * Something that happened, for other features to react to and screens to show. Each feature defines
  * its own. Events are never saved, so the state must already hold everything that matters later.
  */
 export type GameEvent =
-	AscendEvent | AwayEvent | CaseEvent | CupEvent | ItemEvent | RangeEvent | RecruitEvent;
+	| AscendEvent
+	| AwayEvent
+	| CaseEvent
+	| CupEvent
+	| ItemEvent
+	| RangeEvent
+	| RecruitEvent
+	| TreeEvent;
