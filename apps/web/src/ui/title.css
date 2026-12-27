@@ -4,7 +4,7 @@
 	display: grid;
 	grid-template-rows: 1fr auto;
 	gap: 1.5rem;
-	min-height: 100dvh;
+	flex: 1;
 	padding: clamp(1.25rem, 5vw, 5rem);
 	overflow: hidden;
 }

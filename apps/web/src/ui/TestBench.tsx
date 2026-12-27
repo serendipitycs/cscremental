@@ -56,10 +56,10 @@ export function TestBench({ snapshot, content, dispatch }: ScreenProps) {
 							return (
 								<li key={upgrade.id}>
 									<div>
-										<h3>{upgrade.name}</h3>
-										<p className="muted">
-											{upgrade.description} <span className="number">level {level}</span>
-										</p>
+										<h3>
+											{upgrade.name} <span className="muted number">level {level}</span>
+										</h3>
+										<p className="muted">{upgrade.description}</p>
 									</div>
 									<PriceButton
 										action={`Buy ${upgrade.name}`}

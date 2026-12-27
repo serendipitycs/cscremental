@@ -37,8 +37,12 @@
 	font-size: 100%;
 	font-stretch: 87%;
 	line-height: 1.45;
-	background: var(--background);
 	color: var(--text);
+	background:
+		radial-gradient(60rem 30rem at 85% -10rem, rgb(99 199 217 / 12%), transparent),
+		repeating-linear-gradient(115deg, rgb(255 255 255 / 1.2%) 0 1px, transparent 1px 14px),
+		var(--background);
+	background-attachment: fixed;
 }
 
 :root[data-text-size='large'] {
@@ -51,12 +55,13 @@
 
 body {
 	margin: 0;
+}
+
+/* A column, so a full-height page still fits when development adds its test controls on top. */
+#root {
+	display: flex;
+	flex-direction: column;
 	min-height: 100dvh;
-	background:
-		radial-gradient(60rem 30rem at 85% -10rem, rgb(99 199 217 / 12%), transparent),
-		repeating-linear-gradient(115deg, rgb(255 255 255 / 1.2%) 0 1px, transparent 1px 14px),
-		var(--background);
-	background-attachment: fixed;
 }
 
 h1,

@@ -2,8 +2,10 @@
 	--bar-height: 3.75rem;
 	--nav-height: 3.75rem;
 
+	flex: 1;
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);
+	grid-template-rows: auto 1fr;
 	padding-bottom: var(--nav-height);
 }
 
@@ -249,7 +251,6 @@
 		--nav-height: 0px;
 
 		grid-template-columns: 5.5rem minmax(0, 1fr);
-		grid-template-rows: auto 1fr;
 	}
 
 	.shell .rail {
