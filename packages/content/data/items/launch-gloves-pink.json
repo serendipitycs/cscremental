@@ -1,0 +1,12 @@
+{
+	"id": "launch-gloves-pink",
+	"name": "Velvet Rope",
+	"description": "Plush gloves that decide who gets onto the bombsite.",
+	"rarity": "pink",
+	"slot": "gloves",
+	"sideEffect": {
+		"stat": "cupTime",
+		"op": "multiply",
+		"value": "0.95"
+	}
+}

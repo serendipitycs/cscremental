@@ -1,0 +1,12 @@
+{
+	"id": "launch-blade-purple",
+	"name": "Cold Handshake",
+	"description": "A frosted blade for greeting people from behind.",
+	"rarity": "purple",
+	"slot": "blade",
+	"sideEffect": {
+		"stat": "cupFee",
+		"op": "multiply",
+		"value": "0.95"
+	}
+}

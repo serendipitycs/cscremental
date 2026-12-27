@@ -1,0 +1,12 @@
+{
+	"id": "launch-sidearm-purple",
+	"name": "Second Opinion",
+	"description": "A violet pistol for anyone who disagrees with the first shot.",
+	"rarity": "purple",
+	"slot": "sidearm",
+	"sideEffect": {
+		"stat": "focusGain",
+		"op": "multiply",
+		"value": "1.05"
+	}
+}

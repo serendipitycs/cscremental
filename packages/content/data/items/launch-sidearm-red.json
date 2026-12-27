@@ -1,0 +1,12 @@
+{
+	"id": "launch-sidearm-red",
+	"name": "Ninth Life",
+	"description": "A black pistol with eight claw marks and room for one more.",
+	"rarity": "red",
+	"slot": "sidearm",
+	"sideEffect": {
+		"stat": "focusGain",
+		"op": "multiply",
+		"value": "1.05"
+	}
+}
