@@ -1,0 +1,48 @@
+import { num, type GameEvent } from '@cscremental/sim';
+import { samples } from '@cscremental/sim/samples';
+import { describe, expect, it } from 'vitest';
+import { impactOf } from './impacts.ts';
+
+const { targets } = samples.targetTypes.session.range;
+type Hit = Extract<GameEvent, { type: 'targetHit' }>;
+const hit = (targetId: number, zone: Hit['zone'], change: Partial<Hit> = {}): Hit => ({
+	type: 'targetHit',
+	targetId,
+	zone,
+	pay: num(2),
+	streak: 1,
+	focusGain: 0.05,
+	focus: 0.4,
+	...change,
+});
+
+describe('impactOf', () => {
+	it('shows a hit where the player aimed', () => {
+		const aim = { x: 141, y: 31 };
+		expect(impactOf(hit(5, 'body'), targets, aim)).toMatchObject({ at: aim, falls: true });
+	});
+
+	it('shows it on the target when the aim was a lane or somewhere else', () => {
+		const head = { x: 140, y: 20 };
+		expect(impactOf(hit(5, 'head'), targets, { lane: 4 })).toMatchObject({ at: head });
+		expect(impactOf(hit(5, 'head'), targets, { x: 5, y: 5 })).toMatchObject({ at: head });
+		expect(impactOf(hit(5, 'head'), targets, null)).toMatchObject({ at: head });
+	});
+
+	it('leaves a target standing that takes more hits', () => {
+		expect(impactOf(hit(1, 'body'), targets, null)).toMatchObject({ falls: false });
+	});
+
+	it('shows what the hit paid, or what it did for Focus when it paid nothing', () => {
+		const reward = (change: Partial<Hit>) => impactOf(hit(5, 'body', change), targets, null);
+		expect(reward({})).toMatchObject({ reward: { kind: 'pay' } });
+		expect(reward({ pay: num(0) })).toMatchObject({ reward: { kind: 'focus', gain: 0.05 } });
+		expect(reward({ pay: num(0.001) })).toMatchObject({ reward: { kind: 'focus' } });
+		expect(reward({ pay: num(0), focus: 1 })).toMatchObject({ reward: { kind: 'fullFocus' } });
+	});
+
+	it('ignores targets that were never on screen, and other events', () => {
+		expect(impactOf(hit(99, 'body'), targets, null)).toBeNull();
+		expect(impactOf({ type: 'firstTeamCompleted' }, targets, null)).toBeNull();
+	});
+});

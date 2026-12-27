@@ -1,0 +1,87 @@
+import { formatNum } from '@cscremental/format';
+import { num } from '@cscremental/sim';
+import type { Locator, Page } from '@playwright/test';
+import { expect, test } from './test.ts';
+
+const amount = (value: number) => formatNum(num(value));
+
+// Real time moves CSS animations, even though the page's clock stands still.
+test.use({ contextOptions: { reducedMotion: 'reduce' } });
+
+/** Opens the range and waits for the first target. */
+async function openRange(page: Page) {
+	await page.goto('/');
+	await page.getByRole('button', { name: 'Play' }).click();
+	await expect(page.getByRole('heading', { name: 'Aim range' })).toBeVisible();
+	await page.clock.runFor(200);
+}
+
+async function centerOf(part: Locator) {
+	const box = (await part.first().boundingBox())!;
+	return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
+test('pays for hits by mouse, and reloads an empty magazine', async ({ page }) => {
+	await openRange(page);
+	const money = page.getByTestId('money');
+	const ammo = page.getByTestId('ammo');
+	const stage = page.getByTestId('range-stage');
+
+	const head = await centerOf(page.locator('.target-head'));
+	await page.mouse.click(head.x, head.y);
+	await expect(money).toHaveText(amount(2));
+	await expect(stage).toContainText(`+${amount(2)}`);
+	await expect(ammo).toHaveText('9 / 10');
+
+	// The feedback goes away without motion too.
+	await page.clock.runFor(1000);
+	await expect(stage).not.toContainText('+');
+
+	const corner = (await stage.boundingBox())!;
+	for (let shot = 0; shot < 9; shot++) await page.mouse.click(corner.x + 2, corner.y + 2);
+	await expect(stage).toContainText('Miss');
+	await expect(ammo).toHaveText('0 / 10');
+	await page.mouse.click(corner.x + 2, corner.y + 2);
+	await expect(stage).toContainText('Reloading');
+	await page.clock.runFor(2000);
+	await expect(ammo).toHaveText('10 / 10');
+	await expect(money).toHaveText(amount(2));
+});
+
+test('buys an upgrade with money from the range', async ({ page }) => {
+	await openRange(page);
+	const upgrade = page.getByRole('listitem').filter({ hasText: 'Steady Grip' });
+	const buy = upgrade.getByRole('button');
+	await expect(buy).toBeDisabled();
+	for (let hit = 0; hit < 5; hit++) {
+		const head = await centerOf(page.locator('.target-head'));
+		await page.mouse.click(head.x, head.y);
+		await page.clock.runFor(500);
+	}
+	await buy.click();
+	await expect(upgrade).toContainText('level 1');
+});
+
+test('keeps five lanes on keys 1 to 5 after a reload', async ({ page }) => {
+	await openRange(page);
+	await page.getByRole('radio', { name: 'Five lanes' }).check();
+	await page.reload();
+	await page.clock.runFor(200);
+	const lit = page.getByRole('button', { name: 'target up' });
+	const lane = /Lane (\d)/.exec((await lit.first().getAttribute('aria-label'))!)![1]!;
+	await page.keyboard.press(lane);
+	await expect(page.getByTestId('money')).toHaveText(amount(1));
+});
+
+test.describe('on a phone', () => {
+	test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+	test('pays for a tap and keeps the page where it is', async ({ page }) => {
+		await openRange(page);
+		const body = await centerOf(page.locator('.target-body'));
+		await page.touchscreen.tap(body.x, body.y);
+		await expect(page.getByTestId('money')).toHaveText(amount(1));
+		const width = await page.evaluate(() => document.documentElement.scrollWidth);
+		expect(width).toBeLessThanOrEqual(390);
+	});
+});
