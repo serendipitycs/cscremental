@@ -1,0 +1,169 @@
+/* Shapes in the item icons take these classes instead of fixed colors, so all art shares one palette. */
+.item-icon {
+	flex: none;
+	width: var(--item-size, 5.5rem);
+	height: var(--item-size, 5.5rem);
+	/* Separates shapes from each other, so they stay clear at small sizes. */
+	stroke: var(--background);
+	stroke-width: 1.4;
+	stroke-linejoin: round;
+	stroke-linecap: round;
+}
+
+.art-main {
+	fill: var(--rarity);
+}
+
+.art-lit {
+	fill: color-mix(in srgb, var(--rarity) 45%, white);
+}
+
+.art-deep {
+	fill: color-mix(in srgb, var(--rarity) 52%, #10161b);
+}
+
+.art-white {
+	fill: #f2f6f8;
+}
+
+.art-silver {
+	fill: #b9c7d1;
+}
+
+.art-steel {
+	fill: #7d909e;
+}
+
+.art-dark {
+	fill: #46555f;
+}
+
+.art-ink {
+	fill: #202a32;
+}
+
+.art-glass {
+	fill: color-mix(in srgb, var(--rarity) 72%, transparent);
+	stroke: color-mix(in srgb, var(--rarity) 45%, white);
+}
+
+[class^='art-line'],
+[class^='art-digit'],
+[class^='art-rope'],
+.art-stitch,
+.art-chip-edge {
+	fill: none;
+}
+
+[class^='art-line'] {
+	stroke-width: 2.2;
+}
+
+.art-line-main {
+	stroke: var(--rarity);
+}
+
+.art-line-lit {
+	stroke: color-mix(in srgb, var(--rarity) 40%, white);
+}
+
+.art-line-deep {
+	stroke: color-mix(in srgb, var(--rarity) 45%, #10161b);
+}
+
+.art-line-silver {
+	stroke: #b9c7d1;
+}
+
+.art-line-steel {
+	stroke: #7d909e;
+}
+
+.art-line-dark,
+.art-line-ink {
+	stroke: #202a32;
+}
+
+.art-stitch {
+	stroke: color-mix(in srgb, var(--rarity) 35%, white);
+	stroke-width: 1.6;
+	stroke-dasharray: 3 3.4;
+}
+
+.art-chip-edge {
+	stroke: var(--rarity);
+	stroke-width: 4;
+	stroke-dasharray: 4 3.85;
+	stroke-linecap: butt;
+}
+
+.art-rope-edge {
+	stroke-width: 7.5;
+}
+
+.art-rope {
+	stroke: color-mix(in srgb, var(--rarity) 45%, white);
+	stroke-width: 4.8;
+}
+
+[class^='art-digit'] {
+	stroke: #fff;
+	stroke-width: 3.2;
+	stroke-linecap: square;
+	stroke-linejoin: miter;
+}
+
+.art-digit-dim {
+	stroke: color-mix(in srgb, var(--rarity) 60%, white);
+}
+
+.art-digit-ink {
+	stroke: #202a32;
+	stroke-width: 2.6;
+}
+
+.rarity-mark {
+	flex: none;
+	width: 1em;
+	height: 1em;
+	fill: var(--rarity);
+	vertical-align: -0.125em;
+}
+
+.item-plate {
+	--plate: var(--item-size, 5.5rem);
+
+	position: relative;
+	display: inline-grid;
+	place-items: center;
+	flex: none;
+	width: var(--plate);
+	height: var(--plate);
+	border: 1px solid var(--line);
+	border-bottom: 3px solid var(--rarity);
+	border-radius: var(--radius);
+	background:
+		radial-gradient(
+			75% 90% at 50% 110%,
+			color-mix(in srgb, var(--rarity) 48%, transparent),
+			transparent
+		),
+		var(--control);
+}
+
+.item-plate .item-icon {
+	width: 84%;
+	height: 84%;
+}
+
+/* A dark corner keeps the mark clear of the picture behind it. */
+.item-plate .rarity-mark {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: clamp(0.875rem, calc(var(--plate) * 0.24), 1.5rem);
+	height: clamp(0.875rem, calc(var(--plate) * 0.24), 1.5rem);
+	padding: 0.0625rem;
+	border-bottom-right-radius: var(--radius);
+	background: rgb(11 15 19 / 80%);
+}
