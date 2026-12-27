@@ -1,7 +1,7 @@
 # CSCREMENTAL
 
-Simple incremental browser game themed around CS2, with original names and art. The core loop is
-still being designed, so the app is a test bench with placeholder content.
+Simple incremental browser game themed around CS2, with original names and art. The core loop
+isn't built yet, so the app is a test bench with placeholder content.
 
 ## Run it
 
