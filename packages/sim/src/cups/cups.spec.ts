@@ -4,6 +4,7 @@ import { applyCommand } from '../commands.ts';
 import { content, contentFiles } from '../content.fixture.ts';
 import { createEngine } from '../engine.ts';
 import { num } from '../num.ts';
+import type { FeatureRules } from '../rules.ts';
 import { samples } from '../samples.fixture.ts';
 import type { GameState, PermanentState, RunState } from '../state.ts';
 import { cupBlocker, cupMultiplier, cupRules, nextCup } from './index.ts';
@@ -118,6 +119,26 @@ describe('winning the last cup', () => {
 		]);
 		expect(state.permanent.bestCircuit).toBe(1);
 		expect(nextCup(state, content)).toBeNull();
+	});
+
+	it('counts the win before other features hear of it, and leaves the circuit to them', () => {
+		const heard: [string, RunState][] = [];
+		const listener: FeatureRules<never> = {
+			commands: {},
+			onEvent: (state, { type }) => {
+				heard.push([type, state.run]);
+				return state;
+			},
+		};
+		const start = withRun(final, { circuitStartTick: 1234 });
+		const { rules, deliver } = createEngine(content, [listener]);
+		deliver(cupRules.onTick!(start, rules));
+		// Only these change. Caliber depends on `cupsWon`, and automatic ascending on the circuit.
+		const run = { ...start.run, cupsWon: 6, activeCup: null };
+		expect(heard).toEqual([
+			['cupWon', run],
+			['circuitWon', run],
+		]);
 	});
 
 	it('never lowers the best circuit', () => {
