@@ -1,2 +1,3 @@
-export { formatNum } from './format.ts';
-export { scientificNotation, type Notation } from './notation.ts';
+export { formatMultiplier, formatNum } from './format.ts';
+export { notations, type Notation, type NotationName } from './notation.ts';
+export { formatReadyIn, formatWait } from './wait.ts';
