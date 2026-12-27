@@ -1,5 +1,5 @@
 import { formatNum } from '@cscremental/format';
-import { RANKS, SEATS, type GameState } from '@cscremental/sim';
+import { RANKS, SEATS, TICKS_PER_SECOND, type GameState } from '@cscremental/sim';
 import { sampleContent as content, samples } from '@cscremental/sim/samples';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -34,6 +34,17 @@ describe('RecruitsScreen', () => {
 		expect(count(html, 'Coach&#x27;s pick')).toBe(SEATS.length);
 		expect(html).toContain('Sign all 5');
 		expect(html).toContain('aria-pressed="true" aria-label="Star Sample_19"');
+	});
+
+	it('counts down until the Coach signs by himself', () => {
+		const { session } = samples.newTeam;
+		const waiting = {
+			...samples.newTeam,
+			run: { ...samples.newTeam.run, tick: 1000 },
+			session: { ...session, idleTicks: 3 * TICKS_PER_SECOND },
+		};
+		expect(show(waiting)).toMatch(/role="timer">7s</);
+		expect(show(samples.aiming)).not.toContain('role="timer"');
 	});
 
 	it('only offers to sub out once that is unlocked', () => {

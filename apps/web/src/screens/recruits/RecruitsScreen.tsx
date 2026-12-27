@@ -1,5 +1,12 @@
 import type { Seat } from '@cscremental/content';
-import { SEATS, type RecruitCommand, type SeatId } from '@cscremental/sim';
+import { formatWait } from '@cscremental/format';
+import {
+	SEATS,
+	TICKS_PER_SECOND,
+	ticksUntilCoachSigns,
+	type RecruitCommand,
+	type SeatId,
+} from '@cscremental/sim';
 import { useEffect, useRef, useState } from 'react';
 import type { ScreenProps } from '../../ui/screens.ts';
 import { PlayerPanel } from './PlayerPanel.tsx';
@@ -30,6 +37,8 @@ export function RecruitsScreen({ snapshot, content, dispatch }: Props) {
 	const settled = seats.filter((seat) => !isChoosing(seat));
 	const unsigned = SEATS.filter((seat) => !recruits[seat] && offers[seat].length > 0);
 
+	const ticksLeft = ticksUntilCoachSigns(state);
+
 	// Signing removes the pressed button, so the seat's heading takes the focus over.
 	const signing = useRef<SeatId | null>(null);
 	useEffect(() => {
@@ -52,6 +61,7 @@ export function RecruitsScreen({ snapshot, content, dispatch }: Props) {
 
 			{choosing.length > 0 && (
 				<section className="recruit-board" aria-label="Recruits to sign">
+					<StarHint />
 					{choosing.map((seat) => (
 						<SeatOffers
 							key={seat.id}
@@ -63,12 +73,17 @@ export function RecruitsScreen({ snapshot, content, dispatch }: Props) {
 							onSign={(offer) => sign(seat.id, { type: 'signRecruit', seat: seat.id, offer })}
 						/>
 					))}
-					{state.permanent.coachUnlocked && unsigned.length > 0 && (
+					{ticksLeft !== null && unsigned.length > 0 && (
 						<div className="recruit-sign-all">
-							<p>
-								<strong>The Coach has marked his picks.</strong>{' '}
-								<span className="muted">He signs them himself if you do nothing.</span>
-							</p>
+							<div>
+								<p className="label">The Coach signs his picks in</p>
+								<p>
+									<span className="amount" role="timer">
+										{formatWait(ticksLeft / TICKS_PER_SECOND)}
+									</span>{' '}
+									<span className="muted">Sign or star anyone to restart the wait.</span>
+								</p>
+							</div>
 							<button
 								type="button"
 								className="primary"
@@ -85,9 +100,7 @@ export function RecruitsScreen({ snapshot, content, dispatch }: Props) {
 				<section className="recruit-team">
 					<header>
 						<h2>Team</h2>
-						<p className="muted">
-							Star one recruit per seat, and that seat offers them again in every run.
-						</p>
+						{choosing.length === 0 && <StarHint />}
 					</header>
 					<ul>
 						{settled.map((seat) => (
@@ -99,6 +112,14 @@ export function RecruitsScreen({ snapshot, content, dispatch }: Props) {
 				</section>
 			)}
 		</>
+	);
+}
+
+function StarHint() {
+	return (
+		<p className="muted">
+			Star one recruit per seat. That seat then offers them first, starting with your next team.
+		</p>
 	);
 }
 
