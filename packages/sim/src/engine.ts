@@ -17,8 +17,9 @@ import { teamRules } from './team/index.ts';
 import { treeRules } from './tree/index.ts';
 
 /**
- * Ticks and events reach the features in this order. The player's own shots come first. The Coach
- * spends what is left once everything else has happened, and ascending by itself comes last.
+ * Ticks and events reach the features in this order. The player's own shots come first. Items come
+ * before circuits, because where a team is placed depends on what it has equipped. The Coach spends
+ * what is left once everything else has happened, and ascending by itself comes last.
  */
 export const FEATURES: readonly FeatureRules<never>[] = [
 	placeholderRules,
@@ -26,9 +27,9 @@ export const FEATURES: readonly FeatureRules<never>[] = [
 	recruitRules,
 	teamRules,
 	cupRules,
-	circuitRules,
 	caseRules,
 	itemRules,
+	circuitRules,
 	ascendRules,
 	awayRules,
 	coachRules,
