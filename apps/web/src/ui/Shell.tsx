@@ -54,6 +54,7 @@ export function Shell({ session, snapshot }: { session: GameSession; snapshot: S
 		snapshot,
 		content,
 		dispatch: (command) => session.dispatch(command),
+		subscribeToEvents: session.subscribeToEvents,
 	};
 	const page = findPage();
 	const pageKey = `${page.id}/${page.tabId ?? ''}`;
