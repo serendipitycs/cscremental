@@ -1,0 +1,19 @@
+{
+	"id": "rifler",
+	"name": "Rifler",
+	"description": "Wins the fights that should be even.",
+	"order": 3,
+	"baseCost": "1.1e6",
+	"costGrowth": 1.15,
+	"incomePerLevel": "640",
+	"milestones": [
+		{ "level": 10, "multiplier": 2 },
+		{ "level": 25, "multiplier": 2 },
+		{ "level": 50, "multiplier": 2 },
+		{ "level": 75, "multiplier": 2 },
+		{ "level": 100, "multiplier": 2 },
+		{ "level": 150, "multiplier": 2 },
+		{ "level": 200, "multiplier": 2 }
+	],
+	"opensAfter": { "kind": "cup", "cupId": "trio-cup" }
+}

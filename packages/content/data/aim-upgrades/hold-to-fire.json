@@ -1,0 +1,11 @@
+{
+	"id": "hold-to-fire",
+	"name": "Hold to Fire",
+	"description": "Hold down to keep shooting, faster than one shot at a time.",
+	"baseCost": "1500",
+	"costGrowth": 1,
+	"maxLevel": 1,
+	"requires": ["auto-reload"],
+	"modifiers": [{ "stat": "fireRate", "op": "multiply", "value": "1.5" }],
+	"unlocks": ["holdToFire"]
+}

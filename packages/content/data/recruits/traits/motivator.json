@@ -1,0 +1,10 @@
+{
+	"id": "motivator",
+	"name": "Motivator",
+	"description": "All income is 2% higher.",
+	"modifier": {
+		"stat": "income",
+		"op": "multiply",
+		"value": "1.02"
+	}
+}

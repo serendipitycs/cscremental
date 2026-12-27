@@ -1,0 +1,11 @@
+{
+	"id": "squad-cup",
+	"name": "Squad Cup",
+	"description": "Teams of four, with no easy opponents left.",
+	"order": 3,
+	"entryFee": "2.8e6",
+	"seconds": 120,
+	"recruitsNeeded": 3,
+	"needsPlayer": true,
+	"incomeMultiplier": 1.5
+}

@@ -1,7 +1,7 @@
 # Working in this repository
 
-Run `npm run check` before you push. It runs the same checks as CI. The commands are listed in
-[README.md](README.md).
+Run `npm run check` before you push. It runs the same checks as a pull request. The commands
+are listed in [README.md](README.md).
 
 ## Package boundaries
 
@@ -17,9 +17,9 @@ type checker enforce this.
 - **`packages/sim`** holds every game rule. It has no UI, DOM, Node, clock or `Math.random`, and it
   imports only types from `content`. Content is passed in as an argument.
 - **`packages/save`** turns game state into stored text and back. It knows nothing about rules.
-- **`packages/format`** turns amounts into text for people. The final notation isn't designed yet. To
-  change it, write a `Notation` and set `ACTIVE_NOTATION` in `format.ts`. Never format an amount
-  anywhere else, and never save formatted text.
+- **`packages/format`** turns amounts, gains and wait times into text for people. A setting
+  stores a key of `notations`, and `formatNum` and `formatMultiplier` take `notations[key]`. Never
+  format an amount anywhere else, and never save formatted text.
 - **`apps/web`** shows state and sends commands. It never calculates a price, income or drop itself.
 
 Packages export TypeScript source, and Node runs it directly. There is no build step between
@@ -75,6 +75,18 @@ To avoid conflicts:
 
 Use original names, descriptions and art. Never use Valve's assets, skin names or case names.
 
+## Adding balance and browser tests
+
+- **Balance targets** are all in `tools/balance/src/targets.ts`. Test them against the real rules and
+  content in a `*.balance.spec.ts` file in the same folder. These run on every pull request, so keep
+  the whole set to a few seconds.
+- **Long simulations**, such as 100 ascensions, go in a `*.long.spec.ts` file there. They run once a
+  day on `main`, not on pull requests.
+- **Browser tests** are `*.spec.ts` files in `apps/web/e2e`. Import `test` from `./test.ts`, which
+  stops the page's clock and fails on page errors. Move time with `page.clock.runFor`, never with a
+  real wait. Write expected amounts with `formatNum`. There are no retries, so fix a test that fails
+  sometimes instead of running it again.
+
 ## Changing what is saved
 
 Run state is cleared by a new run, and permanent state is kept. Each is a section with its own
@@ -105,4 +117,4 @@ The review agent merges once CI and review pass, except for these, which need he
 - the save format: `packages/save`, or anything that changes `RunState`, `PermanentState` or the
   random generator in `packages/sim/src/rng.ts`
 - CI and deployment: `.github`, and the scripts in the root `package.json`
-- major balance changes
+- major balance changes, including any change to a target in `tools/balance/src/targets.ts`

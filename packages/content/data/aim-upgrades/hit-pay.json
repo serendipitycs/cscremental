@@ -1,0 +1,9 @@
+{
+	"id": "hit-pay",
+	"name": "Steady Grip",
+	"description": "Every hit pays more.",
+	"baseCost": "10",
+	"costGrowth": 1.46,
+	"maxLevel": 60,
+	"modifiers": [{ "stat": "hitPay", "op": "multiply", "value": "1.31" }]
+}

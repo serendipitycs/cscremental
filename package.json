@@ -17,15 +17,19 @@
 		"lint": "eslint . --max-warnings 0",
 		"format": "prettier --write .",
 		"format:check": "prettier --check .",
-		"typecheck": "tsc -p tsconfig.json && npm run typecheck --workspaces",
-		"test": "vitest run",
-		"test:watch": "vitest",
+		"typecheck": "tsc -p tsconfig.json && tsc -p apps/web/e2e && npm run typecheck --workspaces",
+		"test": "vitest run --project unit",
+		"test:watch": "vitest --project unit",
+		"test:balance": "vitest run --project balance",
+		"test:long": "vitest run --project long",
+		"test:browser": "playwright install --only-shell chromium && playwright test -c apps/web/e2e",
 		"content:validate": "node --experimental-strip-types packages/content/scripts/validate.ts",
 		"balance": "node --experimental-strip-types tools/balance/src/cli.ts",
-		"check": "npm run lint && npm run format:check && npm run typecheck && npm test && npm run content:validate && npm run balance && npm run build"
+		"check": "npm run lint && npm run format:check && npm run typecheck && npm test && npm run content:validate && npm run balance && npm run test:balance && npm run build && npm run test:browser"
 	},
 	"devDependencies": {
 		"@eslint/js": "^10.0.1",
+		"@playwright/test": "^1.66.1",
 		"@types/node": "^22.17.0",
 		"eslint": "^10.17.0",
 		"eslint-plugin-react-hooks": "^7.1.1",

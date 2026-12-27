@@ -28,6 +28,8 @@ jobs:
           - { name: Content validation, command: 'npm run content:validate' }
           - { name: Production build, command: 'npm run build' }
           - { name: Balance simulation, command: 'npm run -s balance | tee "$GITHUB_STEP_SUMMARY"' }
+          - { name: Balance targets, command: 'npm run test:balance' }
+          - { name: Browser test, command: 'npm run test:browser' }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -38,6 +40,14 @@ jobs:
       - run: ${{ matrix.command }}
         # Naming bash turns on pipefail, so a failing balance run isn't hidden by tee.
         shell: bash
+      # Only the browser test writes this folder. Open the trace at https://trace.playwright.dev.
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: browser-test-trace
+          path: apps/web/e2e/test-results
+          if-no-files-found: ignore
+          retention-days: 7
 
   # The one check to require in branch protection, so adding a check above needs no settings change.
   passed:

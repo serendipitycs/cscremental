@@ -1,0 +1,11 @@
+{
+	"id": "trio-cup",
+	"name": "Trio Cup",
+	"description": "Teams of three, and the first real crowd.",
+	"order": 2,
+	"entryFee": "9.4e5",
+	"seconds": 90,
+	"recruitsNeeded": 2,
+	"needsPlayer": true,
+	"incomeMultiplier": 1.5
+}
