@@ -2,8 +2,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createGameState } from '@cscremental/sim';
 import { describe, expect, it } from 'vitest';
-import { addBackup, listBackups } from './backups.ts';
-import { loadGame, restoreBackup, saveGame, serializeGame } from './save.ts';
+import { addBackup, areBackupsRecent, listBackups } from './backups.ts';
+import { listUsableBackups, loadGame, restoreBackup, saveGame, serializeGame } from './save.ts';
 import { MemoryStorage } from './storage.ts';
 
 const fixture = (file: string): unknown =>
@@ -14,40 +14,46 @@ const oldSave = JSON.stringify({
 	run: fixture('run-v1.json'),
 	permanent: fixture('permanent-v1.json'),
 });
-const backup = { versions: 'run 1, permanent 1', savedAt: 1000, text: oldSave };
+const backup = { versions: 'run 1, permanent 1', savedAt: 1000, keptAt: 1500, text: oldSave };
+const currentSave = serializeGame(createGameState('current'), 2000);
+const replaced = (text: string, now: number) => ({
+	versions: null,
+	savedAt: now,
+	keptAt: now,
+	text,
+});
 
 describe('backups', () => {
 	it('keep an old save exactly, and restoring it loads the same game again', async () => {
 		const storage = new MemoryStorage(oldSave);
-		const migrated = await loadGame(storage);
+		const migrated = await loadGame(storage, 1500);
 		await saveGame(storage, createGameState('damaged by a faulty migration'), 2000);
 		expect(await listBackups(storage)).toEqual([backup]);
 
-		await restoreBackup(storage, backup);
+		await restoreBackup(storage, backup, 3000);
 		expect(await storage.read()).toBe(oldSave);
-		expect(await loadGame(storage)).toEqual(migrated);
-		expect(await listBackups(storage)).toEqual([backup]);
+		expect(await loadGame(storage, 1500)).toEqual(migrated);
 	});
 
 	it('are made before a migration that fails, which leaves the save alone', async () => {
 		const broken = oldSave.replace('"rng":[1,2,3,4]', '"rng":[]');
 		const storage = new MemoryStorage(broken);
-		await expect(loadGame(storage)).rejects.toMatchObject({ code: 'corrupt' });
+		await expect(loadGame(storage, 1500)).rejects.toMatchObject({ code: 'corrupt' });
 		expect(await listBackups(storage)).toEqual([{ ...backup, text: broken }]);
+		expect(await listUsableBackups(storage)).toEqual([]);
 		expect(await storage.read()).toBe(broken);
 	});
 
 	it('are not made for a save that needs no migration', async () => {
-		const current = serializeGame(createGameState('seed'), 0);
-		const storage = new MemoryStorage(current);
-		await loadGame(storage);
+		const storage = new MemoryStorage(currentSave);
+		await loadGame(storage, 0);
 		expect(await storage.readBackups()).toBeNull();
 	});
 
 	it('stop the game from opening when they cannot be written', async () => {
 		const storage = new MemoryStorage(oldSave);
 		storage.writeBackups = () => Promise.reject(new Error('Storage is full'));
-		await expect(loadGame(storage)).rejects.toMatchObject({ code: 'no-backup' });
+		await expect(loadGame(storage, 0)).rejects.toMatchObject({ code: 'no-backup' });
 		expect(await storage.read()).toBe(oldSave);
 	});
 
@@ -59,17 +65,77 @@ describe('backups', () => {
 		expect(await listBackups(storage)).toEqual([later, newest]);
 	});
 
-	it('are not restored when the game cannot read them', async () => {
-		const storage = new MemoryStorage(oldSave);
-		await expect(restoreBackup(storage, { ...backup, text: '{' })).rejects.toThrow();
-		expect(await storage.read()).toBe(oldSave);
+	it('still load when they were stored without the time they were made', async () => {
+		const storage = new MemoryStorage();
+		const { versions, savedAt, text } = backup;
+		await storage.writeBackups(JSON.stringify([{ versions, savedAt, text }]));
+		expect(await listBackups(storage)).toEqual([{ ...backup, keptAt: savedAt }]);
 	});
 
 	it('count as empty when the list is damaged', async () => {
 		const storage = new MemoryStorage(oldSave);
 		await storage.writeBackups('{');
 		expect(await listBackups(storage)).toEqual([]);
-		await loadGame(storage);
+		await loadGame(storage, 1500);
+		expect(await listBackups(storage)).toEqual([backup]);
+	});
+
+	it('are recent for a week after the latest one was made', () => {
+		const week = 7 * 24 * 60 * 60 * 1000;
+		const later = { ...backup, keptAt: 5000 };
+		expect(areBackupsRecent([backup, later], 5000 + week - 1)).toBe(true);
+		expect(areBackupsRecent([backup, later], 5000 + week)).toBe(false);
+		expect(areBackupsRecent([], 0)).toBe(false);
+	});
+});
+
+describe('restoring a backup', () => {
+	it('keeps the replaced save, so it can be undone', async () => {
+		const storage = new MemoryStorage(currentSave);
+		await addBackup(storage, backup);
+		await restoreBackup(storage, backup, 3000);
+		expect(await listBackups(storage)).toEqual([backup, replaced(currentSave, 3000)]);
+
+		await restoreBackup(storage, replaced(currentSave, 3000), 4000);
+		expect(await storage.read()).toBe(currentSave);
+	});
+
+	it('keeps a save that the game cannot read, but does not offer it', async () => {
+		const storage = new MemoryStorage('{');
+		await addBackup(storage, backup);
+		await restoreBackup(storage, backup, 3000);
+		expect(await listBackups(storage)).toEqual([backup, replaced('{', 3000)]);
+		expect(await listUsableBackups(storage)).toEqual([backup]);
+	});
+
+	it('keeps the five latest replaced saves and every upgraded one', async () => {
+		const storage = new MemoryStorage(currentSave);
+		await addBackup(storage, backup);
+		for (let now = 1; now <= 7; now++) await restoreBackup(storage, backup, now);
+		const kept = await listBackups(storage);
+		expect(kept.map(({ keptAt }) => keptAt)).toEqual([backup.keptAt, 3, 4, 5, 6, 7]);
+	});
+
+	it('changes nothing when the backup cannot be read', async () => {
+		const storage = new MemoryStorage(currentSave);
+		await expect(restoreBackup(storage, { ...backup, text: '{' }, 0)).rejects.toThrow();
+		expect(await storage.read()).toBe(currentSave);
+		expect(await storage.readBackups()).toBeNull();
+	});
+
+	it('changes nothing when there is no room to keep the current save', async () => {
+		const storage = new MemoryStorage(currentSave);
+		storage.writeBackups = () => Promise.reject(new Error('Storage is full'));
+		await expect(restoreBackup(storage, backup, 0)).rejects.toMatchObject({ code: 'no-backup' });
+		expect(await storage.read()).toBe(currentSave);
+	});
+
+	it('removes the copy again when the backup itself cannot be written', async () => {
+		const storage = new MemoryStorage(currentSave);
+		await addBackup(storage, backup);
+		storage.write = () => Promise.reject(new Error('Storage is full'));
+		await expect(restoreBackup(storage, backup, 3000)).rejects.toThrow('Storage is full');
+		expect(await storage.read()).toBe(currentSave);
 		expect(await listBackups(storage)).toEqual([backup]);
 	});
 });

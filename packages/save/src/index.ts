@@ -1,7 +1,8 @@
-export { listBackups, type Backup } from './backups.ts';
+export { areBackupsRecent, type Backup } from './backups.ts';
 export { SaveError, type SaveErrorCode } from './errors.ts';
 export {
 	deserializeGame,
+	listUsableBackups,
 	loadGame,
 	restoreBackup,
 	saveGame,
