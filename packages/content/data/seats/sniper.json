@@ -1,0 +1,19 @@
+{
+	"id": "sniper",
+	"name": "Sniper",
+	"description": "Waits for one perfect shot.",
+	"order": 4,
+	"baseCost": "4.4e6",
+	"costGrowth": 1.15,
+	"incomePerLevel": "2.9e3",
+	"milestones": [
+		{ "level": 10, "multiplier": 2 },
+		{ "level": 25, "multiplier": 2 },
+		{ "level": 50, "multiplier": 2 },
+		{ "level": 75, "multiplier": 2 },
+		{ "level": 100, "multiplier": 2 },
+		{ "level": 150, "multiplier": 2 },
+		{ "level": 200, "multiplier": 2 }
+	],
+	"opensAfter": { "kind": "cup", "cupId": "squad-cup" }
+}

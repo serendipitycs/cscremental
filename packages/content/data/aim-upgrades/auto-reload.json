@@ -1,0 +1,9 @@
+{
+	"id": "auto-reload",
+	"name": "Auto-Reload",
+	"description": "Reloads for you, so you never have to stop shooting.",
+	"baseCost": "250",
+	"costGrowth": 1,
+	"maxLevel": 1,
+	"unlocks": ["autoReload"]
+}
