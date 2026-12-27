@@ -1,0 +1,9 @@
+{
+	"version": 1,
+	"savedAt": 1798329600000,
+	"data": {
+		"tick": 1234,
+		"money": "1.5e30",
+		"upgradeLevels": { "placeholder-manual": 3 }
+	}
+}

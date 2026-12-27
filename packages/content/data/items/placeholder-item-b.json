@@ -1,0 +1,6 @@
+{
+	"id": "placeholder-item-b",
+	"name": "Placeholder Item B",
+	"description": "Stands in for a rare drop.",
+	"effects": [{ "stat": "passiveIncome", "op": "multiply", "value": 1.5 }]
+}

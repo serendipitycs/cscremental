@@ -1,0 +1,10 @@
+{
+	"id": "placeholder-case",
+	"name": "Placeholder Case",
+	"description": "Stands in for the first case.",
+	"price": "25",
+	"drops": [
+		{ "itemId": "placeholder-item-a", "weight": 9 },
+		{ "itemId": "placeholder-item-b", "weight": 1 }
+	]
+}

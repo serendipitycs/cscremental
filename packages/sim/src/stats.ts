@@ -1,0 +1,40 @@
+import type { Content, Effect } from '@cscremental/content';
+import { num, type Num } from './num.ts';
+import { countOf, type GameState } from './state.ts';
+
+export interface Stats {
+	/** Money per manual action. */
+	readonly manualIncome: Num;
+	/** Money per second. */
+	readonly passiveIncome: Num;
+}
+
+const PLACEHOLDER_BASE = { manualIncome: 1, passiveIncome: 0 };
+
+/** Each stat is (base + all additions) * all multipliers. Ids missing from content do nothing. */
+export function computeStats(state: GameState, content: Content): Stats {
+	const added = {
+		manualIncome: num(PLACEHOLDER_BASE.manualIncome),
+		passiveIncome: num(PLACEHOLDER_BASE.passiveIncome),
+	};
+	const multiplied = { manualIncome: num(1), passiveIncome: num(1) };
+
+	const apply = (effects: readonly Effect[], times: number) => {
+		for (const { stat, op, value } of effects) {
+			if (op === 'add') added[stat] = added[stat].add(value * times);
+			else multiplied[stat] = multiplied[stat].mul(num(value).pow(times));
+		}
+	};
+
+	for (const upgrade of content.upgrades.values()) {
+		const level = countOf(state.run.upgradeLevels, upgrade.id);
+		if (level > 0) apply(upgrade.effects, level);
+	}
+	for (const id of state.permanent.loadout) apply(content.items.get(id)?.effects ?? [], 1);
+	for (const id of state.permanent.treeNodes) apply(content.tree.get(id)?.effects ?? [], 1);
+
+	return {
+		manualIncome: added.manualIncome.mul(multiplied.manualIncome),
+		passiveIncome: added.passiveIncome.mul(multiplied.passiveIncome),
+	};
+}

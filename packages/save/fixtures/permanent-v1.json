@@ -1,0 +1,10 @@
+{
+	"version": 1,
+	"savedAt": 1798329600000,
+	"data": {
+		"rng": [1, 2, 3, 4],
+		"inventory": { "placeholder-item-a": 2 },
+		"loadout": ["placeholder-item-a"],
+		"treeNodes": ["placeholder-root"]
+	}
+}

@@ -1,0 +1,8 @@
+{
+	"id": "placeholder-passive",
+	"name": "Placeholder Passive Upgrade",
+	"description": "Earns money every second.",
+	"baseCost": "15",
+	"costGrowth": 1.25,
+	"effects": [{ "stat": "passiveIncome", "op": "add", "value": 1 }]
+}

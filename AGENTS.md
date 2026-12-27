@@ -1,0 +1,93 @@
+# Working in this repository
+
+Run `npm run check` before you push. It runs the same checks as CI. The commands are listed in
+[README.md](README.md).
+
+## Package boundaries
+
+```text
+content  <-  sim  <-  save  <-  web
+                 \-  balance
+```
+
+A package may only import from packages to its left. ESLint and the type checker enforce this.
+
+- **`packages/content`** owns the content types. The types come from the schemas in `schema.ts`.
+- **`packages/sim`** holds every game rule. It has no UI, DOM, Node, clock or `Math.random`, and it
+  imports only types from `content`. Content is passed in as an argument.
+- **`packages/save`** turns game state into stored text and back. It knows nothing about rules.
+- **`apps/web`** shows state and sends commands. It never calculates a price, income or drop itself.
+
+Packages export TypeScript source, and Node runs it directly. There is no build step between
+packages, so imports need the `.ts` extension, and enums and parameter properties don't work.
+
+## Style
+
+- Prettier and `.editorconfig` set the format: tabs, single quotes and semicolons. Run
+  `npm run format`.
+- Tests are `*.spec.ts` files beside the module they test.
+- Comments explain why, not what.
+- Pass the current time into functions. Only `main.tsx` and `clock.ts` in `apps/web` read the real
+  clock, and ESLint enforces it.
+- Add a dependency to the `package.json` of the package that uses it. npm also lets a package import
+  what another one installed, so a missing entry won't fail on its own.
+
+## Simulation rules
+
+- State is immutable. `advance` and `applyCommand` return a new state.
+- The same state, content and commands must give the same result. Use `rollWeighted` or
+  `nextUint32` for chance, and store the generator state they return.
+- Rolls match in every browser. Amounts can differ in the last digits, because JavaScript engines
+  may round `Math.pow` differently, so never compare amounts exactly between machines.
+- Use `Num` for any amount that can grow without limit. Create it with `num()`. Only `num.ts`
+  imports the big-number library.
+- Time is counted in ticks, `TICKS_PER_SECOND` per second. The app turns real time into ticks.
+
+## Adding content in parallel
+
+Each item, case, upgrade and tree node is its own file, and there is no index file to edit. Agents
+that add different entries never touch the same file.
+
+1. Create `packages/content/data/<kind>/<id>.json`. The `id` in the file must match the file name.
+   Copy a neighboring file for the fields, or read `packages/content/src/schema.ts`.
+2. Run `npm run content:validate`, then `npm run balance` if the entry affects progression.
+
+To avoid conflicts:
+
+- **Add entries in one pull request and change a schema in another.** A schema change touches every
+  file of that kind, so it lands first and alone.
+- **Take different ids.** Start the id with your theme, such as `harbor-`, when others add the same
+  kind.
+- **Edit a case's drop list in one pull request at a time.** It is the one file that several new
+  items may need.
+- **Never rename or delete an id that has been released.** Saves refer to it. Change the `name`
+  instead.
+- If `package-lock.json` conflicts, take the version from `main` and run `npm install`.
+
+Use original names, descriptions and art. Never use Valve's assets, skin names or case names.
+
+## Changing what is saved
+
+Run state is cleared by a new run, and permanent state is kept. Each is a section with its own
+version in `packages/save/src/sections`.
+
+To change the stored shape of a section:
+
+1. Append a migration to that section's `migrations`. This raises the version. Don't edit a
+   migration that has been released.
+2. Update the section's `schema` and `encode`.
+3. Add a `packages/save/fixtures/<section>-v<version>.json` for the new version, and update
+   `expected` in `fixtures.spec.ts`. Leave the older fixtures alone, because they stand for real
+   players' saves.
+
+Only one open pull request at a time may add a migration to a section, because two would claim the
+same version.
+
+## Changes that need Sylvie's approval
+
+The review agent merges once CI and review pass, except for these, which need her yes first:
+
+- the save format: `packages/save`, or anything that changes `RunState`, `PermanentState` or the
+  random generator in `packages/sim/src/rng.ts`
+- CI and deployment: `.github`, and the scripts in the root `package.json`
+- major balance changes
