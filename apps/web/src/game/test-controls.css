@@ -1,0 +1,20 @@
+/* Stays in the page flow, above the game, so it never covers a button being tested. */
+.test-controls {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 0.5rem 1.5rem;
+	padding: 0.5rem 1rem;
+	border-bottom: 1px dashed currentcolor;
+	font-size: 0.875rem;
+}
+
+.test-controls > div {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+}
+
+.test-controls button[aria-pressed='true'] {
+	outline: 2px solid currentcolor;
+}
