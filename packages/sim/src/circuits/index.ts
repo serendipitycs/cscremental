@@ -14,7 +14,8 @@ export type CircuitCommand = {
 
 /**
  * Missing: everything after the first Championship. That is `i3`. On `circuitWon` it moves the team
- * to the next circuit, and on `ascended` and `rankReached` it places the team.
+ * to the next circuit, and on `rankReached` it places the team again. Nobody is signed yet on
+ * `ascended`, so it places a new team once all five are signed and equipped.
  */
 export const circuitRules: FeatureRules<CircuitCommand> = {
 	commands: { buySource: notBuilt },
@@ -52,6 +53,16 @@ export function sourcePrice(
 	void circuit;
 	void levels;
 	return null;
+}
+
+/**
+ * Missing: always 1. What the endless circuits multiply team income by, including the circuits that
+ * placement skipped. `cupMultiplier` covers the cups in content.
+ */
+export function circuitMultiplier(state: GameState, content: Content): Num {
+	void state;
+	void content;
+	return num(1);
 }
 
 /** Missing: always 0. Money per second from all sources, from their levels only. */

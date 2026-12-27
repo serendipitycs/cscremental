@@ -1,5 +1,5 @@
 import type { Content } from '@cscremental/content';
-import type { Command, GameState } from '@cscremental/sim';
+import type { Command, CommandResult, GameEvent, GameState } from '@cscremental/sim';
 import type { ComponentType } from 'react';
 import type { Snapshot } from '../game/session.ts';
 
@@ -18,7 +18,10 @@ export type PlaceId = (typeof PLACES)[number]['id'];
 export interface ScreenProps {
 	readonly snapshot: Snapshot;
 	readonly content: Content;
-	readonly dispatch: (command: Command) => void;
+	/** The result says why nothing happened, or lists the events that the command caused. */
+	readonly dispatch: (command: Command) => CommandResult;
+	/** Delivers every event, also those that happen by themselves. Returns a function that stops it. */
+	readonly subscribeToEvents: (listener: (event: GameEvent) => void) => () => void;
 }
 
 export interface ScreenDefinition {
