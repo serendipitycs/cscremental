@@ -25,7 +25,7 @@ describe('saving and loading', () => {
 		const storage = new MemoryStorage();
 		const state = playedGame();
 		await saveGame(storage, state, 1000);
-		const loaded = await loadGame(storage);
+		const loaded = await loadGame(storage, 0);
 		expect(loaded).toEqual({ state, savedAt: 1000 });
 		expect(advance(loaded!.state, content, 500)).toEqual(advance(state, content, 500));
 	});
@@ -35,15 +35,15 @@ describe('saving and loading', () => {
 		const base = playedGame();
 		const state = { ...base, run: { ...base.run, money: num('1.1e12345').mul('1.3e678') } };
 		await saveGame(storage, state, 0);
-		expect((await loadGame(storage))?.state).toEqual(state);
+		expect((await loadGame(storage, 0))?.state).toEqual(state);
 	});
 
 	it('returns null when there is no save, and after clearing', async () => {
 		const storage = new MemoryStorage();
-		expect(await loadGame(storage)).toBeNull();
+		expect(await loadGame(storage, 0)).toBeNull();
 		await saveGame(storage, playedGame(), 0);
 		await storage.clear();
-		expect(await loadGame(storage)).toBeNull();
+		expect(await loadGame(storage, 0)).toBeNull();
 	});
 });
 
@@ -81,7 +81,7 @@ describe('unusable saves', () => {
 	])('refuses a newer %s and leaves the save in storage', async (_, newer) => {
 		expect(newer).not.toBe(save);
 		const storage = new MemoryStorage(newer);
-		await expect(loadGame(storage)).rejects.toMatchObject({ code: 'too-new' });
+		await expect(loadGame(storage, 0)).rejects.toMatchObject({ code: 'too-new' });
 		expect(await storage.read()).toBe(newer);
 	});
 

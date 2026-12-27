@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import {
 	exportSave,
+	listUsableBackups,
 	restoreBackup,
 	type Backup,
 	type SaveError,
@@ -11,6 +12,7 @@ import { RestoreButtons } from './SavePanel.tsx';
 interface Props {
 	error: SaveError;
 	storage: SaveStorage;
+	now: () => number;
 }
 
 const EXPLANATIONS: Partial<Record<SaveError['code'], string>> = {
@@ -21,7 +23,7 @@ const EXPLANATIONS: Partial<Record<SaveError['code'], string>> = {
 };
 
 /** Shown instead of the game when a save can't be read. Nothing is overwritten without asking. */
-export function RecoveryScreen({ error, storage }: Props) {
+export function RecoveryScreen({ error, storage, now }: Props) {
 	const [exported, setExported] = useState('');
 	const [restoreError, setRestoreError] = useState('');
 
@@ -33,9 +35,10 @@ export function RecoveryScreen({ error, storage }: Props) {
 		window.location.reload();
 	};
 
+	const listBackups = useCallback(() => listUsableBackups(storage), [storage]);
 	const restore = async (backup: Backup) => {
 		try {
-			await restoreBackup(storage, backup);
+			await restoreBackup(storage, backup, now());
 			window.location.reload();
 		} catch (failure) {
 			setRestoreError(failure instanceof Error ? failure.message : String(failure));
@@ -60,7 +63,7 @@ export function RecoveryScreen({ error, storage }: Props) {
 				<button type="button" className="danger" onClick={() => void deleteSave()}>
 					Delete save
 				</button>
-				<RestoreButtons storage={storage} onRestore={restore} />
+				<RestoreButtons listBackups={listBackups} onRestore={restore} />
 			</div>
 			{restoreError && (
 				<p className="error" role="alert">
