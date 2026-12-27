@@ -40,8 +40,10 @@ export function fire(state: GameState, aim: Aim, { content, emit }: Rules): Game
 		(zone === 'head' ? RANGE.headshotMultiplier : 1) * (1 + RANGE.streakBonus * range.streak);
 	const pay = hitPay(state, content, score);
 	const streak = Math.min(range.streak + 1, RANGE.maxStreak);
-	const gained = modifiedNumber(state, content, 'focusGain', RANGE.focusPerHit) * score;
-	emit({ type: 'targetHit', targetId: target.id, zone, pay, streak });
+	const gain = modifiedNumber(state, content, 'focusGain', RANGE.focusPerHit) * score;
+	const focus = Math.min(range.focus + gain, 1);
+	const focusGain = focus - range.focus;
+	emit({ type: 'targetHit', targetId: target.id, zone, pay, streak, focusGain, focus });
 
 	const next = withRange(shot, {
 		targets: range.targets.flatMap((other) => {
@@ -49,7 +51,7 @@ export function fire(state: GameState, aim: Aim, { content, emit }: Rules): Game
 			return other.hitsLeft > 1 ? [{ ...other, hitsLeft: other.hitsLeft - 1 }] : [];
 		}),
 		streak,
-		focus: Math.min(range.focus + gained, 1),
+		focus,
 		ticksSinceHit: 0,
 	});
 	return { ...next, run: { ...next.run, money: next.run.money.add(pay) } };

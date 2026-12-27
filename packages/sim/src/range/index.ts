@@ -40,6 +40,10 @@ export type RangeEvent =
 			readonly pay: Num;
 			/** After this hit. */
 			readonly streak: number;
+			/** What this hit added to the Focus bar, from 0 to 1. 0 when the bar was already full. */
+			readonly focusGain: number;
+			/** The Focus bar right after this hit. */
+			readonly focus: number;
 	  }
 	| { readonly type: 'shotMissed'; readonly aim: Aim };
 

@@ -44,7 +44,15 @@ describe('shoot', () => {
 		expect(body.state.run.money.toNumber()).toBe(1);
 		expect(body.state.session.range.targets).toEqual([]);
 		expect(body.events).toEqual([
-			{ type: 'targetHit', targetId: 1, zone: 'body', pay: num(1), streak: 1 },
+			{
+				type: 'targetHit',
+				targetId: 1,
+				zone: 'body',
+				pay: num(1),
+				streak: 1,
+				focusGain: 0.025,
+				focus: 0.025,
+			},
 		]);
 		const head = send(beginner(), { type: 'shoot', aim: HEAD });
 		expect(head.state.run.money.toNumber()).toBe(2);

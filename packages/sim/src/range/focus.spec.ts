@@ -72,6 +72,34 @@ describe('the Focus bar', () => {
 		expect(focusAfter({ x: 40, y: 50 }, 0.99)).toBe(1);
 	});
 
+	it('is told with each hit, counting only what still fits in the bar', () => {
+		const hitAt = (focus: number) => {
+			const state = withRange(aiming, { focus, streak: 0 });
+			const result = applyCommand(state, content, { type: 'shoot', aim: { x: 40, y: 50 } });
+			const hit = result.ok ? result.events[0] : null;
+			return hit?.type === 'targetHit' ? hit : null;
+		};
+		expect(hitAt(0.5)?.focusGain).toBeCloseTo(0.05);
+		expect(hitAt(0.5)?.focus).toBeCloseTo(0.55);
+		expect(hitAt(0.99)?.focusGain).toBeCloseTo(0.01);
+		expect(hitAt(1)).toMatchObject({ focusGain: 0, focus: 1 });
+	});
+
+	it('is told for held shots too, although the bar drains in the same tick', () => {
+		const held = withRange(aiming, {
+			focus: 0.5,
+			streak: 0,
+			heldAim: { x: 40, y: 50 },
+			holdProgress: 0.9,
+			ticksSinceShot: 5,
+		});
+		const { state, events } = advance(held, content, 1);
+		const hit = events.find((event) => event.type === 'targetHit');
+		expect(hit?.focusGain).toBeCloseTo(0.05);
+		expect(hit?.focus).toBe(state.session.range.focus);
+		expect(hit?.focus).toBeLessThan(0.55);
+	});
+
 	it('empties within half a minute once the player stops, and adds nothing while they are out', () => {
 		const full = withRange(aiming, { focus: 1 });
 		expect(focusBonus(full, content)).toBe(0.5);
