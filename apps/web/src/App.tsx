@@ -3,11 +3,12 @@ import { formatNum } from '@cscremental/format';
 import { computeStats, countOf, num, TICKS_PER_SECOND, upgradeCost } from '@cscremental/sim';
 import type { GameSession } from './game/session.ts';
 import { groupCopies } from './group-copies.ts';
+import { OtherTabScreen } from './OtherTabScreen.tsx';
 import { SavePanel } from './SavePanel.tsx';
 
 /** A test bench for the simulation, content and saves. The real game screens replace it. */
-export function App({ session }: { session: GameSession }) {
-	const { state, savedAt, saveError, lastDropId } = useSyncExternalStore(
+export function App({ session, onPlayHere }: { session: GameSession; onPlayHere: () => void }) {
+	const { state, savedAt, saveError, stopped, lastDropId } = useSyncExternalStore(
 		session.subscribe,
 		session.getSnapshot,
 	);
@@ -15,6 +16,8 @@ export function App({ session }: { session: GameSession }) {
 	const { run, permanent } = state;
 	const stats = computeStats(state, content);
 	const owned = useMemo(() => groupCopies(permanent.inventory), [permanent.inventory]);
+
+	if (stopped) return <OtherTabScreen onPlayHere={onPlayHere} />;
 
 	return (
 		<main>

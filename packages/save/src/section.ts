@@ -14,44 +14,28 @@ export interface Section<T> {
 	encode(value: T): unknown;
 }
 
-export interface DecodedSection<T> {
-	readonly value: T;
-	readonly savedAt: number;
-}
-
-const envelopeSchema = z.object({
+const storedSchema = z.object({
 	version: z.int().positive(),
-	/** Unix time in milliseconds. */
-	savedAt: z.number().nonnegative(),
 	data: z.unknown(),
 });
+
+export type StoredSection = z.infer<typeof storedSchema>;
 
 export function currentVersion(section: Pick<Section<unknown>, 'migrations'>): number {
 	return section.migrations.length + 1;
 }
 
-export function serializeSection<T>(section: Section<T>, value: T, savedAt: number): string {
-	return JSON.stringify({
-		version: currentVersion(section),
-		savedAt,
-		data: section.encode(value),
-	});
+export function encodeSection<T>(section: Section<T>, value: T): StoredSection {
+	return { version: currentVersion(section), data: section.encode(value) };
 }
 
-export function deserializeSection<T>(section: Section<T>, text: string): DecodedSection<T> {
-	let parsed: unknown;
-	try {
-		parsed = JSON.parse(text);
-	} catch {
-		throw new SaveError('corrupt', `The ${section.name} save is not valid JSON.`);
-	}
-
-	const envelope = envelopeSchema.safeParse(parsed);
-	if (!envelope.success) {
+export function decodeSection<T>(section: Section<T>, input: unknown): T {
+	const stored = storedSchema.safeParse(input);
+	if (!stored.success) {
 		throw new SaveError('corrupt', `The ${section.name} save has no valid header.`);
 	}
 
-	const { version, savedAt } = envelope.data;
+	const { version } = stored.data;
 	const latest = currentVersion(section);
 	if (version > latest) {
 		throw new SaveError(
@@ -60,7 +44,7 @@ export function deserializeSection<T>(section: Section<T>, text: string): Decode
 		);
 	}
 
-	let data = envelope.data.data;
+	let { data } = stored.data;
 	try {
 		for (const migrate of section.migrations.slice(version - 1)) data = migrate(data);
 	} catch (error) {
@@ -77,5 +61,5 @@ export function deserializeSection<T>(section: Section<T>, text: string): Decode
 			`The ${section.name} save is damaged: ${z.prettifyError(result.error)}`,
 		);
 	}
-	return { value: result.data, savedAt };
+	return result.data;
 }

@@ -19,11 +19,14 @@ export function startClock(session: GameSession): () => void {
 	const saving = setInterval(save, AUTOSAVE_MILLISECONDS);
 	document.addEventListener('visibilitychange', saveWhenHidden);
 	window.addEventListener('pagehide', save);
+	// Fires when another tab writes a save. Trying to save then stops this session.
+	window.addEventListener('storage', save);
 
 	return () => {
 		clearInterval(ticking);
 		clearInterval(saving);
 		document.removeEventListener('visibilitychange', saveWhenHidden);
 		window.removeEventListener('pagehide', save);
+		window.removeEventListener('storage', save);
 	};
 }

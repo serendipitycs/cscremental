@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { num } from '@cscremental/sim';
 import { describe, expect, it } from 'vitest';
-import { currentVersion, deserializeSection } from './section.ts';
+import { currentVersion, decodeSection } from './section.ts';
 import { permanentSection } from './sections/permanent.ts';
 import { runSection } from './sections/run.ts';
 
@@ -19,8 +19,18 @@ const expected = {
 	permanent: {
 		rng: [1, 2, 3, 4],
 		inventory: [
-			{ id: 1, itemId: 'placeholder-item-a', stars: 1 },
-			{ id: 3, itemId: 'placeholder-item-b', stars: 5 },
+			{
+				id: 1,
+				itemId: 'placeholder-item-a',
+				stars: 1,
+				origin: { kind: 'case', caseId: 'placeholder-case' },
+			},
+			{
+				id: 3,
+				itemId: 'placeholder-item-b',
+				stars: 5,
+				origin: { kind: 'case', caseId: 'placeholder-case' },
+			},
 		],
 		nextCopyId: 4,
 		loadout: [3],
@@ -41,8 +51,8 @@ describe.each([
 
 	it.each(files)('%s still loads', (file) => {
 		// The two sections have different value types, and this test only compares the result.
-		const load = deserializeSection as (target: unknown, text: string) => { value: unknown };
-		expect(load(section, read(file)).value).toEqual(value);
+		const decode = decodeSection as (target: unknown, stored: unknown) => unknown;
+		expect(decode(section, JSON.parse(read(file)))).toEqual(value);
 	});
 
 	it('match what the current version writes', () => {

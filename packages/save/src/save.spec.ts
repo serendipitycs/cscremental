@@ -47,30 +47,40 @@ describe('saving and loading', () => {
 	});
 });
 
-describe('damaged saves', () => {
+describe('unusable saves', () => {
 	const save = serializeGame(playedGame(), 0);
 
 	it.each([
-		['invalid JSON', { ...save, run: '{' }],
-		['a missing header', { ...save, run: '{}' }],
-		['a missing section', { run: save.run }],
-		[
-			'a star rating out of range',
-			{ ...save, permanent: save.permanent.replace('"stars":1', '"stars":6') },
-		],
-		[
-			'a reused copy id',
-			{ ...save, permanent: save.permanent.replace('"nextCopyId":2', '"nextCopyId":1') },
-		],
-		['negative money', { ...save, run: save.run.replace('"money":"', '"money":"-') }],
+		['invalid JSON', '{'],
+		['a missing header', '{}'],
+		['a missing section', JSON.stringify({ savedAt: 0, run: { version: 1, data: {} } })],
+		['a star rating out of range', save.replace('"stars":1', '"stars":6')],
+		['a copy without an origin', save.replace('"origin"', '"source"')],
+		['a reused copy id', save.replace('"nextCopyId":2', '"nextCopyId":1')],
+		['a copy that is equipped twice', save.replace('"loadout":[]', '"loadout":[1,1]')],
+		['an equipped copy that is not owned', save.replace('"loadout":[]', '"loadout":[999]')],
+		['a tree node owned twice', save.replace('"treeNodes":[]', '"treeNodes":["a","a"]')],
+		['negative money', save.replace('"money":"', '"money":"-')],
 	])('rejects %s', (_, damaged) => {
+		expect(damaged).not.toBe(save);
 		expect(() => deserializeGame(damaged)).toThrow(expect.objectContaining({ code: 'corrupt' }));
 	});
 
-	it('refuses a save from a newer game and leaves it in storage', async () => {
-		const newer = { ...save, permanent: save.permanent.replace('"version":1', '"version":99') };
+	it.each([
+		['version', save.replace('"permanent":{"version":1', '"permanent":{"version":99')],
+		['section', save.replace('"savedAt"', '"season":{},"savedAt"')],
+	])('refuses a newer %s and leaves the save in storage', async (_, newer) => {
+		expect(newer).not.toBe(save);
 		const storage = new MemoryStorage(newer);
 		await expect(loadGame(storage)).rejects.toMatchObject({ code: 'too-new' });
-		expect(await storage.read()).toEqual(newer);
+		expect(await storage.read()).toBe(newer);
+	});
+
+	it.each([NaN, -1])('never replace a good save, such as when money is %d', async (money) => {
+		const storage = new MemoryStorage(save);
+		const state = playedGame();
+		const broken = { ...state, run: { ...state.run, money: num(money) } };
+		await expect(saveGame(storage, broken, 0)).rejects.toMatchObject({ code: 'corrupt' });
+		expect(await storage.read()).toBe(save);
 	});
 });

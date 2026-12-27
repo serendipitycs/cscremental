@@ -12,10 +12,12 @@ describe('export and import', () => {
 	});
 
 	it('can export a damaged save', () => {
-		expect(importSave(exportSave({ run: 'broken é' }))).toEqual({ run: 'broken é' });
+		expect(importSave(exportSave('{broken é'))).toBe('{broken é');
 	});
 
 	it.each(['', 'hello', 'CSCREMENTAL-SAVE:###', 'CSCREMENTAL-SAVE:e30x'])('rejects %j', (text) => {
-		expect(() => importSave(text)).toThrow(expect.objectContaining({ code: 'corrupt' }));
+		expect(() => deserializeGame(importSave(text))).toThrow(
+			expect.objectContaining({ code: 'corrupt' }),
+		);
 	});
 });

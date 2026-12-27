@@ -12,6 +12,7 @@ export function SavePanel({ session, savedAt, saveError }: Props) {
 	const [message, setMessage] = useState('');
 
 	const importSave = async () => {
+		if (!window.confirm('Import this save? It replaces your current progress.')) return;
 		try {
 			await session.importText(text);
 			setMessage('Save imported.');

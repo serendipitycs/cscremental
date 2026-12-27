@@ -61,7 +61,10 @@ export function applyCommand(state: GameState, content: Content, command: Comman
 				droppedItemId: itemId,
 				state: {
 					run: { ...run, money: run.money.sub(opened.price) },
-					permanent: addCopy({ ...permanent, rng: roll.rng }, itemId),
+					permanent: addCopy({ ...permanent, rng: roll.rng }, itemId, {
+						kind: 'case',
+						caseId: opened.id,
+					}),
 				},
 			};
 		}

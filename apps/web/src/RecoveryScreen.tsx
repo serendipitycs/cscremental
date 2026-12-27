@@ -10,10 +10,11 @@ interface Props {
 export function RecoveryScreen({ error, storage }: Props) {
 	const [exported, setExported] = useState('');
 
-	const showExport = async () => setExported(exportSave(await storage.read()));
+	const showExport = async () => setExported(exportSave((await storage.read()) ?? ''));
 	const deleteSave = async () => {
 		if (!window.confirm('Delete this save? This erases all progress.')) return;
-		await storage.clear();
+		// If another tab changed the save in the meantime, it stays, and reloading shows it.
+		await storage.clear().catch(() => undefined);
 		window.location.reload();
 	};
 

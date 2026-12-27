@@ -1,40 +1,41 @@
-export const SECTION_NAMES = ['run', 'permanent'] as const;
+import { SaveError } from './errors.ts';
 
-export type SectionName = (typeof SECTION_NAMES)[number];
-
-/** The serialized text of each section. */
-export type SerializedSave = Readonly<Record<SectionName, string>>;
-
-/** Where saves live. A cloud save implements this interface and nothing else changes. */
+/**
+ * Where the save lives. A cloud save implements this interface and nothing else changes.
+ *
+ * The save is one text, so a write replaces all of it or none of it. Opening a case moves value
+ * from the run to the permanent section, and saving only one of them would lose or duplicate items.
+ */
 export interface SaveStorage {
-	/** Returns the sections that exist, or an empty object when there is no save. */
-	read(): Promise<Partial<SerializedSave>>;
+	/** Returns null when there is no save. */
+	read(): Promise<string | null>;
 	/**
-	 * Writes both sections or neither. Opening a case moves value from the run to the permanent
-	 * section, so writing only one of them would lose or duplicate items.
+	 * Throws a `conflict` SaveError when the stored save isn't the one that this object last read or
+	 * wrote. Without this, a forgotten tab would overwrite newer progress.
 	 */
-	write(save: SerializedSave): Promise<void>;
+	write(text: string): Promise<void>;
+	/** Deletes the save. Throws a `conflict` SaveError in the same case as `write`. */
 	clear(): Promise<void>;
 }
 
 export class MemoryStorage implements SaveStorage {
-	#save: Partial<SerializedSave>;
+	#text: string | null;
 
-	constructor(save: Partial<SerializedSave> = {}) {
-		this.#save = save;
+	constructor(text: string | null = null) {
+		this.#text = text;
 	}
 
-	read(): Promise<Partial<SerializedSave>> {
-		return Promise.resolve(this.#save);
+	read(): Promise<string | null> {
+		return Promise.resolve(this.#text);
 	}
 
-	write(save: SerializedSave): Promise<void> {
-		this.#save = { ...save };
+	write(text: string): Promise<void> {
+		this.#text = text;
 		return Promise.resolve();
 	}
 
 	clear(): Promise<void> {
-		this.#save = {};
+		this.#text = null;
 		return Promise.resolve();
 	}
 }
@@ -43,58 +44,44 @@ export class MemoryStorage implements SaveStorage {
 export type KeyValueStore = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
 /**
- * Saves to localStorage, one key per section. Every method does its work before it returns, so a
- * write started while the page is closing still lands.
+ * Saves to localStorage. Every method does its work before it returns, so a write started while the
+ * page is closing still lands.
  */
 export class BrowserStorage implements SaveStorage {
 	readonly #store: KeyValueStore;
-	readonly #prefix: string;
+	readonly #key: string;
+	#lastSeen: string | null = null;
 
-	constructor(store: KeyValueStore, prefix = 'cscremental') {
+	constructor(store: KeyValueStore, key = 'cscremental/save') {
 		this.#store = store;
-		this.#prefix = prefix;
+		this.#key = key;
 	}
 
 	// eslint-disable-next-line @typescript-eslint/require-await -- async turns throws into rejections
-	async read(): Promise<Partial<SerializedSave>> {
-		return this.#readNow();
+	async read(): Promise<string | null> {
+		this.#lastSeen = this.#store.getItem(this.#key);
+		return this.#lastSeen;
 	}
 
 	// eslint-disable-next-line @typescript-eslint/require-await -- async turns throws into rejections
-	async write(save: SerializedSave): Promise<void> {
-		const previous = this.#readNow();
-		try {
-			for (const name of SECTION_NAMES) this.#store.setItem(this.#key(name), save[name]);
-		} catch (error) {
-			this.#restore(previous);
-			throw error;
-		}
+	async write(text: string): Promise<void> {
+		this.#refuseUnseenSave();
+		this.#store.setItem(this.#key, text);
+		this.#lastSeen = text;
 	}
 
 	// eslint-disable-next-line @typescript-eslint/require-await -- async turns throws into rejections
 	async clear(): Promise<void> {
-		this.#restore({});
+		this.#refuseUnseenSave();
+		this.#store.removeItem(this.#key);
+		this.#lastSeen = null;
 	}
 
-	#key(name: SectionName): string {
-		return `${this.#prefix}/${name}`;
-	}
-
-	#readNow(): Partial<SerializedSave> {
-		const save: Partial<Record<SectionName, string>> = {};
-		for (const name of SECTION_NAMES) {
-			const text = this.#store.getItem(this.#key(name));
-			if (text !== null) save[name] = text;
-		}
-		return save;
-	}
-
-	#restore(save: Partial<SerializedSave>): void {
-		// Removing first frees the space that the old values need.
-		for (const name of SECTION_NAMES) this.#store.removeItem(this.#key(name));
-		for (const name of SECTION_NAMES) {
-			const text = save[name];
-			if (text !== undefined) this.#store.setItem(this.#key(name), text);
+	#refuseUnseenSave(): void {
+		const stored = this.#store.getItem(this.#key);
+		// A missing save is safe to replace, for example after the browser cleared its data.
+		if (stored !== null && stored !== this.#lastSeen) {
+			throw new SaveError('conflict', 'The stored save was changed by another tab.');
 		}
 	}
 }

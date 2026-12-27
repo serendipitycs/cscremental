@@ -4,6 +4,7 @@ import {
 	exportSave,
 	importSave,
 	loadGame,
+	SaveError,
 	saveGame,
 	serializeGame,
 	type SaveStorage,
@@ -22,6 +23,8 @@ export interface Snapshot {
 	/** Unix time in milliseconds, or null before the first save. */
 	readonly savedAt: number | null;
 	readonly saveError: string | null;
+	/** True once another tab plays. A stopped session never runs or saves again. */
+	readonly stopped: boolean;
 	/** The item from the last opened case. */
 	readonly lastDropId: string | null;
 }
@@ -55,15 +58,21 @@ export class GameSession {
 		this.#snapshot = snapshot;
 	}
 
-	/** Throws a SaveError when a save exists but can't be read. */
+	/**
+	 * Throws a SaveError when a save exists but can't be read. Saves at once, so that a tab that kept
+	 * running by mistake can no longer save over this one.
+	 */
 	static async open(options: SessionOptions): Promise<GameSession> {
 		const loaded = await loadGame(options.storage);
-		return new GameSession(options, {
+		const session = new GameSession(options, {
 			state: loaded?.state ?? createGameState(options.createSeed()),
 			savedAt: loaded?.savedAt ?? null,
 			saveError: null,
+			stopped: false,
 			lastDropId: null,
 		});
+		await session.save();
+		return session;
 	}
 
 	readonly getSnapshot = (): Snapshot => this.#snapshot;
@@ -74,6 +83,7 @@ export class GameSession {
 	};
 
 	passTime(milliseconds: number): void {
+		if (this.#snapshot.stopped) return;
 		this.#unspentMilliseconds += Math.min(Math.max(milliseconds, 0), MAX_CATCH_UP_MILLISECONDS);
 		const ticks = Math.floor(this.#unspentMilliseconds / MILLISECONDS_PER_TICK);
 		if (ticks === 0) return;
@@ -82,6 +92,7 @@ export class GameSession {
 	}
 
 	dispatch(command: Command): void {
+		if (this.#snapshot.stopped) return;
 		const result = applyCommand(this.#snapshot.state, this.content, command);
 		if (!result.ok) return;
 		this.#update({
@@ -92,13 +103,24 @@ export class GameSession {
 
 	/** Reports failures in the snapshot instead of throwing, so the game keeps running. */
 	async save(): Promise<void> {
+		if (this.#snapshot.stopped) return;
 		const savedAt = this.#options.now();
 		try {
 			await saveGame(this.#options.storage, this.#snapshot.state, savedAt);
 			this.#update({ savedAt, saveError: null });
 		} catch (error) {
+			if (error instanceof SaveError && error.code === 'conflict') {
+				this.#update({ stopped: true });
+				return;
+			}
 			this.#update({ saveError: error instanceof Error ? error.message : String(error) });
 		}
+	}
+
+	/** Saves for the last time, because another tab takes over. */
+	async stop(): Promise<void> {
+		await this.save();
+		this.#update({ stopped: true });
 	}
 
 	exportText(): string {

@@ -5,6 +5,7 @@ export {
 	countOf,
 	createGameState,
 	createRunState,
+	type CopyOrigin,
 	type GameState,
 	type OwnedCopy,
 	type PermanentState,

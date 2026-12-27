@@ -13,12 +13,16 @@ export interface RunState {
 /** A copy's star rating. New copies start at 1. */
 export type Stars = 1 | 2 | 3 | 4 | 5;
 
+/** How the player got a copy. Every way to get an item adds its own kind. */
+export type CopyOrigin = { readonly kind: 'case'; readonly caseId: string };
+
 /** One owned item. Copies of the same item stay separate, because each has its own stars. */
 export interface OwnedCopy {
 	/** Unique within a save and never reused. */
 	readonly id: number;
 	readonly itemId: string;
 	readonly stars: Stars;
+	readonly origin: CopyOrigin;
 }
 
 /** Kept across runs. */
@@ -51,8 +55,12 @@ export function createGameState(seed: string): GameState {
 }
 
 /** Adds a new 1-star copy of an item. */
-export function addCopy(permanent: PermanentState, itemId: string): PermanentState {
-	const copy: OwnedCopy = { id: permanent.nextCopyId, itemId, stars: 1 };
+export function addCopy(
+	permanent: PermanentState,
+	itemId: string,
+	origin: CopyOrigin,
+): PermanentState {
+	const copy: OwnedCopy = { id: permanent.nextCopyId, itemId, stars: 1, origin };
 	return {
 		...permanent,
 		inventory: [...permanent.inventory, copy],

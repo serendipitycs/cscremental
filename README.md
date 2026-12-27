@@ -23,7 +23,11 @@ To try the production build instead, at <http://localhost:4173>:
 npm run preview
 ```
 
-Each address keeps its own save. Use Export and Import in the game to move one across.
+Each address keeps its own save. Use Export and Import in the game to move one across. Only one tab
+can play at a time.
+
+To try the game on a phone in the same network, run `npm run dev -- --host` and open the network
+address it prints.
 
 ## Commands
 

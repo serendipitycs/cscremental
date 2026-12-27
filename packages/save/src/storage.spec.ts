@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BrowserStorage, type KeyValueStore, type SerializedSave } from './storage.ts';
+import { BrowserStorage, type KeyValueStore } from './storage.ts';
 
 /** Behaves like localStorage, and can run out of space. */
 class FakeStore implements KeyValueStore {
@@ -10,9 +10,7 @@ class FakeStore implements KeyValueStore {
 		return this.values.get(key) ?? null;
 	}
 	setItem(key: string, value: string) {
-		const others = [...this.values].filter(([existing]) => existing !== key);
-		const used = others.reduce((sum, [, text]) => sum + text.length, 0);
-		if (used + value.length > this.capacity) throw new Error('QuotaExceededError');
+		if (value.length > this.capacity) throw new Error('QuotaExceededError');
 		this.values.set(key, value);
 	}
 	removeItem(key: string) {
@@ -21,26 +19,46 @@ class FakeStore implements KeyValueStore {
 }
 
 describe('BrowserStorage', () => {
-	const first: SerializedSave = { run: 'run 1', permanent: 'permanent 1' };
-
-	it('stores each section under its own key and clears both', async () => {
+	it('stores the save under one key and clears it', async () => {
 		const store = new FakeStore();
 		const storage = new BrowserStorage(store);
-		await storage.write(first);
-		expect([...store.values.keys()]).toEqual(['cscremental/run', 'cscremental/permanent']);
-		expect(await storage.read()).toEqual(first);
+		await storage.write('first');
+		expect([...store.values]).toEqual([['cscremental/save', 'first']]);
+		expect(await storage.read()).toBe('first');
 		await storage.clear();
-		expect(await storage.read()).toEqual({});
+		expect(await storage.read()).toBeNull();
 	});
 
 	it('keeps the previous save when the browser runs out of space', async () => {
 		const store = new FakeStore();
 		const storage = new BrowserStorage(store);
-		await storage.write(first);
-		store.capacity = first.run.length + first.permanent.length;
-		await expect(storage.write({ run: 'run 2', permanent: 'permanent 2 grew' })).rejects.toThrow(
-			'QuotaExceededError',
-		);
-		expect(await storage.read()).toEqual(first);
+		await storage.write('first');
+		store.capacity = 5;
+		await expect(storage.write('second')).rejects.toThrow('QuotaExceededError');
+		expect(await storage.read()).toBe('first');
+		await storage.write('third');
+		expect(await storage.read()).toBe('third');
+	});
+
+	it('refuses to replace or delete a save it has not seen', async () => {
+		const store = new FakeStore();
+		const [older, newer] = [new BrowserStorage(store), new BrowserStorage(store)];
+		await older.write('from the older tab');
+		await expect(newer.write('unread')).rejects.toMatchObject({ code: 'conflict' });
+
+		await newer.read();
+		await newer.write('from the newer tab');
+		await expect(older.write('stale')).rejects.toMatchObject({ code: 'conflict' });
+		await expect(older.clear()).rejects.toMatchObject({ code: 'conflict' });
+		expect(await newer.read()).toBe('from the newer tab');
+	});
+
+	it('writes again after the browser cleared its data', async () => {
+		const store = new FakeStore();
+		const storage = new BrowserStorage(store);
+		await storage.write('first');
+		store.values.clear();
+		await storage.write('second');
+		expect(await storage.read()).toBe('second');
 	});
 });

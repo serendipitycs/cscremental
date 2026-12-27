@@ -10,7 +10,8 @@ content  <-  sim  <-  save    <-  web
                  <-  format  <-  web, balance
 ```
 
-A package may only import from packages to its left. ESLint and the type checker enforce this.
+A package may only import from packages to its left, and by name rather than by path. ESLint and the
+type checker enforce this.
 
 - **`packages/content`** owns the content types. The types come from the schemas in `schema.ts`.
 - **`packages/sim`** holds every game rule. It has no UI, DOM, Node, clock or `Math.random`, and it
@@ -77,7 +78,13 @@ Use original names, descriptions and art. Never use Valve's assets, skin names o
 ## Changing what is saved
 
 Run state is cleared by a new run, and permanent state is kept. Each is a section with its own
-version in `packages/save/src/sections`.
+version in `packages/save/src/sections`. Both are stored as one text, so a save is written completely
+or not at all.
+
+A save is checked before it is written, so state that can't be loaded again never replaces a good
+save. Only one tab plays at a time, which `playing-tab.ts` in `apps/web` arranges. As a second line
+of defense, `SaveStorage` refuses to overwrite a save that it didn't read or write itself, such as
+one from a newer version of the game.
 
 To change the stored shape of a section:
 
