@@ -33,10 +33,6 @@ export type CaseEvent =
 			readonly reason: 'cup' | 'newBestCircuit' | 'range';
 	  };
 
-/**
- * Missing: the Coach opening every waiting case after `autoAscended`, which needs no unlock. That
- * event comes with `t1`.
- */
 export const caseRules: FeatureRules<CaseCommand> = {
 	commands: {
 		buyCases: (state, { caseId, count }, rules) => {
@@ -72,7 +68,7 @@ export const caseRules: FeatureRules<CaseCommand> = {
 			const lootCase = newestCase(state, rules.content);
 			return lootCase ? giveCase(state, lootCase.id, 'newBestCircuit', rules) : state;
 		}
-		return state;
+		return event.type === 'autoAscended' ? openWaitingCases(state, rules) : state;
 	},
 };
 
@@ -95,6 +91,19 @@ function open(
 	const copies = permanent.inventory.slice(-count);
 	emit({ type: 'casesOpened', caseId: lootCase.id, copies });
 	return addCases({ ...state, permanent }, lootCase.id, -count);
+}
+
+/**
+ * The Coach does this without the `bulkOpening` unlock, so that idle players keep improving. Cases
+ * that content no longer has keep waiting.
+ */
+function openWaitingCases(state: GameState, { content, emit }: Rules): GameState {
+	let next = state;
+	for (const lootCase of content.cases.values()) {
+		const count = countOf(next.permanent.unopenedCases, lootCase.id);
+		if (count > 0) next = open(next, lootCase, count, content, emit);
+	}
+	return next;
 }
 
 function giveCase(

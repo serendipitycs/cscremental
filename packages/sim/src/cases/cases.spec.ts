@@ -170,6 +170,36 @@ describe('opening cases', () => {
 	});
 });
 
+describe('the Coach', () => {
+	const box = contentFiles['cases/box.json'] as object;
+	const twoCases = buildContent({
+		...contentFiles,
+		'cases/crate.json': { ...box, id: 'crate' },
+	});
+	const waiting = change(fresh, {
+		permanent: { ascensions: 3, unopenedCases: { box: 3, crate: 2, removed: 4 } },
+	});
+
+	it('opens every waiting case after ascending automatically, without the unlock', () => {
+		const { state, events } = react(waiting, { type: 'autoAscended' }, twoCases);
+		expect(state.permanent.unopenedCases).toEqual({ box: 0, crate: 0, removed: 4 });
+		const { inventory } = state.permanent;
+		expect(inventory).toHaveLength(5);
+		expect(events).toEqual([
+			{ type: 'casesOpened', caseId: 'box', copies: inventory.slice(0, 3) },
+			{ type: 'casesOpened', caseId: 'crate', copies: inventory.slice(3) },
+		]);
+	});
+
+	it('leaves them to the player after any other ascension, and does nothing without cases', () => {
+		const ascended: GameEvent = { type: 'ascended', previousRun: waiting.run, renown: num(10) };
+		expect(react(waiting, ascended, twoCases).state.permanent.unopenedCases).toEqual(
+			waiting.permanent.unopenedCases,
+		);
+		expect(react(fresh, { type: 'autoAscended' }).events).toEqual([]);
+	});
+});
+
 describe('drops', () => {
 	/** Opens through the real command, in batches so that the inventory stays short. */
 	function openMany(total: number, using: Content, treeLevels = {}): OwnedCopy[] {
