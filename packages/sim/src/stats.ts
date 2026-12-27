@@ -33,7 +33,9 @@ export function computeStats(state: GameState, content: Content): Stats {
 		const level = countOf(state.run.upgradeLevels, upgrade.id);
 		if (level > 0) apply(upgrade.effects, level);
 	}
-	for (const id of state.permanent.treeNodes) apply(content.tree.get(id)?.effects ?? [], 1);
+	for (const [id, level] of Object.entries(state.permanent.treeLevels)) {
+		apply(content.tree.get(id)?.effects ?? [], level);
+	}
 
 	return {
 		manualIncome: added.manualIncome.mul(multiplied.manualIncome),

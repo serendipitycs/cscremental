@@ -25,6 +25,11 @@ export function currentVersion(section: Pick<Section<unknown>, 'migrations'>): n
 	return section.migrations.length + 1;
 }
 
+/** The version that stored data was written with, or null when it has no valid header. */
+export function storedVersion(input: unknown): number | null {
+	return storedSchema.safeParse(input).data?.version ?? null;
+}
+
 export function encodeSection<T>(section: Section<T>, value: T): StoredSection {
 	return { version: currentVersion(section), data: section.encode(value) };
 }
