@@ -7,6 +7,8 @@ import { permanentSection } from './sections/permanent.ts';
 import { runSection } from './sections/run.ts';
 import type { SaveStorage } from './storage.ts';
 
+const OFFER_MILLISECONDS = 7 * 24 * 60 * 60 * 1000;
+
 export interface LoadedGame {
 	readonly state: GameState;
 	/** Unix time in milliseconds. */
@@ -124,6 +126,17 @@ export async function listUsableBackups(storage: SaveStorage): Promise<Backup[]>
 			return false;
 		}
 	});
+}
+
+/**
+ * The backups to offer while the game works: all usable ones for a week after the latest backup was
+ * made, then none. By then a bad upgrade or restore has shown, and going back would mostly cost
+ * progress. A new upgrade offers older backups again, because it may repair what an earlier one
+ * damaged. A copy that can't be read counts too, because it means that a restore just happened.
+ */
+export async function listRecentBackups(storage: SaveStorage, now: number): Promise<Backup[]> {
+	const isRecent = ({ keptAt }: Backup) => now - keptAt < OFFER_MILLISECONDS;
+	return (await listBackups(storage)).some(isRecent) ? listUsableBackups(storage) : [];
 }
 
 /**

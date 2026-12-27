@@ -1,10 +1,9 @@
 import type { Content } from '@cscremental/content';
 import {
-	areBackupsRecent,
 	deserializeGame,
 	exportSave,
 	importSave,
-	listUsableBackups,
+	listRecentBackups,
 	loadGame,
 	restoreBackup,
 	SaveError,
@@ -142,10 +141,8 @@ export class GameSession {
 	}
 
 	/** The backups to offer in the running game. Empty when going back is no longer useful. */
-	readonly listBackups = async (): Promise<Backup[]> => {
-		const backups = await listUsableBackups(this.#options.storage);
-		return areBackupsRecent(backups, this.#options.now()) ? backups : [];
-	};
+	readonly listBackups = (): Promise<Backup[]> =>
+		listRecentBackups(this.#options.storage, this.#options.now());
 
 	/** Keeps the current game as a backup first. Throws and changes nothing when that fails. */
 	async restoreBackup(backup: Backup): Promise<void> {

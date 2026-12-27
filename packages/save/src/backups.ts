@@ -26,7 +26,6 @@ const backupsSchema = z.array(
 );
 
 const MAX_REPLACED = 5;
-const OFFER_MILLISECONDS = 7 * 24 * 60 * 60 * 1000;
 
 /** Oldest first. A damaged list counts as empty, because it must not stop the game. */
 export async function listBackups(storage: SaveStorage): Promise<Backup[]> {
@@ -52,13 +51,4 @@ export async function addBackup(storage: SaveStorage, backup: Backup): Promise<v
 	const replaced = backups.filter(({ versions }) => versions === null);
 	const dropped = new Set(replaced.slice(0, -MAX_REPLACED));
 	await storage.writeBackups(JSON.stringify(backups.filter((kept) => !dropped.has(kept))));
-}
-
-/**
- * Whether to offer backups while the game works: for a week after the latest one was made. By then
- * a bad upgrade or restore has shown, and going back would mostly cost progress. A new upgrade
- * offers the older backups again too, because it may repair what an earlier one damaged.
- */
-export function areBackupsRecent(backups: readonly Backup[], now: number): boolean {
-	return backups.some(({ keptAt }) => now - keptAt < OFFER_MILLISECONDS);
 }

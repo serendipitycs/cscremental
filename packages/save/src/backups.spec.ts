@@ -2,8 +2,15 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createGameState } from '@cscremental/sim';
 import { describe, expect, it } from 'vitest';
-import { addBackup, areBackupsRecent, listBackups } from './backups.ts';
-import { listUsableBackups, loadGame, restoreBackup, saveGame, serializeGame } from './save.ts';
+import { addBackup, listBackups } from './backups.ts';
+import {
+	listRecentBackups,
+	listUsableBackups,
+	loadGame,
+	restoreBackup,
+	saveGame,
+	serializeGame,
+} from './save.ts';
 import { MemoryStorage } from './storage.ts';
 
 const fixture = (file: string): unknown =>
@@ -80,12 +87,15 @@ describe('backups', () => {
 		expect(await listBackups(storage)).toEqual([backup]);
 	});
 
-	it('are recent for a week after the latest one was made', () => {
+	it('are offered for a week after the latest one, even when that one cannot be read', async () => {
 		const week = 7 * 24 * 60 * 60 * 1000;
-		const later = { ...backup, keptAt: 5000 };
-		expect(areBackupsRecent([backup, later], 5000 + week - 1)).toBe(true);
-		expect(areBackupsRecent([backup, later], 5000 + week)).toBe(false);
-		expect(areBackupsRecent([], 0)).toBe(false);
+		const storage = new MemoryStorage();
+		expect(await listRecentBackups(storage, 0)).toEqual([]);
+		await addBackup(storage, backup);
+		await addBackup(storage, replaced('{', 5000));
+		expect(await listRecentBackups(storage, 5000 + week - 1)).toEqual([backup]);
+		expect(await listRecentBackups(storage, 5000 + week)).toEqual([]);
+		expect(await listUsableBackups(storage)).toEqual([backup]);
 	});
 });
 
