@@ -104,12 +104,12 @@ export function cupBlocker(
 }
 
 /**
- * What the cups in content multiply team income by. A team placed in a later circuit has them all,
- * because that circuit's prices expect it. The endless circuits add their own part.
+ * What the cups in content multiply team income by. All of them count as won when `startCircuit` is
+ * above 1. `circuitMultiplier` covers the endless circuits.
  */
 export function cupMultiplier({ run }: GameState, content: Content): Num {
 	const cups = [...content.cups.values()];
-	const won = run.circuit > 1 ? cups : cups.slice(0, run.cupsWon);
+	const won = run.startCircuit > 1 ? cups : cups.slice(0, run.cupsWon);
 	return won.reduce((total, { incomeMultiplier }) => total.mul(incomeMultiplier), num(1));
 }
 

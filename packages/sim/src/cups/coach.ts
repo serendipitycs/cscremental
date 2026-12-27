@@ -15,16 +15,11 @@ import { COACH } from './numbers.ts';
 
 /**
  * The Coach buys upgrades, training, income sources and cases, enters cups, and opens cases while
- * the player is away. Everything goes through `rules.apply`, so he pays what a player pays. Picking
- * recruits and equipping items belong to `recruits/` and `items/`.
+ * the player is away. Everything goes through `rules.apply`, so he pays what a player pays. Unlocking
+ * him and picking recruits belong to `recruits/`, and equipping items to `items/`.
  */
 export const coachRules: FeatureRules<never> = {
 	commands: {},
-
-	onEvent: (state, event) =>
-		event.type === 'firstTeamCompleted'
-			? { ...state, permanent: { ...state.permanent, coachUnlocked: true } }
-			: state,
 
 	onTick: (state, rules) => {
 		if (!state.permanent.coachUnlocked) return state;

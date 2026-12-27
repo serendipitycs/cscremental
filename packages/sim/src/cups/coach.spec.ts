@@ -125,17 +125,7 @@ const typesOf = (commands: readonly Command[]) => [...new Set(commands.map(({ ty
 const maxedAim = { 'hit-pay': 60, 'auto-reload': 1, 'hold-to-fire': 1 };
 
 describe('when he works', () => {
-	it('arrives with the first full team', () => {
-		const rules = { content } as Rules;
-		const before = samples.twoRecruits;
-		const after = coachRules.onEvent!(before, { type: 'firstTeamCompleted' }, rules);
-		expect(after.permanent).toEqual({ ...before.permanent, coachUnlocked: true });
-		expect(coachRules.onEvent!(before, { type: 'recruitSigned', seat: 'entry' }, rules)).toBe(
-			before,
-		);
-	});
-
-	it('does nothing before that, and then plays once per second', () => {
+	it('does nothing until he is unlocked, and then plays once per second', () => {
 		expect(watch(coached({ permanent: { coachUnlocked: false } }))).toEqual([]);
 		expect(watch(coached({ run: { tick: 36_001 } }))).toEqual([]);
 		expect(watch(coached())).not.toEqual([]);
