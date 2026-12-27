@@ -3,20 +3,28 @@ import { incomeMultiplier } from '../income.ts';
 import { atLevel, modifiedAmount, type ActiveModifier } from '../modifiers.ts';
 import type { Num } from '../num.ts';
 import { levelPrice } from '../price.ts';
-import { notBuilt, type FeatureRules } from '../rules.ts';
+import type { FeatureRules } from '../rules.ts';
 import { countOf, type GameState } from '../state.ts';
 import { TICKS_PER_SECOND } from '../time.ts';
 import { hasTreeUnlock } from '../tree/index.ts';
 import { RANGE } from './numbers.ts';
-import type { Aim, AimMode } from './state.ts';
+import { fire, holdFire, reload } from './shots.ts';
+import { withRange, type Aim, type AimMode } from './state.ts';
+import { advanceRange } from './pass-time.ts';
 
-export { LANES, RANGE, RANGE_HEIGHT, RANGE_WIDTH } from './numbers.ts';
+export { AIM_MODES, LANES, RANGE, RANGE_HEIGHT, RANGE_WIDTH } from './numbers.ts';
 export type { Aim, AimMode, Point, RangeState, Target } from './state.ts';
 
 export type RangeCommand =
-	/** One shot. The rules decide what it hits, so the screen only says where it went. */
+	/**
+	 * One shot. The rules decide what it hits, so the screen only says where it went. With an empty
+	 * magazine it starts reloading instead.
+	 */
 	| { readonly type: 'shoot'; readonly aim: Aim }
-	/** Starts or moves holding to fire. Null lets go. */
+	/**
+	 * Starts or moves holding to fire. Null lets go. Send `shoot` for the press itself, because the
+	 * first held shot comes a full interval later.
+	 */
 	| { readonly type: 'holdFire'; readonly aim: Aim | null }
 	| { readonly type: 'reload' }
 	/** The range screen sends this when it opens and when the player switches. */
@@ -28,24 +36,47 @@ export type RangeEvent =
 			readonly type: 'targetHit';
 			readonly targetId: number;
 			readonly zone: 'body' | 'head';
+			/** What the hit really paid. 0 once the Focus bar pays more than the hits do. */
 			readonly pay: Num;
 			/** After this hit. */
 			readonly streak: number;
 	  }
 	| { readonly type: 'shotMissed'; readonly aim: Aim };
 
-/** Missing: everything the range does. The standard target is `r1`, and `targets/` is for `t5`. */
+/** While the player is out, there are no targets and shots are refused. */
 export const rangeRules: FeatureRules<RangeCommand> = {
 	commands: {
-		shoot: notBuilt,
-		holdFire: notBuilt,
-		reload: notBuilt,
+		shoot: (state, { aim }, rules) => fire(state, aim, rules),
+		holdFire: (state, { aim }, { content }) => holdFire(state, aim, content),
+		reload: (state, _, { content }) => reload(state, content),
+
 		setAimMode: (state, { mode }) => {
-			const range = { ...state.session.range, mode, targets: [], heldAim: null };
-			return { ...state, session: { ...state.session, range } };
+			const { range } = state.session;
+			const targets = mode === range.mode ? range.targets : [];
+			return withRange(state, { mode, targets, heldAim: null });
 		},
-		buyAimUpgrade: notBuilt,
+
+		buyAimUpgrade: (state, { aimUpgradeId }, { content }) => {
+			const { run } = state;
+			const upgrade = content.aimUpgrades.get(aimUpgradeId);
+			if (!upgrade) return 'unknown-id';
+			if (upgrade.requires.some((id) => countOf(run.upgradeLevels, id) === 0)) return 'locked';
+			const level = countOf(run.upgradeLevels, upgrade.id);
+			if (upgrade.maxLevel !== undefined && level >= upgrade.maxLevel) return 'max-level';
+			const price = aimUpgradePrice(state, upgrade);
+			if (run.money.lt(price)) return 'too-expensive';
+			return {
+				...state,
+				run: {
+					...run,
+					money: run.money.sub(price),
+					upgradeLevels: { ...run.upgradeLevels, [upgrade.id]: level + 1 },
+				},
+			};
+		},
 	},
+
+	onTick: advanceRange,
 };
 
 /** The share of team income that the Focus bar adds right now, up to `RANGE.maxFocusBonus`. */
@@ -54,7 +85,10 @@ export function focusBonus(state: GameState, content: Content): number {
 	return state.run.player.isIn ? state.session.range.focus * RANGE.maxFocusBonus : 0;
 }
 
-/** Money for a body hit without a streak. Cups don't raise it, but `incomeMultiplier` does. */
+/**
+ * What a body hit without a streak is worth. Cups don't raise it, but `incomeMultiplier` does. The
+ * hit itself pays less once Focus income is higher, as `targetHit` shows.
+ */
 export function bodyHitPay(state: GameState, content: Content): Num {
 	return modifiedAmount(state, content, 'hitPay', RANGE.bodyPay).mul(
 		incomeMultiplier(state, content),

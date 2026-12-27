@@ -1,0 +1,126 @@
+import type { Content } from '@cscremental/content';
+import { incomePerSecond } from '../income.ts';
+import { modifiedNumber } from '../modifiers.ts';
+import { num, type Num } from '../num.ts';
+import type { Refusal, Rules } from '../rules.ts';
+import type { GameState } from '../state.ts';
+import { TICKS_PER_SECOND } from '../time.ts';
+import { bodyHitPay, hasAimUnlock } from './index.ts';
+import { AIM_MODES, LANES, RANGE, RANGE_WIDTH } from './numbers.ts';
+import { withRange, type Aim, type Point, type RangeState, type Target } from './state.ts';
+
+interface Hit {
+	readonly target: Target;
+	readonly zone: 'body' | 'head';
+}
+
+/** One shot, by hand or while holding to fire. */
+export function fire(state: GameState, aim: Aim, { content, emit }: Rules): GameState | Refusal {
+	const { range } = state.session;
+	if (!state.run.player.isIn || !isPossible(aim, range)) return 'unavailable';
+	if (range.reloadTicksLeft !== null) return 'unavailable';
+	if (range.ammo === 0) return reload(state, content);
+
+	const ammo = range.ammo - 1;
+	const shot = withRange(state, {
+		ammo: ammo === 0 && hasAimUnlock(state, content, 'autoReload') ? RANGE.magazineSize : ammo,
+		holdProgress: 0,
+		ticksSinceShot: 0,
+	});
+
+	const hit = findHit(aim, range);
+	if (!hit) {
+		emit({ type: 'shotMissed', aim });
+		return withRange(shot, { streak: Math.floor(range.streak * RANGE.missKeeps) });
+	}
+
+	const { target, zone } = hit;
+	// Missing: plates, pairs and runners score differently. That is `t5`.
+	const score =
+		(zone === 'head' ? RANGE.headshotMultiplier : 1) * (1 + RANGE.streakBonus * range.streak);
+	const pay = hitPay(state, content, score);
+	const streak = Math.min(range.streak + 1, RANGE.maxStreak);
+	const gained = modifiedNumber(state, content, 'focusGain', RANGE.focusPerHit) * score;
+	emit({ type: 'targetHit', targetId: target.id, zone, pay, streak });
+
+	const next = withRange(shot, {
+		targets: range.targets.flatMap((other) => {
+			if (other.id !== target.id) return [other];
+			return other.hitsLeft > 1 ? [{ ...other, hitsLeft: other.hitsLeft - 1 }] : [];
+		}),
+		streak,
+		focus: Math.min(range.focus + gained, 1),
+		ticksSinceHit: 0,
+	});
+	return { ...next, run: { ...next.run, money: next.run.money.add(pay) } };
+}
+
+export function holdFire(state: GameState, aim: Aim | null, content: Content): GameState | Refusal {
+	const { range } = state.session;
+	if (aim === null) return withRange(state, { heldAim: null });
+	if (!hasAimUnlock(state, content, 'holdToFire')) return 'locked';
+	if (!state.run.player.isIn || !isPossible(aim, range)) return 'unavailable';
+	return withRange(state, {
+		heldAim: aim,
+		holdProgress: range.heldAim === null ? 0 : range.holdProgress,
+	});
+}
+
+export function reload(state: GameState, content: Content): GameState | Refusal {
+	const { ammo, reloadTicksLeft } = state.session.range;
+	if (!state.run.player.isIn || reloadTicksLeft !== null) return 'unavailable';
+	if (ammo === RANGE.magazineSize) return 'unavailable';
+	if (hasAimUnlock(state, content, 'autoReload')) {
+		return withRange(state, { ammo: RANGE.magazineSize });
+	}
+	return withRange(state, { reloadTicksLeft: RANGE.reloadSeconds * TICKS_PER_SECOND });
+}
+
+/**
+ * Range pay turns into a share of team income as the team grows. So a hit only pays what it is worth
+ * beyond the Focus income since the last hit, and the player gets the higher of the two, not both.
+ */
+function hitPay(state: GameState, content: Content, score: number): Num {
+	const own = bodyHitPay(state, content).mul(score);
+	const sinceHit = Math.min(
+		state.session.range.ticksSinceHit / TICKS_PER_SECOND,
+		RANGE.shootingSeconds,
+	);
+	const left = own.sub(incomePerSecond(state, content).focus.mul(sinceHit));
+	return left.gt(0) ? left : num(0);
+}
+
+/** A lane only means something in lane mode. A point always does. */
+function isPossible(aim: Aim, { mode }: RangeState): boolean {
+	if ('lane' in aim) {
+		return mode === 'lanes' && Number.isInteger(aim.lane) && aim.lane >= 0 && aim.lane < LANES;
+	}
+	return Number.isFinite(aim.x) && Number.isFinite(aim.y);
+}
+
+function findHit(aim: Aim, { mode, targets }: RangeState): Hit | null {
+	if (mode === 'lanes') {
+		const lane = 'lane' in aim ? aim.lane : Math.floor((aim.x / RANGE_WIDTH) * LANES);
+		const target = targets.find((other) => other.lane === lane);
+		return target ? { target, zone: 'body' } : null;
+	}
+	if ('lane' in aim) return null;
+
+	let nearest: Hit | null = null;
+	let shortest: number = AIM_MODES[mode].margin;
+	for (const target of targets) {
+		const toBody = distance(aim, target.body) - target.bodyRadius;
+		const toHead = target.head
+			? distance(aim, target.head.center) - target.head.radius
+			: Number.POSITIVE_INFINITY;
+		const outside = Math.max(Math.min(toBody, toHead), 0);
+		if (outside > shortest || (nearest && outside === shortest)) continue;
+		nearest = { target, zone: toHead <= 0 ? 'head' : 'body' };
+		shortest = outside;
+	}
+	return nearest;
+}
+
+function distance(a: Point, b: Point): number {
+	return Math.sqrt((a.x - b.x) ** 2 + (a.y - b.y) ** 2);
+}
