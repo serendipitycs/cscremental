@@ -75,6 +75,7 @@ export const itemRules: FeatureRules<ItemCommand> = {
 			if (!target || copies.length < copyIds.length) return 'unknown-id';
 			if (new Set(copyIds).size < copyIds.length) return 'unavailable';
 			const { itemId, stars } = target;
+			if (!rules.content.items.has(itemId)) return 'unknown-id';
 			if (copies.some((copy) => copy.itemId !== itemId || copy.stars !== stars)) {
 				return 'unavailable';
 			}
@@ -141,15 +142,12 @@ export const itemRules: FeatureRules<ItemCommand> = {
 	},
 
 	onEvent: (state, event, rules) => {
-		switch (event.type) {
-			case 'casesOpened':
-				return settle(state, rules);
-			case 'recruitSigned':
-			case 'rankReached':
-				return equipSeats(state, rules.content, SEATS);
-			default:
-				return state;
+		if (event.type === 'casesOpened') return settle(state, rules);
+		// The ranks and favourite slots decide who gets which copy.
+		if (event.type === 'recruitSigned' || event.type === 'rankReached') {
+			return equipSeats(state, rules.content, SEATS);
 		}
+		return state;
 	},
 };
 

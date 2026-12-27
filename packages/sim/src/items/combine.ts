@@ -78,43 +78,44 @@ function combineOne(state: GameState, rules: Rules): GameState | null {
  * recruits still climb the ranks: they may use other copies for now, but want these later.
  */
 function neededIds(state: GameState, content: Content): Set<number> {
-	const needed = equippedIds(state);
-	for (const slot of SLOTS) {
-		for (const { id } of strongestCopies(state, content, slot)) needed.add(id);
-	}
-	return needed;
+	const strongest = [...strongestCopies(state, content).values()].flat();
+	return new Set([...equippedIds(state), ...strongest.map(({ id }) => id)]);
 }
 
-/** At most one for each seat, strongest first, whatever the recruits can use right now. */
-function strongestCopies(state: GameState, content: Content, slot: SlotId): OwnedCopy[] {
-	return state.permanent.inventory
-		.filter(({ itemId }) => content.items.get(itemId)?.slot === slot)
-		.sort((a, b) => copyPower(b, content) - copyPower(a, content))
-		.slice(0, SEATS.length);
+interface RankedCopy {
+	readonly id: number;
+	readonly power: number;
+}
+
+/** For each slot, at most one for each seat, strongest first, whatever the ranks are right now. */
+function strongestCopies(state: GameState, content: Content): Map<SlotId, RankedCopy[]> {
+	const ranked = new Map<SlotId, RankedCopy[]>(SLOTS.map((slot) => [slot, []]));
+	for (const copy of state.permanent.inventory) {
+		const item = content.items.get(copy.itemId);
+		if (item) ranked.get(item.slot)!.push({ id: copy.id, power: copyPower(copy, content) });
+	}
+	for (const [slot, copies] of ranked) {
+		ranked.set(slot, copies.sort((a, b) => b.power - a.power).slice(0, SEATS.length));
+	}
+	return ranked;
 }
 
 /** Null when every copy might still be useful. */
 function spareOne(state: GameState, rules: Rules): GameState | null {
 	const { content } = rules;
-	const { inventory } = state.permanent;
 	const needed = neededIds(state, content);
-	const weakest = new Map(
-		SLOTS.map((slot) => {
-			const copy = strongestCopies(state, content, slot)[SEATS.length - 1];
-			// With an empty seat, any copy is useful.
-			return [slot, copy ? copyPower(copy, content) : 0];
-		}),
-	);
+	const strongest = strongestCopies(state, content);
 	const pinnedItems = pinnedItemIds(state);
-	const spare = inventory.find((copy) => {
+	const spare = state.permanent.inventory.find((copy) => {
 		const item = content.items.get(copy.itemId);
 		// There is no rarity after gold to exchange them for.
 		if (!item || item.rarity === 'gold' || copy.locked || needed.has(copy.id)) return false;
 		// Three of them could still raise the item that the player chose.
 		if (pinnedItems.has(item.id)) return false;
-		// Perfect wear, because combining could still bring a better one.
-		const potential = powerOf(RARITIES.indexOf(item.rarity), MAX_STARS, 0);
-		return potential <= weakest.get(item.slot)!;
+		const weakest = strongest.get(item.slot)![SEATS.length - 1];
+		// Wear doesn't count here. Otherwise the inventory would grow by a third for a tiny bonus.
+		const potential = powerOf(RARITIES.indexOf(item.rarity), MAX_STARS, 1);
+		return weakest !== undefined && potential <= weakest.power;
 	});
 	return spare ? addSpare(state, rules, spare) : null;
 }
@@ -176,11 +177,11 @@ export function spareItems(content: Content, rarity: Rarity): string[] {
 /** One for the weakest open slot, or null when content has none. */
 function coachItem(state: GameState, content: Content, rarity: Rarity): string | null {
 	const open = openSlots(state, content);
-	const power = (slot: SlotId) =>
-		strongestCopies(state, content, slot).reduce((sum, copy) => sum + copyPower(copy, content), 0);
+	const strongest = strongestCopies(state, content);
+	const total = (slot: SlotId) => strongest.get(slot)!.reduce((sum, { power }) => sum + power, 0);
 	const rank = (itemId: string) => {
 		const { slot } = content.items.get(itemId)!;
-		return open.includes(slot) ? power(slot) : Infinity;
+		return open.includes(slot) ? total(slot) : Infinity;
 	};
 	const [best] = spareItems(content, rarity)
 		.map((itemId) => ({ itemId, rank: rank(itemId) }))
