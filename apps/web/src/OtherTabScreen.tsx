@@ -1,7 +1,13 @@
 import { useState } from 'react';
 import { MessageScreen } from './MessageScreen.tsx';
 
-export function OtherTabScreen({ onPlayHere }: { onPlayHere: () => void }) {
+interface Props {
+	onPlayHere: () => void;
+	/** The save text of a game that stopped here and couldn't be saved. */
+	unsavedText?: string | undefined;
+}
+
+export function OtherTabScreen({ onPlayHere, unsavedText }: Props) {
 	const [switching, setSwitching] = useState(false);
 	return (
 		<MessageScreen
@@ -13,6 +19,16 @@ export function OtherTabScreen({ onPlayHere }: { onPlayHere: () => void }) {
 				setSwitching(true);
 				onPlayHere();
 			}}
-		/>
+		>
+			{unsavedText !== undefined && (
+				<>
+					<p className="error" role="alert">
+						Saving failed, so the other tab is missing your latest progress. To keep it, copy this
+						text and import it there.
+					</p>
+					<textarea aria-label="Unsaved progress" readOnly rows={6} value={unsavedText} />
+				</>
+			)}
+		</MessageScreen>
 	);
 }

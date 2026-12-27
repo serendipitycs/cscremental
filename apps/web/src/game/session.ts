@@ -117,7 +117,10 @@ export class GameSession {
 		}
 	}
 
-	/** Saves for the last time, because another tab takes over. */
+	/**
+	 * Saves for the last time, because another tab takes over. It stops even when saving fails, but
+	 * keeps `saveError`, and `exportText` still returns the unsaved progress.
+	 */
 	async stop(): Promise<void> {
 		await this.save();
 		this.#update({ stopped: true });

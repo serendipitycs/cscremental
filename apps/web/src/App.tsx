@@ -17,7 +17,10 @@ export function App({ session, onPlayHere }: { session: GameSession; onPlayHere:
 	const stats = computeStats(state, content);
 	const owned = useMemo(() => groupCopies(permanent.inventory), [permanent.inventory]);
 
-	if (stopped) return <OtherTabScreen onPlayHere={onPlayHere} />;
+	if (stopped) {
+		const unsavedText = saveError === null ? undefined : session.exportText();
+		return <OtherTabScreen onPlayHere={onPlayHere} unsavedText={unsavedText} />;
+	}
 
 	return (
 		<main>
