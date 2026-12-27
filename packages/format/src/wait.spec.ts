@@ -40,6 +40,7 @@ describe('formatReadyIn', () => {
 
 	it('says ready only once the price is affordable', () => {
 		expect(readyIn('100', '99.99', '1000')).toBe('ready in 1s');
+		expect(readyIn('1e20', '99999999999999990000', '1')).toBe('ready in 1s');
 		expect(readyIn('100', '100', '0')).toBe('ready');
 	});
 
