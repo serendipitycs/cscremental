@@ -1,7 +1,11 @@
 import type { Content } from '@cscremental/content';
+import { circuitCup } from '../circuits/index.ts';
+import { modifiedAmount, modifiedNumber } from '../modifiers.ts';
 import { num, type Num } from '../num.ts';
-import { notBuilt, type FeatureRules } from '../rules.ts';
-import { countOf, type GameState, type SeatId } from '../state.ts';
+import { isShooting } from '../range/index.ts';
+import type { FeatureRules, Rules } from '../rules.ts';
+import { countOf, SEATS, type GameState, type SeatId } from '../state.ts';
+import { TICKS_PER_SECOND } from '../time.ts';
 
 export type CupCommand = { readonly type: 'enterCup' };
 
@@ -27,29 +31,86 @@ export interface NextCup {
 	readonly needsPlayer: boolean;
 }
 
-/**
- * Missing: entering, timing and winning cups. That is `r3`, which also emits both events and raises
- * `bestCircuit`. `circuits/` reacts to `circuitWon` and moves the team on.
- */
 export const cupRules: FeatureRules<CupCommand> = {
-	commands: { enterCup: notBuilt },
+	commands: {
+		enterCup: (state, _, { content }) => {
+			const blocker = cupBlocker(state, content);
+			if (blocker) return blocker;
+			const { run } = state;
+			const money = run.money.sub(nextCup(state, content)!.fee);
+			return { ...state, run: { ...run, money, activeCup: { elapsedTicks: 0 } } };
+		},
+	},
+
+	onTick: (state, rules) => {
+		const { run } = state;
+		if (!run.activeCup) return state;
+		const cup = nextCup(state, rules.content);
+		if (!cup || (cup.needsPlayer && !isShooting(state))) return state;
+		const elapsedTicks = run.activeCup.elapsedTicks + 1;
+		if (elapsedTicks >= cup.ticks) return winCup(state, cup, rules);
+		return { ...state, run: { ...run, activeCup: { elapsedTicks } } };
+	},
 };
 
-/**
- * Missing: always null. The cup that is running or can be entered next, or null when there is none.
- * After the cups in content, it continues with `circuitCup`.
- */
-export function nextCup(state: GameState, content: Content): NextCup | null {
-	void state;
-	void content;
-	return null;
+function winCup(state: GameState, { cupId, circuit }: NextCup, { content, emit }: Rules) {
+	const cupsWon = state.run.cupsWon + 1;
+	const won: GameState = { ...state, run: { ...state.run, cupsWon, activeCup: null } };
+	emit({ type: 'cupWon', cupId, circuit });
+	// Every circuit after the first has a single cup.
+	if (cupId !== null && cupsWon < content.cups.size) return won;
+
+	const isNewBest = circuit > state.permanent.bestCircuit;
+	emit({ type: 'circuitWon', circuit, isNewBest });
+	return isNewBest ? { ...won, permanent: { ...won.permanent, bestCircuit: circuit } } : won;
 }
 
-/** Missing: always 1. What the cups won in this run multiply team income by. */
-export function cupMultiplier(state: GameState, content: Content): Num {
-	void state;
-	void content;
-	return num(1);
+/** The cup that is running or can be entered next, or null when there is none. */
+export function nextCup(state: GameState, content: Content): NextCup | null {
+	const { circuit, cupsWon } = state.run;
+	const cup = circuit === 1 ? [...content.cups.values()][cupsWon] : undefined;
+	if (!cup) return circuitCup(state, content);
+	return {
+		cupId: cup.id,
+		circuit,
+		fee: cupFee(state, content, cup.entryFee),
+		ticks: cupTicks(state, content, cup.seconds),
+		recruitsNeeded: cup.recruitsNeeded,
+		needsPlayer: cup.needsPlayer && !state.permanent.subOutUnlocked,
+	};
+}
+
+/** An entry fee with every discount. */
+export function cupFee(state: GameState, content: Content, fee: Num | string): Num {
+	return modifiedAmount(state, content, 'cupFee', fee);
+}
+
+/** How long a cup takes, with everything that shortens it. */
+export function cupTicks(state: GameState, content: Content, seconds: number): number {
+	const ticks = modifiedNumber(state, content, 'cupTime', seconds * TICKS_PER_SECOND);
+	return Math.max(1, Math.round(ticks));
+}
+
+/** Why the next cup can't be entered right now, or null when it can. */
+export function cupBlocker(
+	state: GameState,
+	content: Content,
+): 'unavailable' | 'locked' | 'too-expensive' | null {
+	const { activeCup, recruits, money } = state.run;
+	const cup = nextCup(state, content);
+	if (activeCup || !cup) return 'unavailable';
+	if (SEATS.filter((seat) => recruits[seat]).length < cup.recruitsNeeded) return 'locked';
+	return money.lt(cup.fee) ? 'too-expensive' : null;
+}
+
+/**
+ * What the cups in content multiply team income by. A team placed in a later circuit has them all,
+ * because that circuit's prices expect it. The endless circuits add their own part.
+ */
+export function cupMultiplier({ run }: GameState, content: Content): Num {
+	const cups = [...content.cups.values()];
+	const won = run.circuit > 1 ? cups : cups.slice(0, run.cupsWon);
+	return won.reduce((total, { incomeMultiplier }) => total.mul(incomeMultiplier), num(1));
 }
 
 /** True once a recruit can be signed for the seat. After the first ascension, all are open. */
