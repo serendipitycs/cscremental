@@ -1,0 +1,10 @@
+{
+	"id": "negotiator",
+	"name": "Negotiator",
+	"description": "Entering a cup costs 3% less.",
+	"modifier": {
+		"stat": "cupFee",
+		"op": "multiply",
+		"value": "0.97"
+	}
+}

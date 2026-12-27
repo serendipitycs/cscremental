@@ -1,0 +1,11 @@
+{
+	"id": "regional",
+	"name": "Regional",
+	"description": "City winners meet to settle who is best.",
+	"order": 5,
+	"entryFee": "1.6e8",
+	"seconds": 180,
+	"recruitsNeeded": 5,
+	"needsPlayer": false,
+	"incomeMultiplier": 1.5
+}

@@ -1,0 +1,11 @@
+{
+	"id": "championship",
+	"name": "Championship",
+	"description": "The best team of every region, and one trophy.",
+	"order": 6,
+	"entryFee": "2.1e9",
+	"seconds": 240,
+	"recruitsNeeded": 5,
+	"needsPlayer": false,
+	"incomeMultiplier": 1.5
+}
