@@ -2,7 +2,14 @@ import { buildContent } from '@cscremental/content';
 import { describe, expect, it } from 'vitest';
 import { content, contentFiles } from '../content.fixture.ts';
 import { RARITIES, SEATS, SLOTS, type GameState, type Stars } from '../state.ts';
-import { copyPower, itemModifiers, itemPower, seatPower, slotPower } from './index.ts';
+import {
+	copyPower,
+	copyPowerInSeat,
+	itemModifiers,
+	itemPower,
+	seatPower,
+	slotPower,
+} from './index.ts';
 import { copies, copy, equip, LEGEND, owning, recruit, team } from './items.fixture.ts';
 
 const ALL_SLOTS = { treeLevels: { gloves: 1, blade: 1, emblem: 1 } };
@@ -92,6 +99,9 @@ describe('item power', () => {
 		expect(seatPower(withEntry(1000, 'blade'), content, 'entry', 'sidearm')).toBe(1.25);
 		expect(seatPower(withEntry(1100, 'blade'), content, 'entry', 'sidearm')).toBe(2);
 		expect(seatPower(withEntry(1500, 'sidearm'), content, 'entry', 'sidearm')).toBeCloseTo(78);
+		// The same for a copy that isn't equipped, such as in a list to choose from.
+		const loose = copy(2, 'gold-sidearm', { wear: 1 });
+		expect(copyPowerInSeat(withEntry(1500, 'sidearm'), content, loose, 'entry')).toBeCloseTo(78);
 	});
 
 	it('counts nothing for a seat without anyone, and a Rookie for a player without a recruit', () => {

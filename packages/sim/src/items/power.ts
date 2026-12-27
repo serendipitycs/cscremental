@@ -62,12 +62,23 @@ export function equippedCopy(
 }
 
 /**
- * What the item in one slot of one seat counts as right now, with the recruit's rank and favourite
- * slot. It is 1 without an item, and while nobody plays in the seat.
+ * What a copy counts as in one seat right now, whether it is there or not. Includes the recruit's
+ * rank and favourite slot. It is 1 while nobody plays in the seat.
  */
-export function seatPower(state: GameState, content: Content, seat: SeatId, slot: SlotId): number {
+export function copyPowerInSeat(
+	state: GameState,
+	content: Content,
+	copy: OwnedCopy,
+	seat: SeatId,
+): number {
 	const limit = seatRarity(state, seat);
+	const item = content.items.get(copy.itemId);
+	if (!limit || !item) return 1;
+	return copyPower(copy, content, limit) * favouriteBonus(state, seat, item.slot);
+}
+
+/** What the item in one slot of one seat counts as right now, or 1 without an item. */
+export function seatPower(state: GameState, content: Content, seat: SeatId, slot: SlotId): number {
 	const copy = equippedCopy(state, content, seat, slot);
-	if (!limit || !copy) return 1;
-	return copyPower(copy, content, limit) * favouriteBonus(state, seat, slot);
+	return copy ? copyPowerInSeat(state, content, copy, seat) : 1;
 }

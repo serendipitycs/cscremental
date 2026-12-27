@@ -45,6 +45,14 @@ describe('combineCopies', () => {
 		});
 	});
 
+	it('moves no other copy, so a player can combine a whole stack in a row', () => {
+		const state = owning(copies(1, 'pink-sidearm', [0.1, 0.2, 0.3, 0.4, 0.5, 0.6]));
+		const first = combine(state, 1, 5, 6);
+		const second = first.ok ? combine(first.state, 2, 3, 4) : first;
+		expect(second.ok && second.state.permanent.inventory.map(({ stars }) => stars)).toEqual([2, 2]);
+		expect(second.ok && second.state.permanent.loadouts).toEqual(state.permanent.loadouts);
+	});
+
 	it('never uses up an equipped copy', () => {
 		const state = equip(owning(copies(1, 'pink-sidearm', [0.5, 0.1, 0.9])), 'sidearm', [1]);
 		expect(combine(state, 2, 1, 3)).toEqual(refusal('unavailable'));

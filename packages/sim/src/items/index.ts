@@ -18,7 +18,7 @@ import { MAX_STARS, SPARES_PER_ITEM, START_SLOTS } from './numbers.ts';
 import { copiesById, equippedCopy, seatPower, seatRarity } from './power.ts';
 
 export { COPIES_PER_STAR, FAVOURITE_BONUS, MAX_STARS, SPARES_PER_ITEM } from './numbers.ts';
-export { copyPower, seatPower, seatRarity } from './power.ts';
+export { copyPower, copyPowerInSeat, seatPower, seatRarity } from './power.ts';
 export { spareItems } from './combine.ts';
 
 export type ItemCommand =
@@ -66,6 +66,10 @@ export type ItemEvent =
 			readonly copy: OwnedCopy;
 	  };
 
+/**
+ * Combining and equipping by itself follows cases, new recruits and new ranks. A command does only
+ * what it says, so a player can combine many stacks in a row without copies moving in between.
+ */
 export const itemRules: FeatureRules<ItemCommand> = {
 	commands: {
 		combineCopies: (state, { copyIds }, rules) => {
@@ -83,7 +87,7 @@ export const itemRules: FeatureRules<ItemCommand> = {
 			if (copies.some(({ locked }) => locked)) return 'locked';
 			const equipped = equippedIds(state);
 			if (usedUp.some(({ id }) => equipped.has(id))) return 'unavailable';
-			return equipSeats(combine(state, rules, target, usedUp), rules.content, SEATS);
+			return combine(state, rules, target, usedUp);
 		},
 
 		setCopyLocked: (state, { copyId, locked }) => {
@@ -137,7 +141,7 @@ export const itemRules: FeatureRules<ItemCommand> = {
 			if (!rules.content.items.has(itemId)) return 'unknown-id';
 			if (!spareItems(rules.content, rarity).includes(itemId)) return 'unavailable';
 			if (state.permanent.spares[rarity].count < SPARES_PER_ITEM) return 'too-expensive';
-			return settle(exchange(state, rules, rarity, itemId), rules);
+			return exchange(state, rules, rarity, itemId);
 		},
 	},
 

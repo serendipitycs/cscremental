@@ -48,10 +48,9 @@ function checkStep(
 		);
 	}
 	// The Coach may put a better copy in a slot that isn't pinned. Only then is the old one loose.
-	const mayReplace = command === undefined || command.type === 'exchangeSpares';
 	for (const { copyId, pinned } of equipped(before)) {
 		const now = owned.get(copyId);
-		if (!now && !pinned && mayReplace) continue;
+		if (!now && !pinned && !command) continue;
 		expect(now, 'an equipped copy is never used up').toBeDefined();
 		expect(now!.stars).toBeGreaterThanOrEqual(old.get(copyId)!.stars);
 		expect(now!.wear).toBeLessThanOrEqual(old.get(copyId)!.wear);
