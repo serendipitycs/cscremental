@@ -1,0 +1,374 @@
+/* The player's own place */
+
+.recruit-player {
+	gap: 1rem;
+}
+
+.recruit-player > div {
+	display: grid;
+	gap: 0.25rem;
+}
+
+/* Badges */
+
+.badge {
+	flex: none;
+	width: 4rem;
+	height: auto;
+}
+
+.badge-frame {
+	fill: var(--background);
+	stroke: var(--line-strong);
+	stroke-width: 1;
+}
+
+.badge-bar {
+	stroke: var(--text);
+	stroke-width: 3;
+}
+
+.badge-regular .badge-frame {
+	stroke: #7b8c99;
+}
+
+.badge-contender .badge-frame {
+	stroke: var(--muted);
+	stroke-width: 1.5;
+}
+
+.badge-star .badge-frame {
+	stroke: var(--text);
+	stroke-width: 1.5;
+}
+
+.badge-legend .badge-frame {
+	stroke: var(--text);
+	stroke-width: 2.5;
+}
+
+/* Text about a recruit */
+
+.recruit-slot,
+.recruit-trait {
+	font-size: 0.9375rem;
+	line-height: 1.35;
+}
+
+.recruit-slot {
+	text-transform: capitalize;
+}
+
+.recruit-slot .muted {
+	text-transform: none;
+}
+
+.recruit-star {
+	display: grid;
+	place-items: center;
+	width: 2.75rem;
+	padding: 0;
+	border-color: transparent;
+	background: transparent;
+	color: var(--muted);
+}
+
+.recruit-star[aria-pressed='true'] {
+	color: var(--text);
+}
+
+.recruit-star[aria-pressed='true'] path {
+	fill: currentcolor;
+}
+
+/* Recruits to sign */
+
+.recruit-board {
+	display: grid;
+	gap: 1.25rem;
+}
+
+.recruit-offers {
+	display: grid;
+	gap: 0.625rem;
+	min-width: 0;
+}
+
+.recruit-offers > header {
+	display: flex;
+	align-items: center;
+	gap: 0.625rem;
+}
+
+.recruit-offers > header .icon {
+	color: var(--muted);
+}
+
+.recruit-offers h2,
+.recruit-card h3 {
+	scroll-margin-top: 6rem;
+}
+
+.recruit-offers > ul {
+	gap: 0.5rem;
+}
+
+.recruit-offers li {
+	align-items: stretch;
+}
+
+.recruit-offer {
+	flex: 1;
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr) auto;
+	grid-template-rows: auto 1fr;
+	gap: 0.25rem 0.75rem;
+	min-width: 0;
+	padding: 0.75rem;
+	border: 1px solid var(--line);
+	border-radius: var(--radius);
+	background: var(--panel);
+}
+
+.recruit-offer.is-pick {
+	border-color: var(--line-strong);
+	background: var(--raised);
+}
+
+.recruit-offer .badge {
+	grid-row: 1 / 3;
+	width: 3.5rem;
+}
+
+.recruit-offer-text {
+	grid-row: 1 / 3;
+	display: grid;
+	gap: 0.2rem;
+	align-content: start;
+}
+
+.recruit-offer h3 {
+	font-size: 1.25rem;
+	overflow-wrap: anywhere;
+}
+
+.recruit-pick {
+	color: var(--team);
+	font-size: 0.9375rem;
+	font-weight: 600;
+}
+
+.recruit-offer .recruit-star {
+	justify-self: end;
+	margin: -0.375rem -0.375rem 0 0;
+}
+
+.recruit-offer-sign {
+	grid-column: 3;
+	display: grid;
+	align-content: end;
+	justify-items: end;
+}
+
+/* A price needs more room than the text beside it can spare. */
+.recruit-offer:has(.price-button) .recruit-offer-sign {
+	grid-column: 1 / -1;
+	justify-items: stretch;
+	margin-top: 0.375rem;
+}
+
+.recruit-offer-sign > p {
+	min-height: 2.75rem;
+	align-content: center;
+}
+
+.recruit-offers li.is-passed .recruit-offer > :not(.recruit-star) {
+	opacity: 0.55;
+}
+
+/* Stays in reach while the player reads through five seats. */
+.recruit-sign-all {
+	position: sticky;
+	bottom: calc(var(--nav-height) + 0.75rem);
+	z-index: 1;
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: 0.75rem 1rem;
+	padding: 0.75rem 0.75rem 0.75rem 1rem;
+	border: 1px solid var(--line-strong);
+	border-radius: var(--radius);
+	background: var(--raised);
+	box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 45%);
+	line-height: 1.3;
+}
+
+.recruit-sign-all .primary {
+	flex: none;
+	min-height: 3.25rem;
+	padding-inline: 1.25rem;
+	font-size: 1.125rem;
+}
+
+/* The team */
+
+.recruit-team {
+	display: grid;
+	gap: 0.75rem;
+}
+
+.recruit-team > header {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0.25rem 1rem;
+}
+
+.recruit-team li {
+	align-items: stretch;
+}
+
+.recruit-card {
+	flex: 1;
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr) auto;
+	align-content: start;
+	gap: 0.75rem;
+	min-width: 0;
+	padding: 0.875rem;
+	border: 1px solid var(--line);
+	border-top-color: var(--line-strong);
+	border-radius: var(--radius);
+	background: var(--panel);
+}
+
+.recruit-card.is-empty {
+	border-style: dashed;
+	background: transparent;
+}
+
+.recruit-card.is-benched,
+.recruit-card.is-player {
+	border-color: var(--team);
+}
+
+.recruit-card.is-benched .badge {
+	opacity: 0.55;
+}
+
+.recruit-who {
+	display: grid;
+	gap: 0.1rem;
+	align-content: center;
+}
+
+.recruit-who h3 {
+	font-size: 1.375rem;
+	overflow-wrap: anywhere;
+}
+
+.recruit-card .recruit-star {
+	margin: -0.375rem -0.375rem 0 0;
+}
+
+.recruit-caliber,
+.recruit-details,
+.recruit-seat-action {
+	grid-column: 1 / -1;
+}
+
+.recruit-caliber .meter {
+	column-gap: 0.5rem;
+}
+
+.recruit-seat-action {
+	display: grid;
+	align-content: center;
+	min-height: 2.75rem;
+	line-height: 1.3;
+}
+
+.recruit-empty-badge {
+	display: grid;
+	place-items: center;
+	width: 4rem;
+	height: 4rem;
+	border: 1px dashed var(--line-strong);
+	border-radius: var(--radius);
+	color: var(--muted);
+}
+
+@media (width >= 48rem) {
+	.recruit-player {
+		grid-template-columns: minmax(0, 1fr) 16rem;
+		align-items: center;
+	}
+
+	.recruit-offers > ul {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+}
+
+/* Cards side by side need the sign button below the text, or the text gets too narrow. */
+@media (48rem <= width < 80rem) {
+	.recruit-offer {
+		grid-template-rows: auto auto 1fr;
+	}
+
+	.recruit-offer .badge {
+		grid-row: 1;
+	}
+
+	.recruit-offer-text {
+		display: contents;
+	}
+
+	.recruit-offer-text h3 {
+		grid-area: 1 / 2;
+		align-self: center;
+	}
+
+	.recruit-offer .recruit-star {
+		grid-area: 1 / 3;
+	}
+
+	.recruit-offer-text > p,
+	.recruit-offer-sign {
+		grid-column: 1 / -1;
+	}
+
+	.recruit-offer-sign {
+		justify-items: stretch;
+	}
+}
+
+@media (width >= 80rem) {
+	.recruit-team > ul {
+		grid-auto-flow: column;
+		grid-auto-columns: minmax(0, 1fr);
+		gap: 0.75rem;
+	}
+
+	.recruit-card {
+		grid-template-columns: minmax(0, 1fr) auto;
+		grid-template-rows: auto auto auto 1fr auto;
+	}
+
+	.recruit-card .badge,
+	.recruit-empty-badge {
+		grid-area: 1 / 1;
+		width: 5rem;
+	}
+
+	.recruit-empty-badge {
+		height: 5rem;
+	}
+
+	.recruit-card .recruit-star {
+		grid-area: 1 / 2;
+	}
+
+	.recruit-who {
+		grid-column: 1 / -1;
+	}
+}
