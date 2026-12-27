@@ -45,7 +45,10 @@ export function nextCup(state: GameState, content: Content): NextCup | null {
 	return null;
 }
 
-/** Missing: always 1. What the cups won in this run multiply team income by. */
+/**
+ * Missing: always 1. What the cups in content multiply team income by. All of them count as won when
+ * `startCircuit` is above 1. `circuitMultiplier` covers the endless circuits.
+ */
 export function cupMultiplier(state: GameState, content: Content): Num {
 	void state;
 	void content;
