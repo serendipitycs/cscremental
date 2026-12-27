@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildContent, ContentError, type ContentFiles } from './build.ts';
 import { loadContent } from './node.ts';
+import { roleSchema } from './schema.ts';
 
 const item = (id: string) => ({ id, name: id, description: 'Test', rarity: 'blue' });
 const node = (id: string, requires: string[]) => ({
@@ -18,6 +19,53 @@ const lootCase = (drops: { itemId: string; weight: number }[]) => ({
 	price: '1',
 	drops,
 });
+const aimUpgrade = (id: string, requires: string[] = []) => ({
+	id,
+	name: id,
+	description: 'Test',
+	baseCost: '10',
+	costGrowth: 1.46,
+	requires,
+	modifiers: [{ stat: 'hitPay', op: 'multiply', value: '1.31' }],
+});
+const seat = (id: string, order: number, opensAfter?: object) => ({
+	id,
+	name: id,
+	description: 'Test',
+	order,
+	baseCost: '1.2e4',
+	costGrowth: 1.15,
+	incomePerLevel: '9.6',
+	milestones: [
+		{ level: 10, multiplier: 2 },
+		{ level: 25, multiplier: 2 },
+	],
+	opensAfter,
+});
+const cup = (id: string, order: number, recruitsNeeded: number) => ({
+	id,
+	name: id,
+	description: 'Test',
+	order,
+	entryFee: '6.5e4',
+	seconds: 60,
+	recruitsNeeded,
+	needsPlayer: true,
+	incomeMultiplier: 1.5,
+});
+const trait = (id: string) => ({
+	id,
+	name: id,
+	description: 'Test',
+	modifier: { stat: 'cupTime', op: 'multiply', value: '0.95' },
+});
+/** Four aliases for each role, which is the least the game needs. */
+const aliases = Array.from({ length: 20 }, (_, index) => ({
+	id: `alias-${String(index + 1).padStart(3, '0')}`,
+	alias: `Test_${index + 1}-`,
+	role: roleSchema.options[index % 5],
+	tier: (index % 3) + 1,
+}));
 
 function issuesOf(files: ContentFiles): readonly string[] {
 	try {
@@ -76,5 +124,146 @@ describe('content', () => {
 		expect(
 			issuesOf({ 'tree/a.json': node('a', ['b']), 'tree/b.json': node('b', ['a']) }),
 		).toHaveLength(2);
+	});
+
+	it('accepts items with a slot and side effect, cases with rising prices and repeatable nodes', () => {
+		const sideEffect = { stat: 'focusGain', op: 'multiply', value: '1.02' };
+		const laterRuns = { feeShare: 0.0005, priceGrowth: 1.6 };
+		const content = buildContent({
+			'items/a.json': { ...item('a'), slot: 'sidearm', sideEffect },
+			'cases/box.json': {
+				...lootCase([{ itemId: 'a', weight: 1 }]),
+				priceGrowth: 2.5,
+				laterRuns,
+				opensAfterCupId: 'duo',
+			},
+			'cups/duo.json': { ...cup('duo', 1, 0), rewardCaseId: 'box' },
+			'tree/a.json': {
+				...node('a', []),
+				branch: 'vault',
+				repeat: { costGrowth: 2 },
+				unlocks: ['bulkOpening'],
+				opensSlot: 'gloves',
+			},
+		});
+		expect(content.items.get('a')).toMatchObject({ slot: 'sidearm', sideEffect });
+		expect(content.cases.get('box')).toMatchObject({ priceGrowth: 2.5, laterRuns });
+		expect(content.tree.get('a')).toMatchObject({ repeat: { costGrowth: 2 }, modifiers: [] });
+		expect(issuesOf({ 'items/a.json': { ...item('a'), slot: 'boots' } })).toHaveLength(1);
+	});
+
+	it('rejects unknown cups and cases', () => {
+		expect(
+			issuesOf({
+				'items/a.json': item('a'),
+				'cases/box.json': { ...lootCase([{ itemId: 'a', weight: 1 }]), opensAfterCupId: 'ghost' },
+				'cups/duo.json': { ...cup('duo', 1, 0), rewardCaseId: 'ghost' },
+			}),
+		).toEqual(['cases/box.json: unknown cup "ghost"', 'cups/duo.json: unknown case "ghost"']);
+	});
+});
+
+describe('first run content', () => {
+	const afterCup = (cupId: string) => ({ kind: 'cup', cupId });
+
+	it('orders seats and cups by when they open', () => {
+		const content = buildContent({
+			'aim-upgrades/hold.json': { ...aimUpgrade('hold'), unlocks: ['holdToFire'] },
+			'seats/entry.json': seat('entry', 3, afterCup('trio')),
+			'seats/support.json': seat('support', 2, afterCup('duo')),
+			'seats/sniper.json': seat('sniper', 1, { kind: 'aimUpgrade', aimUpgradeId: 'hold' }),
+			'cups/duo.json': cup('duo', 1, 1),
+			'cups/big.json': cup('big', 3, 3),
+			'cups/trio.json': cup('trio', 2, 2),
+		});
+		expect([...content.seats.keys()]).toEqual(['sniper', 'support', 'entry']);
+		expect([...content.cups.keys()]).toEqual(['duo', 'trio', 'big']);
+	});
+
+	it('rejects a seat that is not one of the five roles', () => {
+		expect(issuesOf({ 'seats/coach.json': seat('coach', 1) })).toHaveLength(1);
+	});
+
+	it('rejects a cup that needs more recruits than the seats open by then', () => {
+		expect(
+			issuesOf({
+				'seats/entry.json': seat('entry', 1),
+				'seats/support.json': seat('support', 2, afterCup('duo')),
+				'cups/duo.json': cup('duo', 1, 2),
+			}),
+		).toEqual(['cups/duo.json: needs 2 recruits, but seats open by then: 1']);
+	});
+
+	it('rejects unknown references and repeated orders', () => {
+		expect(
+			issuesOf({
+				'seats/entry.json': seat('entry', 1, afterCup('ghost')),
+				'seats/support.json': seat('support', 1, { kind: 'aimUpgrade', aimUpgradeId: 'ghost' }),
+			}),
+		).toEqual([
+			'seats/entry.json: unknown cup "ghost"',
+			'seats/support.json: unknown aim upgrade "ghost"',
+			'seats: order 1 is used twice',
+		]);
+	});
+
+	it('rejects milestones that do not go up', () => {
+		const milestones = [
+			{ level: 10, multiplier: 2 },
+			{ level: 10, multiplier: 2 },
+		];
+		expect(issuesOf({ 'seats/entry.json': { ...seat('entry', 1), milestones } })).toEqual([
+			'seats/entry.json: milestones: levels must go up',
+		]);
+	});
+
+	it('rejects aim upgrades that do nothing or can never be bought', () => {
+		expect(issuesOf({ 'aim-upgrades/a.json': { ...aimUpgrade('a'), modifiers: [] } })).toEqual([
+			'aim-upgrades/a.json: needs at least one modifier or unlock',
+		]);
+		expect(issuesOf({ 'aim-upgrades/a.json': aimUpgrade('a', ['a', 'ghost']) })).toEqual([
+			'aim-upgrades/a.json: unknown aim upgrade "ghost"',
+			'aim-upgrades/a.json: can never be bought because its requirements form a cycle',
+		]);
+	});
+});
+
+describe('recruit content', () => {
+	const issuesOfAliases = (list: unknown[]) =>
+		issuesOf({ 'recruits/aliases.json': { aliases: list } });
+	const [first, ...rest] = aliases;
+
+	it('loads aliases from one file and traits from one file each', () => {
+		const content = buildContent({
+			'recruits/aliases.json': { aliases: [...aliases].reverse() },
+			'recruits/traits/quick.json': trait('quick'),
+		});
+		expect([...content.aliases.keys()]).toEqual(aliases.map(({ id }) => id));
+		expect(content.traits.get('quick')?.modifier.stat).toBe('cupTime');
+	});
+
+	it('rejects files in the wrong place', () => {
+		expect(issuesOf({ 'recruits/quick.json': trait('quick') })).toHaveLength(1);
+		expect(issuesOf({ 'recruits/traits/old/quick.json': trait('quick') })).toHaveLength(1);
+	});
+
+	it('rejects repeated ids and aliases', () => {
+		expect(issuesOfAliases([...aliases, { ...first, alias: 'Other' }])).toEqual([
+			'recruits/aliases.json: id "alias-001" is used twice',
+		]);
+		expect(issuesOfAliases([...aliases, { ...first, id: 'alias-999', alias: 'TEST_1-' }])).toEqual([
+			'recruits/aliases.json: alias "test_1-" is listed twice',
+		]);
+	});
+
+	it('rejects ids that show the alias, and fields that are not part of the game', () => {
+		expect(issuesOfAliases([{ ...first, id: 'test-1' }, ...rest])).toHaveLength(1);
+		expect(issuesOfAliases([{ ...first, note: 'Research' }, ...rest])).toHaveLength(1);
+	});
+
+	it('needs enough aliases to offer three new ones in every run', () => {
+		expect(issuesOfAliases(rest)).toEqual([
+			'recruits/aliases.json: role "entry" has 3 aliases and needs 4',
+		]);
 	});
 });
