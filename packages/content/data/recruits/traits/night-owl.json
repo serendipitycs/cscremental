@@ -1,0 +1,10 @@
+{
+	"id": "night-owl",
+	"name": "Night Owl",
+	"description": "The team earns 5% more while the game is closed.",
+	"modifier": {
+		"stat": "awayIncome",
+		"op": "multiply",
+		"value": "1.05"
+	}
+}
