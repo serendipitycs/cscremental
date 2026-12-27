@@ -18,7 +18,7 @@ function playedGame(): GameState {
 	let state: GameState = { ...base, run: { ...base.run, money: num('123456.789') } };
 	for (const command of [
 		{ type: 'buyUpgrade', upgradeId: 'placeholder-passive' },
-		{ type: 'openCase', caseId: 'placeholder-case' },
+		{ type: 'openCase', caseId: 'warmup-case' },
 	] as const) {
 		const result = applyCommand(state, content, command);
 		if (!result.ok) throw new Error(result.reason);
