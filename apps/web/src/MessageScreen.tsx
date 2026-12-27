@@ -1,12 +1,15 @@
+import type { ReactNode } from 'react';
+
 interface Props {
 	title: string;
 	text: string;
 	action: string;
 	onAction: () => void;
+	children?: ReactNode;
 }
 
 /** Shown instead of the game when it can't run in this tab. */
-export function MessageScreen({ title, text, action, onAction }: Props) {
+export function MessageScreen({ title, text, action, onAction, children }: Props) {
 	return (
 		<main className="recovery panel">
 			<h1>{title}</h1>
@@ -16,6 +19,7 @@ export function MessageScreen({ title, text, action, onAction }: Props) {
 					{action}
 				</button>
 			</div>
+			{children}
 		</main>
 	);
 }

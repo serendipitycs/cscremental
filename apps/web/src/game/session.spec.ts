@@ -48,6 +48,19 @@ describe('GameSession', () => {
 		await session.save();
 		expect(session.getSnapshot().saveError).toBe('Storage is full');
 	});
+
+	it('can still export its progress when the last save before stopping failed', async () => {
+		const storage = new MemoryStorage();
+		const session = await open(storage);
+		storage.write = () => Promise.reject(new Error('Storage is full'));
+		session.dispatch({ type: 'manualAction' });
+		await session.stop();
+		expect(session.getSnapshot()).toMatchObject({ stopped: true, saveError: 'Storage is full' });
+
+		const other = await open();
+		await other.importText(session.exportText());
+		expect(other.getSnapshot().state).toEqual(session.getSnapshot().state);
+	});
 });
 
 describe('two sessions sharing one store', () => {
