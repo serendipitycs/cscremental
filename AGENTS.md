@@ -84,7 +84,8 @@ Use original names, descriptions and art. Never use Valve's assets, skin names o
   day on `main`, not on pull requests.
 - **Browser tests** are `*.spec.ts` files in `apps/web/e2e`. Import `test` from `./test.ts`, which
   stops the page's clock and fails on page errors. Move time with `page.clock.runFor`, never with a
-  real wait. There are no retries, so fix a test that fails sometimes instead of running it again.
+  real wait. Write expected amounts with `formatNum`. There are no retries, so fix a test that fails
+  sometimes instead of running it again.
 
 ## Changing what is saved
 
