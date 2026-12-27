@@ -147,9 +147,11 @@ describe('seatIncome', () => {
 	});
 
 	it('is paid over time, with the bonuses for the whole team', () => {
-		const perSecond = teamIncome(fullTeam, content);
-		const after = advance(fullTeam, content, 10 * TICKS_PER_SECOND).state;
-		const earned = after.run.money.sub(fullTeam.run.money);
+		// The Coach would spend some of it.
+		const start = { ...fullTeam, permanent: { ...fullTeam.permanent, coachUnlocked: false } };
+		const perSecond = teamIncome(start, content);
+		const after = advance(start, content, 10 * TICKS_PER_SECOND).state;
+		const earned = after.run.money.sub(start.run.money);
 		expect(earned.div(perSecond.mul(10)).toNumber()).toBeCloseTo(1, 6);
 	});
 });
