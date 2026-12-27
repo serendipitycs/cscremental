@@ -1,13 +1,12 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type * as cases from '../cases/index.ts';
-import type * as circuits from '../circuits/index.ts';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import * as cases from '../cases/index.ts';
+import * as circuits from '../circuits/index.ts';
 import type { Command } from '../commands.ts';
 import { content } from '../content.fixture.ts';
 import { num } from '../num.ts';
 import type { Rules } from '../rules.ts';
 import { samples } from '../samples.fixture.ts';
-import { SEATS, type GameState, type PermanentState, type RunState } from '../state.ts';
-import type * as team from '../team/index.ts';
+import type { GameState, PermanentState, RunState } from '../state.ts';
 import { trainingPrice } from '../team/index.ts';
 import { coachRules } from './coach.ts';
 import { nextCup } from './index.ts';
@@ -18,39 +17,32 @@ interface Market {
 	/** Circuit to the price of its source, which earns the circuit's number per level. */
 	sources: Record<string, number>;
 }
-const market = vi.hoisted((): Market => ({ cases: {}, sources: {} }));
+const market: Market = { cases: {}, sources: {} };
 
-// Simple stand-ins, so that these tests are only about what the Coach decides.
-vi.mock('../team/index.ts', async (original) => ({
-	...(await original<typeof team>()),
-	seatIncome: ({ run }: GameState) =>
-		SEATS.reduce(
-			(sum, seat) =>
-				sum.add(
-					num(content.seats.get(seat)!.incomePerLevel).mul(run.recruits[seat]?.trainingLevel ?? 0),
-				),
-			num(0),
-		),
-}));
-vi.mock('../cases/index.ts', async (original) => ({
-	...(await original<typeof cases>()),
-	casePrice: (_: GameState, __: unknown, caseId: string) =>
+// Simple stand-ins, so that these tests are only about what the Coach decides. Spies work however
+// the features import each other, which `vi.mock` doesn't.
+beforeEach(() => {
+	market.cases = {};
+	market.sources = {};
+	vi.spyOn(cases, 'casePrice').mockImplementation((_, __, caseId) =>
 		caseId in market.cases ? num(market.cases[caseId]!) : null,
-}));
-vi.mock('../circuits/index.ts', async (original) => ({
-	...(await original<typeof circuits>()),
-	openSources: () => Object.keys(market.sources).map(Number),
-	sourcePrice: (_: GameState, __: unknown, circuit: number) => num(market.sources[circuit]!),
-	sourceIncome: ({ run }: GameState) =>
+	);
+	vi.spyOn(circuits, 'openSources').mockImplementation(() =>
+		Object.keys(market.sources).map(Number),
+	);
+	vi.spyOn(circuits, 'sourcePrice').mockImplementation((_, __, circuit) =>
+		num(market.sources[circuit]!),
+	);
+	vi.spyOn(circuits, 'sourceIncome').mockImplementation(({ run }) =>
 		Object.entries(run.sourceLevels).reduce(
 			(sum, [circuit, level]) => sum.add(Number(circuit) * level),
 			num(0),
 		),
-}));
+	);
+});
 
-beforeEach(() => {
-	market.cases = {};
-	market.sources = {};
+afterEach(() => {
+	vi.restoreAllMocks();
 });
 
 interface Change {
@@ -211,25 +203,12 @@ describe('aim upgrades', () => {
 	});
 });
 
-describe('cases', () => {
-	it('buys them while they cost little compared with the income', () => {
-		market.cases = { box: 1e5 };
-		const commands = watch(coached({ run: { upgradeLevels: maxedAim } }));
-		expect(commands[0]).toEqual({ type: 'buyCases', caseId: 'box', count: 1 });
-		market.cases = { box: 7e7 };
-		expect(typesOf(watch(coached({ run: { upgradeLevels: maxedAim } })))).toEqual(['train']);
-	});
-
-	it('opens waiting ones only after the player has done nothing for a minute', () => {
-		const waiting = { permanent: { unopenedCases: { gone: 2, empty: 0, box: 3 } } };
-		const opened = (session: Partial<GameState['session']>) =>
-			watch(
-				coached({ ...waiting, session }),
-				(command) => command.type === 'openCases' && command.caseId === 'gone',
-			).flatMap((command) => (command.type === 'openCases' ? [command.caseId] : []));
-		const { range } = coached().session;
-		expect(opened({ idleTicks: 599 })).toEqual([]);
-		expect(opened({ idleTicks: 600, range: { ...range, ticksSinceShot: 0 } })).toEqual([]);
-		expect(opened({ idleTicks: 600 })).toEqual(['gone', 'box']);
-	});
+it('buys cases while they cost little compared with the income', () => {
+	market.cases = { box: 1e5 };
+	const commands = watch(coached({ run: { upgradeLevels: maxedAim } }));
+	expect(commands[0]).toEqual({ type: 'buyCases', caseId: 'box', count: 1 });
+	// Affordable, but more than the team earns in 45 seconds.
+	market.cases = { box: 7e8 };
+	const rich = { upgradeLevels: maxedAim, money: num(1e9) };
+	expect(typesOf(watch(coached({ run: rich })))).toEqual(['train']);
 });

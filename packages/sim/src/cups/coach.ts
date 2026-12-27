@@ -14,9 +14,9 @@ import { cupBlocker, nextCup } from './index.ts';
 import { COACH } from './numbers.ts';
 
 /**
- * The Coach buys upgrades, training, income sources and cases, enters cups, and opens cases while
- * the player is away. Everything goes through `rules.apply`, so he pays what a player pays. Unlocking
- * him and picking recruits belong to `recruits/`, and equipping items to `items/`.
+ * The Coach buys upgrades, training, income sources and cases, and enters cups. Everything goes
+ * through `rules.apply`, so he pays what a player pays. Unlocking him and picking recruits belong to
+ * `recruits/`, equipping items to `items/`, and opening cases to `cases/`.
  */
 export const coachRules: FeatureRules<never> = {
 	commands: {},
@@ -25,20 +25,9 @@ export const coachRules: FeatureRules<never> = {
 		if (!state.permanent.coachUnlocked) return state;
 		// Comparing every purchase takes a while, so he does it once per second.
 		if (state.run.tick % TICKS_PER_SECOND !== 0) return state;
-		return spendMoney(openWaitingCase(state, rules), rules);
+		return spendMoney(state, rules);
 	},
 };
-
-function openWaitingCase(state: GameState, { apply }: Rules): GameState {
-	const isAway = state.session.idleTicks >= COACH.opensCasesAfterSeconds * TICKS_PER_SECOND;
-	if (!isAway || isShooting(state)) return state;
-	for (const [caseId, count] of Object.entries(state.permanent.unopenedCases)) {
-		if (count === 0) continue;
-		const result = apply(state, { type: 'openCases', caseId, count: 1 });
-		if (typeof result !== 'string') return result;
-	}
-	return state;
-}
 
 function spendMoney(state: GameState, { content, apply }: Rules): GameState {
 	const refused = new Set<string>();
