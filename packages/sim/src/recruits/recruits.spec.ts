@@ -152,9 +152,10 @@ describe('the Coach', () => {
 		expect(SEATS.every((seat) => run.recruits[seat])).toBe(true);
 	});
 
-	it('gives the player ten seconds even when the last run ended by itself', () => {
+	it('signs at once when the last run ended by itself while nobody played', () => {
 		const next = ascend(quiet(samples.lateGame, 10 * MINUTE));
-		expect(ticksUntilCoachSigns(next)).toBe(10 * TICKS_PER_SECOND);
+		const { run } = advance(next, content, 1).state;
+		expect(SEATS.every((seat) => run.recruits[seat])).toBe(true);
 	});
 
 	it('waits again after a command, and never signs before he arrives', () => {

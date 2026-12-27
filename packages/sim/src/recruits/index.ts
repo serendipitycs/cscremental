@@ -147,12 +147,11 @@ function isPlayerAway({ run, permanent, session }: GameState): boolean {
 
 /**
  * How long until the Coach signs his picks because nobody does anything, or null when he won't. Every
- * command starts the wait again, and a new run always gets the whole wait.
+ * command starts the wait again. A new run doesn't, so automatic ascending goes straight on.
  */
 export function ticksUntilCoachSigns({ run, permanent, session }: GameState): number | null {
 	if (!permanent.coachUnlocked || SEATS.every((seat) => run.offers[seat].length === 0)) return null;
-	const quietTicks = Math.min(run.tick, session.idleTicks);
-	return Math.max(0, COACH_WAIT_SECONDS * TICKS_PER_SECOND - quietTicks);
+	return Math.max(0, COACH_WAIT_SECONDS * TICKS_PER_SECOND - session.idleTicks);
 }
 
 /** Zero after the first ascension, when the whole team is free. */
