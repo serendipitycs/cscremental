@@ -1,0 +1,382 @@
+.shell {
+	--bar-height: 3.75rem;
+	--nav-height: 3.75rem;
+
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	padding-bottom: var(--nav-height);
+}
+
+/* One destination needs no navigation bar. */
+.shell-single {
+	--nav-height: 0px;
+}
+
+.cash-bar {
+	position: sticky;
+	top: 0;
+	z-index: 2;
+	display: flex;
+	align-items: center;
+	gap: 0.875rem;
+	height: var(--bar-height);
+	padding: 0 0.25rem 0 1rem;
+	border-bottom: 1px solid var(--line);
+	background: rgb(11 15 19 / 94%);
+}
+
+.cash-bar p {
+	display: grid;
+	gap: 0.15rem;
+}
+
+.cash-bar .label {
+	white-space: nowrap;
+	line-height: 1;
+}
+
+.cash-bar .amount {
+	font-size: 1.625rem;
+}
+
+.cash {
+	min-width: 7.5rem;
+}
+
+.income .number {
+	font-size: 1.125rem;
+	line-height: 1.625rem;
+	color: var(--accent);
+}
+
+.brand {
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+	color: inherit;
+	text-decoration: none;
+}
+
+.brand span {
+	font-size: 1.375rem;
+	font-stretch: 75%;
+	font-weight: 700;
+	letter-spacing: 0.05em;
+	text-transform: uppercase;
+}
+
+.icon-link,
+.back {
+	display: grid;
+	place-items: center;
+	width: 2.75rem;
+	height: 2.75rem;
+	color: var(--muted);
+}
+
+.icon-link {
+	margin-left: auto;
+}
+
+.icon-link:hover,
+.back:hover {
+	color: var(--text);
+}
+
+.screen {
+	display: flex;
+	flex-direction: column;
+	gap: 1rem;
+	width: 100%;
+	max-width: 80rem;
+	margin: 0 auto;
+	padding: 1rem;
+}
+
+.screen-fill {
+	max-width: none;
+	min-height: calc(100dvh - var(--bar-height) - var(--nav-height));
+}
+
+.screen-header {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem 1.5rem;
+	min-height: 2.75rem;
+}
+
+.back {
+	margin: 0 -1.25rem 0 -0.75rem;
+}
+
+.banner {
+	padding: 0.625rem 1rem;
+	border-left: 3px solid var(--danger);
+	background: color-mix(in srgb, var(--danger) 16%, var(--panel));
+}
+
+.tabs {
+	display: flex;
+	gap: 0.25rem;
+	overflow-x: auto;
+}
+
+.tabs a {
+	display: grid;
+	place-items: center;
+	min-height: 2.75rem;
+	padding: 0 0.875rem;
+	border-bottom: 2px solid var(--line);
+	color: var(--muted);
+	font-weight: 600;
+	text-decoration: none;
+	white-space: nowrap;
+}
+
+.tabs a:hover {
+	color: var(--text);
+}
+
+.tabs a[aria-current] {
+	border-color: var(--accent);
+	color: var(--text);
+}
+
+.unbuilt {
+	flex: 1;
+	display: grid;
+	place-content: center;
+	justify-items: center;
+	gap: 1rem;
+	min-height: 50vh;
+	border: 1px dashed var(--line-strong);
+	border-radius: var(--radius);
+	color: var(--muted);
+	text-align: center;
+}
+
+.unbuilt p {
+	max-width: 24rem;
+	padding: 0 1rem;
+}
+
+.unbuilt .icon {
+	width: 4rem;
+	height: 4rem;
+	stroke-width: 1;
+}
+
+.bench-action {
+	align-items: center;
+}
+
+.bench-action .primary {
+	min-height: 3.5rem;
+	font-size: 1.125rem;
+}
+
+/* Navigation: a bar at the bottom on phones */
+
+.rail {
+	position: fixed;
+	inset: auto 0 0;
+	z-index: 2;
+	height: var(--nav-height);
+	border-top: 1px solid var(--line-strong);
+	background: rgb(15 21 26 / 97%);
+}
+
+.shell-single .rail,
+.rail .brand,
+.rail .extras {
+	display: none;
+}
+
+.rail ul {
+	gap: 0;
+}
+
+.rail .places {
+	grid-auto-flow: column;
+	grid-auto-columns: minmax(0, 1fr);
+	height: 100%;
+}
+
+.rail li {
+	display: grid;
+	justify-content: stretch;
+	align-items: stretch;
+}
+
+.rail li a {
+	display: grid;
+	place-content: center;
+	justify-items: center;
+	gap: 0.15rem;
+	border-top: 2px solid transparent;
+	color: var(--muted);
+	font-size: 0.75rem;
+	font-stretch: 75%;
+	font-weight: 600;
+	letter-spacing: 0.02em;
+	text-decoration: none;
+	white-space: nowrap;
+}
+
+.rail li a:hover {
+	color: var(--text);
+}
+
+.rail li a[aria-current] {
+	border-color: var(--accent);
+	background: linear-gradient(rgb(182 236 90 / 14%), transparent);
+	color: var(--text);
+}
+
+.rail li a[aria-current] .icon {
+	color: var(--accent);
+}
+
+.rail a:focus-visible {
+	outline-offset: -3px;
+}
+
+/* A narrow side bar on tablets and on phones held sideways */
+
+@media (width >= 40rem) {
+	.shell {
+		--nav-height: 0px;
+
+		grid-template-columns: 5.5rem minmax(0, 1fr);
+		grid-template-rows: auto 1fr;
+	}
+
+	.shell .rail {
+		position: sticky;
+		inset: 0 auto auto;
+		grid-row: 1 / 3;
+		display: flex;
+		flex-direction: column;
+		height: 100dvh;
+		overflow-y: auto;
+		border-top: 0;
+		border-right: 1px solid var(--line);
+	}
+
+	.rail .brand {
+		display: flex;
+		flex: none;
+		justify-content: center;
+		height: var(--bar-height);
+	}
+
+	.rail .brand span,
+	.cash-bar .brand,
+	.cash-bar .icon-link {
+		display: none;
+	}
+
+	.rail .places {
+		grid-auto-flow: row;
+		height: auto;
+	}
+
+	.rail .extras {
+		display: grid;
+		margin-top: auto;
+		padding-top: 1rem;
+	}
+
+	.rail li a {
+		min-height: 3.75rem;
+		border-top: 0;
+		border-left: 3px solid transparent;
+	}
+
+	.rail li a[aria-current] {
+		background: linear-gradient(90deg, rgb(182 236 90 / 14%), transparent);
+	}
+
+	.cash-bar {
+		gap: 2rem;
+		padding: 0 1.5rem;
+	}
+
+	.screen {
+		padding: 1.25rem 1.5rem 2rem;
+	}
+}
+
+@media (width >= 40rem) and (height < 32rem) {
+	.rail li a {
+		min-height: 2.875rem;
+		gap: 0;
+	}
+
+	.rail li .icon {
+		width: 1.25rem;
+		height: 1.25rem;
+	}
+}
+
+@media (width >= 64rem) {
+	.bench-action {
+		grid-template-columns: 1fr 20rem;
+	}
+
+	.shell {
+		--bar-height: 4.5rem;
+
+		grid-template-columns: 14.5rem minmax(0, 1fr);
+	}
+
+	.rail .brand {
+		justify-content: start;
+		padding: 0 1.25rem;
+	}
+
+	.rail .brand span {
+		display: inline;
+	}
+
+	.rail li a {
+		grid-auto-flow: column;
+		place-content: center start;
+		align-items: center;
+		gap: 0.875rem;
+		min-height: 3.25rem;
+		padding: 0 1.25rem;
+		font-size: 1.125rem;
+	}
+
+	.rail .extras a {
+		min-height: 2.75rem;
+		font-size: 1rem;
+	}
+
+	.rail .extras {
+		padding-bottom: 0.75rem;
+	}
+
+	.cash-bar {
+		padding: 0 2rem;
+	}
+
+	.cash-bar .amount {
+		font-size: 2.125rem;
+	}
+
+	.cash {
+		min-width: 10rem;
+	}
+
+	.income .number {
+		font-size: 1.375rem;
+		line-height: 2.125rem;
+	}
+
+	.screen {
+		padding: 1.5rem 2rem 2.5rem;
+	}
+}
