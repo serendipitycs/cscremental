@@ -45,9 +45,8 @@ const RINGS = [0, 0, 1, 2, 3];
 export function OpeningDialog({ opening, content, left, onOpenNext, onClose }: Props) {
 	const dialog = useRef<HTMLDialogElement>(null);
 	useEffect(() => {
-		const element = dialog.current;
-		element?.showModal();
-		return () => element?.close();
+		// No cleanup, because closing it would also report that the player closed it.
+		if (dialog.current?.open === false) dialog.current.showModal();
 	}, []);
 
 	return (
@@ -130,7 +129,10 @@ function Reveal({ opening, content, left, onOpenNext, onClose }: Props) {
 				<div className="reveal-scene">
 					{reached('open') && rank >= rarityRank('pink') && <div className="reveal-rays" />}
 					{step.phase === 'open' && <div className="reveal-beam" />}
-					<div className="reveal-case" data-beat={lit === 0 ? 'land' : lit % 2 === 1 ? 'odd' : 'even'}>
+					<div
+						className="reveal-case"
+						data-beat={lit === 0 ? 'land' : lit % 2 === 1 ? 'odd' : 'even'}
+					>
 						<CaseArt lit={lit} open={reached('open')} />
 					</div>
 					{reached('open') && <Burst rank={rank} />}
@@ -157,7 +159,7 @@ function Reveal({ opening, content, left, onOpenNext, onClose }: Props) {
 								<p>
 									<RarityMark rarity={rarity} /> <span className="rarity-name">{rarity}</span>{' '}
 									<span className="muted">
-										{item.slot} · {formatChance(chance)} chance
+										({formatChance(chance)} chance) · {item.slot}
 									</span>
 								</p>
 								<h2>{item.name}</h2>
