@@ -3,12 +3,18 @@ import type { GameSession } from './session.ts';
 
 const AUTOSAVE_MILLISECONDS = 10_000;
 
-/** Runs the session in real time and saves it regularly and when the page is hidden or closed. */
-export function startClock(session: GameSession): () => void {
+/**
+ * Runs the session in real time and saves it regularly and when the page is hidden or closed.
+ * `passTime` receives the elapsed time instead of the session, so test controls can speed it up.
+ */
+export function startClock(
+	session: GameSession,
+	passTime = (milliseconds: number) => session.passTime(milliseconds),
+): () => void {
 	let previous = performance.now();
 	const ticking = setInterval(() => {
 		const now = performance.now();
-		session.passTime(now - previous);
+		passTime(now - previous);
 		previous = now;
 	}, 1000 / TICKS_PER_SECOND);
 

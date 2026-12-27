@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { num } from '@cscremental/sim';
+import { num, seedRng } from '@cscremental/sim';
 import { describe, expect, it } from 'vitest';
 import { currentVersion, decodeSection } from './section.ts';
 import { permanentSection } from './sections/permanent.ts';
@@ -9,56 +9,108 @@ import { runSection } from './sections/run.ts';
 const DIRECTORY = join(import.meta.dirname, '..', 'fixtures');
 const read = (file: string) => readFileSync(join(DIRECTORY, file), 'utf8');
 
-/** What every stored version must become. Update these when a migration changes the shape. */
+const dataOf = (file: string) => (JSON.parse(read(file)) as { data: object }).data;
+
+const emptySeats = { entry: null, support: null, rifler: null, sniper: null, leader: null };
+const emptyLoadout = { sidearm: null, primary: null, gloves: null, blade: null, emblem: null };
+const noSpares = { count: 0, bestWear: 1 };
+
+/** What each stored version must become, oldest first. Update these when a migration is added. */
 const expected = {
-	run: {
-		tick: 1234,
-		money: num('1.2345678901234567e4321'),
-		upgradeLevels: { 'placeholder-manual': 3 },
-	},
-	permanent: {
-		rng: [1, 2, 3, 4],
-		inventory: [
-			{
-				id: 1,
-				itemId: 'placeholder-item-a',
-				stars: 1,
-				origin: { kind: 'case', caseId: 'placeholder-case' },
+	run: [
+		{
+			tick: 1234,
+			money: num('1.2345678901234567e4321'),
+			upgradeLevels: { 'placeholder-manual': 3 },
+			sourceLevels: {},
+			startCircuit: 1,
+			circuit: 1,
+			circuitStartTick: 0,
+			cupsWon: 0,
+			activeCup: null,
+			casesBought: 0,
+			recruits: emptySeats,
+			offers: { entry: [], support: [], rifler: [], sniper: [], leader: [] },
+			player: { seat: 'leader', isIn: true },
+		},
+		{ ...dataOf('run-v2.json'), money: num('1.2345678901234567e4321') },
+	],
+	permanent: [
+		{
+			rng: [27, 56623167, 14683170, 6],
+			inventory: [
+				{
+					id: 1,
+					itemId: 'placeholder-item-a',
+					stars: 1,
+					wear: 0,
+					origin: { kind: 'case', caseId: 'placeholder-case' },
+					locked: false,
+				},
+				{
+					id: 3,
+					itemId: 'placeholder-item-b',
+					stars: 5,
+					wear: 0,
+					origin: { kind: 'case', caseId: 'placeholder-case' },
+					locked: false,
+				},
+			],
+			nextCopyId: 4,
+			unopenedCases: {},
+			rangeCaseProgress: 0,
+			spares: { blue: noSpares, purple: noSpares, pink: noSpares, red: noSpares, gold: noSpares },
+			loadouts: {
+				entry: emptyLoadout,
+				support: emptyLoadout,
+				rifler: emptyLoadout,
+				sniper: emptyLoadout,
+				leader: emptyLoadout,
 			},
-			{
-				id: 3,
-				itemId: 'placeholder-item-b',
-				stars: 5,
-				origin: { kind: 'case', caseId: 'placeholder-case' },
-			},
-		],
-		nextCopyId: 4,
-		loadout: [3],
-		treeNodes: ['placeholder-root'],
-	},
+			renown: num(0),
+			treeLevels: { 'placeholder-root': 1 },
+			ascensions: 0,
+			bestCircuit: 0,
+			subOutUnlocked: false,
+			coachUnlocked: false,
+			starredAliases: emptySeats,
+			lastRunAliases: [],
+			latestDay: null,
+		},
+		{ ...dataOf('permanent-v2.json'), renown: num('1.23e45') },
+	],
 };
 
 describe.each([
-	{ section: runSection, value: expected.run },
-	{ section: permanentSection, value: expected.permanent },
-])('$section.name fixtures', ({ section, value }) => {
+	{ section: runSection, values: expected.run },
+	{ section: permanentSection, values: expected.permanent },
+])('$section.name fixtures', ({ section, values }) => {
 	const files = readdirSync(DIRECTORY).filter((file) => file.startsWith(`${section.name}-v`));
 
 	it('cover every version up to the current one', () => {
 		const versions = Array.from({ length: currentVersion(section) }, (_, index) => index + 1);
 		expect(files.sort()).toEqual(versions.map((version) => `${section.name}-v${version}.json`));
+		expect(values).toHaveLength(versions.length);
 	});
 
-	it.each(files)('%s still loads', (file) => {
-		// The two sections have different value types, and this test only compares the result.
-		const decode = decodeSection as (target: unknown, stored: unknown) => unknown;
-		expect(decode(section, JSON.parse(read(file)))).toEqual(value);
-	});
+	it.each(values.map((value, index) => ({ file: `${section.name}-v${index + 1}.json`, value })))(
+		'$file still loads',
+		({ file, value }) => {
+			// The two sections have different value types, and this test only compares the result.
+			const decode = decodeSection as (target: unknown, stored: unknown) => unknown;
+			expect(decode(section, JSON.parse(read(file)))).toEqual(value);
+		},
+	);
 
 	it('match what the current version writes', () => {
-		const latest = JSON.parse(read(`${section.name}-v${currentVersion(section)}.json`)) as {
-			data: unknown;
-		};
-		expect((section.encode as (input: unknown) => unknown)(value)).toEqual(latest.data);
+		const latest = dataOf(`${section.name}-v${currentVersion(section)}.json`);
+		expect((section.encode as (input: unknown) => unknown)(values.at(-1))).toEqual(latest);
 	});
+});
+
+it('copies from version 1 get a rolled wear that never changes', () => {
+	const stored = JSON.parse(read('permanent-v1.json')) as { data: object };
+	const data = { ...stored.data, rng: seedRng('cscremental') };
+	const { inventory } = decodeSection(permanentSection, { ...stored, data });
+	expect(inventory.map(({ wear }) => wear)).toEqual([0.657573, 0.160733]);
 });

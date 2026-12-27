@@ -1,14 +1,29 @@
 import { useState } from 'react';
-import { exportSave, type SaveError, type SaveStorage } from '@cscremental/save';
+import {
+	exportSave,
+	restoreBackup,
+	type Backup,
+	type SaveError,
+	type SaveStorage,
+} from '@cscremental/save';
+import { RestoreButtons } from './SavePanel.tsx';
 
 interface Props {
 	error: SaveError;
 	storage: SaveStorage;
 }
 
-/** Shown instead of the game when a save can't be read. Nothing is overwritten from here. */
+const EXPLANATIONS: Partial<Record<SaveError['code'], string>> = {
+	'too-new':
+		'It was made by a newer version of the game. Reload the page to get the latest version.',
+	'no-backup':
+		'The game must upgrade it, but found no room for a backup. Free some browser storage, then reload.',
+};
+
+/** Shown instead of the game when a save can't be read. Nothing is overwritten without asking. */
 export function RecoveryScreen({ error, storage }: Props) {
 	const [exported, setExported] = useState('');
+	const [restoreError, setRestoreError] = useState('');
 
 	const showExport = async () => setExported(exportSave((await storage.read()) ?? ''));
 	const deleteSave = async () => {
@@ -18,13 +33,21 @@ export function RecoveryScreen({ error, storage }: Props) {
 		window.location.reload();
 	};
 
+	const restore = async (backup: Backup) => {
+		try {
+			await restoreBackup(storage, backup);
+			window.location.reload();
+		} catch (failure) {
+			setRestoreError(failure instanceof Error ? failure.message : String(failure));
+		}
+	};
+
 	return (
 		<main className="recovery panel">
 			<h1>Your save could not be loaded</h1>
 			<p>
-				{error.code === 'too-new'
-					? 'It was made by a newer version of the game. Reload the page to get the latest version.'
-					: 'It looks damaged. Copy it somewhere safe before you delete it.'}
+				{EXPLANATIONS[error.code] ??
+					'It looks damaged. Copy it somewhere safe before you delete it.'}
 			</p>
 			<p className="muted">{error.message}</p>
 			<div className="row">
@@ -37,7 +60,13 @@ export function RecoveryScreen({ error, storage }: Props) {
 				<button type="button" className="danger" onClick={() => void deleteSave()}>
 					Delete save
 				</button>
+				<RestoreButtons storage={storage} onRestore={restore} />
 			</div>
+			{restoreError && (
+				<p className="error" role="alert">
+					{restoreError}
+				</p>
+			)}
 			{exported && <textarea aria-label="Save text" readOnly rows={6} value={exported} />}
 		</main>
 	);

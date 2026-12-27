@@ -1,0 +1,36 @@
+{
+	"version": 2,
+	"data": {
+		"tick": 5000,
+		"money": "1.2345678901234567e4321",
+		"upgradeLevels": { "placeholder-manual": 3 },
+		"sourceLevels": { "7": 25, "8": 1 },
+		"startCircuit": 3,
+		"circuit": 8,
+		"circuitStartTick": 4200,
+		"cupsWon": 5,
+		"activeCup": { "elapsedTicks": 350 },
+		"casesBought": 11,
+		"recruits": {
+			"entry": {
+				"aliasId": "alias-a",
+				"favouriteSlot": "blade",
+				"traitId": "trait-a",
+				"caliber": 1287.5,
+				"trainingLevel": 40
+			},
+			"support": null,
+			"rifler": null,
+			"sniper": null,
+			"leader": null
+		},
+		"offers": {
+			"entry": [],
+			"support": [{ "aliasId": "alias-b", "favouriteSlot": "sidearm", "traitId": "trait-b" }],
+			"rifler": [],
+			"sniper": [],
+			"leader": []
+		},
+		"player": { "seat": "sniper", "isIn": false }
+	}
+}

@@ -8,7 +8,7 @@ describe('computeStats', () => {
 		const base = createGameState('seed');
 		const state: GameState = {
 			run: { ...base.run, upgradeLevels: { manual: 2, ghost: 5 } },
-			permanent: { ...base.permanent, treeNodes: ['root', 'ghost'] },
+			permanent: { ...base.permanent, treeLevels: { root: 1, ghost: 1 } },
 		};
 		expect(computeStats(state, content).manualIncome.toNumber()).toBe((1 + 2) * 2);
 	});

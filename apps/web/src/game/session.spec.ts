@@ -111,7 +111,7 @@ describe('two sessions sharing one store', () => {
 		const store = createStore();
 		const session = await open(new BrowserStorage(store));
 		const current = store.getItem('cscremental/save')!;
-		const newer = current.replaceAll('"version":1', '"version":2');
+		const newer = current.replaceAll(/"version":\d+/g, '"version":99');
 		store.setItem('cscremental/save', newer);
 		await session.save();
 		expect(store.getItem('cscremental/save')).toBe(newer);

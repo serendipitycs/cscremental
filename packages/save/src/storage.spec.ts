@@ -53,6 +53,16 @@ describe('BrowserStorage', () => {
 		expect(await newer.read()).toBe('from the newer tab');
 	});
 
+	it('keeps backups beside the save, even after clearing it', async () => {
+		const store = new FakeStore();
+		const storage = new BrowserStorage(store);
+		await storage.write('save');
+		await storage.writeBackups('backups');
+		expect(await storage.read()).toBe('save');
+		await storage.clear();
+		expect(await new BrowserStorage(store).readBackups()).toBe('backups');
+	});
+
 	it('writes again after the browser cleared its data', async () => {
 		const store = new FakeStore();
 		const storage = new BrowserStorage(store);

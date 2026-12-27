@@ -45,8 +45,23 @@ async function start(storage: BrowserStorage): Promise<void> {
 				// Unlike randomUUID, this also works on plain http.
 				createSeed: () => crypto.getRandomValues(new Uint32Array(4)).join('-'),
 			});
-			stopClock = startClock(session);
-			render(<App session={session} onPlayHere={() => void playHere()} />);
+			const app = <App session={session} onPlayHere={() => void playHere()} />;
+			// Vite removes this branch, and the files it imports, from production builds.
+			if (import.meta.env.DEV) {
+				const { FastForward } = await import('./game/fast-forward.ts');
+				const { TestControls } = await import('./game/TestControls.tsx');
+				const fastForward = new FastForward(session);
+				stopClock = startClock(session, fastForward.passTime);
+				render(
+					<>
+						<TestControls session={session} fastForward={fastForward} />
+						{app}
+					</>,
+				);
+			} else {
+				stopClock = startClock(session);
+				render(app);
+			}
 		} catch (error) {
 			if (!(error instanceof SaveError)) throw error;
 			render(<RecoveryScreen error={error} storage={storage} />);
