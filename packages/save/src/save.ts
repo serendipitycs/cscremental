@@ -1,7 +1,8 @@
 import type { GameState } from '@cscremental/sim';
 import { z } from 'zod';
+import { addBackup, type Backup } from './backups.ts';
 import { SaveError } from './errors.ts';
-import { decodeSection, encodeSection } from './section.ts';
+import { currentVersion, decodeSection, encodeSection, storedVersion } from './section.ts';
 import { permanentSection } from './sections/permanent.ts';
 import { runSection } from './sections/run.ts';
 import type { SaveStorage } from './storage.ts';
@@ -27,8 +28,7 @@ export function serializeGame(state: GameState, savedAt: number): string {
 	});
 }
 
-/** Throws a SaveError when any part of the save can't be read. */
-export function deserializeGame(text: string): LoadedGame {
+function parseSave(text: string) {
 	let parsed: unknown;
 	try {
 		parsed = JSON.parse(text);
@@ -46,6 +46,12 @@ export function deserializeGame(text: string): LoadedGame {
 			`The save has unknown parts: ${Object.keys(unknown).join(', ')}.`,
 		);
 	}
+	return { savedAt, run, permanent };
+}
+
+/** Throws a SaveError when any part of the save can't be read. */
+export function deserializeGame(text: string): LoadedGame {
+	const { savedAt, run, permanent } = parseSave(text);
 	return {
 		state: {
 			run: decodeSection(runSection, run),
@@ -66,8 +72,43 @@ export async function saveGame(
 	await storage.write(text);
 }
 
-/** Returns null when there is no save. Never writes, so a save it can't read stays untouched. */
+/**
+ * Returns null when there is no save. Never changes the save, so one it can't read stays untouched.
+ * Keeps a backup before it migrates, because the game saves the result as soon as it opens.
+ */
 export async function loadGame(storage: SaveStorage): Promise<LoadedGame | null> {
 	const text = await storage.read();
-	return text === null ? null : deserializeGame(text);
+	if (text === null) return null;
+	const backup = backupBeforeMigrating(text);
+	if (backup) {
+		try {
+			await addBackup(storage, backup);
+		} catch (error) {
+			throw new SaveError(
+				'no-backup',
+				`The save must be upgraded, but it could not be backed up first: ${String(error)}`,
+			);
+		}
+	}
+	return deserializeGame(text);
+}
+
+/** Returns null when every section already has the current version. */
+function backupBeforeMigrating(text: string): Backup | null {
+	const { savedAt, run, permanent } = parseSave(text);
+	const versions = { run: storedVersion(run), permanent: storedVersion(permanent) };
+	const isOutdated =
+		(versions.run ?? Infinity) < currentVersion(runSection) ||
+		(versions.permanent ?? Infinity) < currentVersion(permanentSection);
+	if (!isOutdated) return null;
+	return { versions: `run ${versions.run}, permanent ${versions.permanent}`, savedAt, text };
+}
+
+/**
+ * Puts a backup back in place of the save, and the next load migrates it again. Throws and changes
+ * nothing when the game can't read it. A running game would save over it, so import it there.
+ */
+export async function restoreBackup(storage: SaveStorage, backup: Backup): Promise<void> {
+	deserializeGame(backup.text);
+	await storage.write(backup.text);
 }

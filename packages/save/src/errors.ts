@@ -4,7 +4,9 @@ export type SaveErrorCode =
 	/** A newer version of the game wrote the data. */
 	| 'too-new'
 	/** Something else, such as another tab, changed the stored save. */
-	| 'conflict';
+	| 'conflict'
+	/** The save must be upgraded, but there is no room to keep a backup of it first. */
+	| 'no-backup';
 
 export class SaveError extends Error {
 	readonly code: SaveErrorCode;

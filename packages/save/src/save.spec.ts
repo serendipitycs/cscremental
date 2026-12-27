@@ -49,6 +49,8 @@ describe('saving and loading', () => {
 
 describe('unusable saves', () => {
 	const save = serializeGame(playedGame(), 0);
+	const equip = (copyId: number) =>
+		save.replace('"sidearm":null', `"sidearm":{"copyId":${copyId},"pinned":false}`);
 
 	it.each([
 		['invalid JSON', '{'],
@@ -57,9 +59,16 @@ describe('unusable saves', () => {
 		['a star rating out of range', save.replace('"stars":1', '"stars":6')],
 		['a copy without an origin', save.replace('"origin"', '"source"')],
 		['a reused copy id', save.replace('"nextCopyId":2', '"nextCopyId":1')],
-		['a copy that is equipped twice', save.replace('"loadout":[]', '"loadout":[1,1]')],
-		['an equipped copy that is not owned', save.replace('"loadout":[]', '"loadout":[999]')],
-		['a tree node owned twice', save.replace('"treeNodes":[]', '"treeNodes":["a","a"]')],
+		[
+			'a copy that is equipped twice',
+			equip(1).replace('"primary":null', '"primary":{"copyId":1,"pinned":false}'),
+		],
+		['an equipped copy that is not owned', equip(999)],
+		['a wear above 1', save.replace(/"wear":[\d.]+/, '"wear":1.5')],
+		['a negative tree level', save.replace('"treeLevels":{}', '"treeLevels":{"a":-1}')],
+		['a missing seat', save.replace('"recruits":{"entry":null,', '"recruits":{')],
+		['an unknown seat', save.replace('"seat":"leader"', '"seat":"coach"')],
+		['an impossible day', save.replace('"latestDay":null', '"latestDay":"2026-02-30"')],
 		['negative money', save.replace('"money":"', '"money":"-')],
 	])('rejects %s', (_, damaged) => {
 		expect(damaged).not.toBe(save);
@@ -67,7 +76,7 @@ describe('unusable saves', () => {
 	});
 
 	it.each([
-		['version', save.replace('"permanent":{"version":1', '"permanent":{"version":99')],
+		['version', save.replace('"permanent":{"version":2', '"permanent":{"version":99')],
 		['section', save.replace('"savedAt"', '"season":{},"savedAt"')],
 	])('refuses a newer %s and leaves the save in storage', async (_, newer) => {
 		expect(newer).not.toBe(save);

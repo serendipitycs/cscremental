@@ -1,5 +1,29 @@
+import type { Rarity } from '@cscremental/content';
 import { num, type Num } from './num.ts';
-import { seedRng, type RngState } from './rng.ts';
+import { nextUint32, seedRng, type RngState, type Roll } from './rng.ts';
+
+/** The five places in a team, in the order they open. A recruit's role has the same id. */
+export const SEATS = ['entry', 'support', 'rifler', 'sniper', 'leader'] as const;
+export type SeatId = (typeof SEATS)[number];
+
+/** The five places in a loadout, one item each. */
+export const SLOTS = ['sidearm', 'primary', 'gloves', 'blade', 'emblem'] as const;
+export type SlotId = (typeof SLOTS)[number];
+
+/** A recruit the player can sign. */
+export interface RecruitOffer {
+	/** Never the name itself. Content may have dropped the alias since, so always handle a miss. */
+	readonly aliasId: string;
+	readonly favouriteSlot: SlotId;
+	readonly traitId: string;
+}
+
+export interface Recruit extends RecruitOffer {
+	/** Elo-style rating. Decides the rank. */
+	readonly caliber: number;
+	/** Signing counts as level 1. */
+	readonly trainingLevel: number;
+}
 
 /** Lost when a new run starts. */
 export interface RunState {
@@ -8,13 +32,48 @@ export interface RunState {
 	readonly money: Num;
 	/** Upgrade id to level. */
 	readonly upgradeLevels: Readonly<Record<string, number>>;
+	/** Circuit number to the level of the income source which that circuit opened. */
+	readonly sourceLevels: Readonly<Record<string, number>>;
+	/** Where the run started, which sets its case prices. */
+	readonly startCircuit: number;
+	/** The circuit being played, from 1. */
+	readonly circuit: number;
+	/** The tick at which the team arrived in the current circuit. */
+	readonly circuitStartTick: number;
+	/** Cups won in this run, over all circuits. */
+	readonly cupsWon: number;
+	/** The entered cup, which is always the next one. Null when none is entered. */
+	readonly activeCup: ActiveCup | null;
+	/** Cases bought in this run, which set the price of the next one. Free cases don't count. */
+	readonly casesBought: number;
+	readonly recruits: Readonly<Record<SeatId, Recruit | null>>;
+	/** The recruits to choose from for each seat. Empty when there is nothing to choose. */
+	readonly offers: Readonly<Record<SeatId, readonly RecruitOffer[]>>;
+	readonly player: PlayerPosition;
+}
+
+export interface ActiveCup {
+	/** Counts only the time in which the cup advanced, because some cups wait for the player. */
+	readonly elapsedTicks: number;
+}
+
+export interface PlayerPosition {
+	/** Remembered while the player is out. */
+	readonly seat: SeatId;
+	readonly isIn: boolean;
 }
 
 /** A copy's star rating. New copies start at 1. */
 export type Stars = 1 | 2 | 3 | 4 | 5;
 
-/** How the player got a copy. Every way to get an item adds its own kind. */
-export type CopyOrigin = { readonly kind: 'case'; readonly caseId: string };
+/**
+ * How the player got a copy. Every way to get an item adds its own kind. Combining isn't one,
+ * because the copy that gains the star keeps its id and origin.
+ */
+export type CopyOrigin =
+	| { readonly kind: 'case'; readonly caseId: string }
+	/** Chosen in exchange for spare copies. */
+	| { readonly kind: 'spares' };
 
 /** One owned item. Copies of the same item stay separate, because each has its own stars. */
 export interface OwnedCopy {
@@ -22,7 +81,26 @@ export interface OwnedCopy {
 	readonly id: number;
 	readonly itemId: string;
 	readonly stars: Stars;
+	/** From 0 (perfect) to 1, with six decimals. */
+	readonly wear: number;
 	readonly origin: CopyOrigin;
+	/** A locked copy is never combined or turned into a spare by itself. */
+	readonly locked: boolean;
+}
+
+export interface EquippedCopy {
+	readonly copyId: number;
+	/** The Coach leaves a pinned copy in its slot. */
+	readonly pinned: boolean;
+}
+
+export type Loadout = Readonly<Record<SlotId, EquippedCopy | null>>;
+
+/** Copies that no seat can use. They are only counted, so the inventory stays short. */
+export interface SpareCopies {
+	readonly count: number;
+	/** The lowest wear among them, or 1 when there are none. */
+	readonly bestWear: number;
 }
 
 /** Kept across runs. */
@@ -32,10 +110,28 @@ export interface PermanentState {
 	/** Oldest first. */
 	readonly inventory: readonly OwnedCopy[];
 	readonly nextCopyId: number;
-	/** Ids of equipped copies. */
-	readonly loadout: readonly number[];
-	/** Ids of owned ascension tree nodes. */
-	readonly treeNodes: readonly string[];
+	/** Case id to the number waiting to be opened. */
+	readonly unopenedCases: Readonly<Record<string, number>>;
+	/** Progress towards the next free case from aiming. 1 is a whole case. */
+	readonly rangeCaseProgress: number;
+	readonly spares: Readonly<Record<Rarity, SpareCopies>>;
+	/** They belong to seats and not to recruits, so each new team takes them over. */
+	readonly loadouts: Readonly<Record<SeatId, Loadout>>;
+	readonly renown: Num;
+	/** Ascension tree node id to level. */
+	readonly treeLevels: Readonly<Record<string, number>>;
+	/** Finished runs. */
+	readonly ascensions: number;
+	/** The highest circuit completed in any run, or 0 before the first. */
+	readonly bestCircuit: number;
+	readonly subOutUnlocked: boolean;
+	readonly coachUnlocked: boolean;
+	/** The alias that is always offered for a seat. */
+	readonly starredAliases: Readonly<Record<SeatId, string | null>>;
+	/** Alias ids signed in the previous run, which aren't offered again. */
+	readonly lastRunAliases: readonly string[];
+	/** The latest calendar day seen on the device, such as "2026-12-27". Reveals a clock set back. */
+	readonly latestDay: string | null;
 }
 
 export interface GameState {
@@ -44,25 +140,86 @@ export interface GameState {
 }
 
 export function createRunState(): RunState {
-	return { tick: 0, money: num(0), upgradeLevels: {} };
-}
-
-export function createGameState(seed: string): GameState {
 	return {
-		run: createRunState(),
-		permanent: { rng: seedRng(seed), inventory: [], nextCopyId: 1, loadout: [], treeNodes: [] },
+		tick: 0,
+		money: num(0),
+		upgradeLevels: {},
+		sourceLevels: {},
+		startCircuit: 1,
+		circuit: 1,
+		circuitStartTick: 0,
+		cupsWon: 0,
+		activeCup: null,
+		casesBought: 0,
+		recruits: { entry: null, support: null, rifler: null, sniper: null, leader: null },
+		offers: { entry: [], support: [], rifler: [], sniper: [], leader: [] },
+		// The leader's seat opens last, so the player is never in the way of a recruit.
+		player: { seat: 'leader', isIn: true },
 	};
 }
 
-/** Adds a new 1-star copy of an item. */
+export function createGameState(seed: string): GameState {
+	const emptyLoadout = { sidearm: null, primary: null, gloves: null, blade: null, emblem: null };
+	const noSpares = { count: 0, bestWear: 1 };
+	return {
+		run: createRunState(),
+		permanent: {
+			rng: seedRng(seed),
+			inventory: [],
+			nextCopyId: 1,
+			unopenedCases: {},
+			rangeCaseProgress: 0,
+			spares: {
+				blue: noSpares,
+				purple: noSpares,
+				pink: noSpares,
+				red: noSpares,
+				gold: noSpares,
+			},
+			loadouts: {
+				entry: emptyLoadout,
+				support: emptyLoadout,
+				rifler: emptyLoadout,
+				sniper: emptyLoadout,
+				leader: emptyLoadout,
+			},
+			renown: num(0),
+			treeLevels: {},
+			ascensions: 0,
+			bestCircuit: 0,
+			subOutUnlocked: false,
+			coachUnlocked: false,
+			starredAliases: { entry: null, support: null, rifler: null, sniper: null, leader: null },
+			lastRunAliases: [],
+			latestDay: null,
+		},
+	};
+}
+
+/** Every wear is equally likely. */
+export function rollWear(rng: RngState): Roll<number> {
+	const roll = nextUint32(rng);
+	return { value: Math.floor((roll.value / 2 ** 32) * 1e6) / 1e6, rng: roll.rng };
+}
+
+/** Adds a new 1-star copy of an item and rolls its wear. */
 export function addCopy(
 	permanent: PermanentState,
 	itemId: string,
 	origin: CopyOrigin,
 ): PermanentState {
-	const copy: OwnedCopy = { id: permanent.nextCopyId, itemId, stars: 1, origin };
+	const wear = rollWear(permanent.rng);
+	const copy: OwnedCopy = {
+		id: permanent.nextCopyId,
+		itemId,
+		stars: 1,
+		wear: wear.value,
+		origin,
+		locked: false,
+	};
 	return {
 		...permanent,
+		rng: wear.rng,
 		inventory: [...permanent.inventory, copy],
 		nextCopyId: permanent.nextCopyId + 1,
 	};
