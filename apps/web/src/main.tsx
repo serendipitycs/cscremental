@@ -79,8 +79,19 @@ async function start(storage: BrowserStorage): Promise<void> {
 	else showOtherTab();
 }
 
+/** Development only: `/?sample=fullTeam` shows a sample state, so screens don't wait for rules. */
+async function showSample(name: string): Promise<void> {
+	const { openSample } = await import('./game/sample.ts');
+	const session = await openSample(name, Date.now);
+	startClock(session);
+	render(<App session={session} onPlayHere={() => window.location.reload()} />);
+}
+
 const storage = openStorage();
-if (storage) {
+const sample = new URLSearchParams(window.location.search).get('sample');
+if (import.meta.env.DEV && sample !== null) {
+	await showSample(sample);
+} else if (storage) {
 	await start(storage);
 } else {
 	render(

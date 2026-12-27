@@ -1,4 +1,4 @@
-import type { GameState } from '@cscremental/sim';
+import { openGame, type GameState } from '@cscremental/sim';
 import { z } from 'zod';
 import { addBackup, type Backup } from './backups.ts';
 import { SaveError } from './errors.ts';
@@ -53,10 +53,7 @@ function parseSave(text: string) {
 export function deserializeGame(text: string): LoadedGame {
 	const { savedAt, run, permanent } = parseSave(text);
 	return {
-		state: {
-			run: decodeSection(runSection, run),
-			permanent: decodeSection(permanentSection, permanent),
-		},
+		state: openGame(decodeSection(runSection, run), decodeSection(permanentSection, permanent)),
 		savedAt,
 	};
 }

@@ -5,6 +5,7 @@ import {
 	type KeyValueStore,
 	type SaveStorage,
 } from '@cscremental/save';
+import type { GameEvent } from '@cscremental/sim';
 import { describe, expect, it } from 'vitest';
 import { GameSession } from './session.ts';
 
@@ -31,6 +32,23 @@ describe('GameSession', () => {
 		await session.save();
 		const reopened = await open(storage);
 		expect(reopened.getSnapshot().state).toEqual(session.getSnapshot().state);
+	});
+
+	it('returns what a command did, and tells listeners about events', async () => {
+		const session = await open();
+		const events: GameEvent[] = [];
+		const unsubscribe = session.subscribeToEvents((event) => events.push(event));
+		const openCase = { type: 'openCase', caseId: 'placeholder-case' } as const;
+		expect(session.dispatch(openCase)).toEqual({ ok: false, reason: 'too-expensive' });
+		for (let count = 0; count < 50; count++) session.dispatch({ type: 'manualAction' });
+
+		const result = session.dispatch(openCase);
+		expect(result).toMatchObject({ ok: true, events });
+		expect(events).toMatchObject([{ type: 'casesOpened', copies: [{ id: 1 }] }]);
+		expect(session.getSnapshot().lastDropId).toMatch(/^placeholder-item-/);
+		unsubscribe();
+		session.dispatch(openCase);
+		expect(events).toHaveLength(1);
 	});
 
 	it('keeps the current game when an import is bad', async () => {

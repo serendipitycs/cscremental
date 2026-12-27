@@ -15,6 +15,8 @@ import {
 	createGameState,
 	TICKS_PER_SECOND,
 	type Command,
+	type CommandResult,
+	type GameEvent,
 	type GameState,
 } from '@cscremental/sim';
 
@@ -34,6 +36,8 @@ export interface SessionOptions {
 	readonly storage: SaveStorage;
 	readonly now: () => number;
 	readonly createSeed: () => string;
+	/** Used instead of the save, for sample states. */
+	readonly startFrom?: GameState;
 }
 
 const MILLISECONDS_PER_TICK = 1000 / TICKS_PER_SECOND;
@@ -49,6 +53,7 @@ export class GameSession {
 	readonly content: Content;
 	readonly #options: SessionOptions;
 	readonly #listeners = new Set<() => void>();
+	readonly #eventListeners = new Set<(event: GameEvent) => void>();
 	#snapshot: Snapshot;
 	#unspentMilliseconds = 0;
 
@@ -65,7 +70,7 @@ export class GameSession {
 	static async open(options: SessionOptions): Promise<GameSession> {
 		const loaded = await loadGame(options.storage);
 		const session = new GameSession(options, {
-			state: loaded?.state ?? createGameState(options.createSeed()),
+			state: options.startFrom ?? loaded?.state ?? createGameState(options.createSeed()),
 			savedAt: loaded?.savedAt ?? null,
 			saveError: null,
 			stopped: false,
@@ -82,23 +87,31 @@ export class GameSession {
 		return () => this.#listeners.delete(listener);
 	};
 
+	/** For things that happen by themselves, such as a cup won. They arrive after the new state. */
+	readonly subscribeToEvents = (listener: (event: GameEvent) => void): (() => void) => {
+		this.#eventListeners.add(listener);
+		return () => this.#eventListeners.delete(listener);
+	};
+
 	passTime(milliseconds: number): void {
 		if (this.#snapshot.stopped) return;
 		this.#unspentMilliseconds += Math.min(Math.max(milliseconds, 0), MAX_CATCH_UP_MILLISECONDS);
 		const ticks = Math.floor(this.#unspentMilliseconds / MILLISECONDS_PER_TICK);
 		if (ticks === 0) return;
 		this.#unspentMilliseconds -= ticks * MILLISECONDS_PER_TICK;
-		this.#update({ state: advance(this.#snapshot.state, this.content, ticks) });
+		const { state, events } = advance(this.#snapshot.state, this.content, ticks);
+		this.#update({ state });
+		this.#tell(events);
 	}
 
-	dispatch(command: Command): void {
-		if (this.#snapshot.stopped) return;
+	/** The result says why nothing happened, or lists the events that the command caused. */
+	dispatch(command: Command): CommandResult {
+		if (this.#snapshot.stopped) return { ok: false, reason: 'unavailable' };
 		const result = applyCommand(this.#snapshot.state, this.content, command);
-		if (!result.ok) return;
-		this.#update({
-			state: result.state,
-			lastDropId: result.droppedItemId ?? this.#snapshot.lastDropId,
-		});
+		if (!result.ok) return result;
+		this.#update({ state: result.state });
+		this.#tell(result.events);
+		return result;
 	}
 
 	/** Reports failures in the snapshot instead of throwing, so the game keeps running. */
@@ -141,6 +154,15 @@ export class GameSession {
 	async startOver(): Promise<void> {
 		this.#update({ state: createGameState(this.#options.createSeed()), lastDropId: null });
 		await this.save();
+	}
+
+	#tell(events: readonly GameEvent[]): void {
+		for (const event of events) {
+			if (event.type === 'casesOpened') {
+				this.#update({ lastDropId: event.copies.at(-1)?.itemId ?? null });
+			}
+			for (const listener of this.#eventListeners) listener(event);
+		}
 	}
 
 	#update(change: Partial<Snapshot>): void {

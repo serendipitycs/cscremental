@@ -20,7 +20,7 @@ const costGrowth = z.number().min(1);
 /** Position in the first run, starting at 1. Two entries of a kind can't share one. */
 const order = z.int().positive();
 
-/** The placeholder effects. New content uses modifiers instead. */
+/** Only the placeholder upgrades use these. Everything else has modifiers. */
 export const effectSchema = z.strictObject({
 	stat: z.enum(['manualIncome', 'passiveIncome']),
 	op: z.enum(['add', 'multiply']),
@@ -35,7 +35,10 @@ export const modifierSchema = z.strictObject({
 		'fireRate',
 		/** How fast the Focus bar fills. */
 		'focusGain',
-		/** Extra cases earned by aiming. */
+		/**
+		 * Extra cases from aiming at full Focus, as a share of the others. The rules start at 0.2, so
+		 * a tree node that adds "0.02" five times raises it to the limit of 0.3.
+		 */
 		'rangeCases',
 		/** All income, from the range and the team. */
 		'income',
@@ -59,6 +62,12 @@ export const modifierSchema = z.strictObject({
 	value: positiveAmount,
 });
 
+/** For everything outside the tree, which alone may raise the extra cases from aiming. */
+const otherModifierSchema = modifierSchema.refine(
+	({ stat }) => stat !== 'rangeCases',
+	'only the tree may change rangeCases',
+);
+
 /** From most common to rarest. */
 const raritySchema = z.enum(['blue', 'purple', 'pink', 'red', 'gold']);
 
@@ -72,10 +81,9 @@ export const itemSchema = z.strictObject({
 	name,
 	description,
 	rarity: raritySchema,
-	/** Every real item needs one. Optional only because the placeholders and `sim` tests lack it. */
-	slot: slotSchema.optional(),
+	slot: slotSchema,
 	/** A small bonus besides income. It doesn't grow with stars. */
-	sideEffect: modifierSchema.optional(),
+	sideEffect: otherModifierSchema.optional(),
 	/** The season the item belongs to. Omit for items that are always available. */
 	seasonId: id.optional(),
 });
@@ -125,7 +133,7 @@ export const aimUpgradeSchema = z
 		/** Aim upgrades that must be owned first. */
 		requires: z.array(id).default([]),
 		/** Applied once per level. */
-		modifiers: z.array(modifierSchema).default([]),
+		modifiers: z.array(otherModifierSchema).default([]),
 		/** Gained at level 1. */
 		unlocks: z.array(z.enum(['autoReload', 'holdToFire'])).default([]),
 	})
@@ -177,14 +185,14 @@ export const cupSchema = z.strictObject({
 	recruitsNeeded: z.int().min(0).max(roleSchema.options.length),
 	/** True if the cup only advances while the player shoots. Ignored once subbing out is unlocked. */
 	needsPlayer: z.boolean(),
-	/** Multiplies income for the rest of the run. */
+	/** Multiplies team income for the rest of the run. The range's own pay doesn't get it. */
 	incomeMultiplier: z.number().min(1),
 	/** A case given for free with each win. */
 	rewardCaseId: id.optional(),
 });
 
 /** Rolled for each recruit in every run. */
-export const traitSchema = z.strictObject({ id, name, description, modifier: modifierSchema });
+export const traitSchema = z.strictObject({ id, name, description, modifier: otherModifierSchema });
 
 export const aliasSchema = z.strictObject({
 	/** Saves store this id, so it must not give the name away. Never reuse a removed one. */
@@ -199,13 +207,71 @@ export const aliasSchema = z.strictObject({
 /** All aliases share one file, so that they can be reviewed or removed together. */
 export const aliasFileSchema = z.strictObject({ aliases: z.array(aliasSchema) });
 
+const targetFields = {
+	name,
+	description,
+	/** How long it stays when nobody hits it. */
+	seconds: z.number().positive(),
+	/** In range units. The range is 160 wide and 100 high. */
+	bodyRadius: z.number().positive(),
+};
+/** The part of all targets that this type replaces once the tree unlocks it. */
+const share = z.number().positive().max(1);
+const headRadius = z.number().positive();
+
+/**
+ * What can appear in the aim range. The standard target is always there, and the tree unlocks the
+ * other three. A body hit fills one part of the Focus bar and a headshot two.
+ */
+export const targetTypeSchema = z.discriminatedUnion('id', [
+	z.strictObject({ id: z.literal('standard'), ...targetFields, headRadius }),
+	/** Has no head. Each hit counts as a body hit, and the last one as a headshot. */
+	z.strictObject({
+		id: z.literal('plate'),
+		...targetFields,
+		share,
+		/** Hits it takes to fall. */
+		hits: z.int().min(2),
+	}),
+	/** Two standard targets at once. Both hits count as headshots if they come soon enough. */
+	z.strictObject({
+		id: z.literal('pair'),
+		...targetFields,
+		headRadius,
+		share,
+		/** The time allowed between the two hits. */
+		windowSeconds: z.number().positive(),
+		touchWindowSeconds: z.number().positive(),
+	}),
+	/** Crosses the whole range in `seconds`. */
+	z.strictObject({
+		id: z.literal('runner'),
+		...targetFields,
+		headRadius,
+		share,
+		/** Fills this many times what the same hit fills on a standard target. */
+		focusMultiplier: z.number().min(1),
+		/** Less than 1 makes it slower on touch screens. */
+		touchSpeed: z.number().positive().max(1),
+		/** How far outside it a tap still counts as a body hit, in range units. */
+		touchMargin: z.number().nonnegative(),
+	}),
+]);
+
+const treeUnlockSchema = z.enum([
+	'plateTargets',
+	'pairTargets',
+	'runnerTargets',
+	'automaticAscending',
+	'bulkOpening',
+]);
+
 export const treeNodeSchema = z
 	.strictObject({
 		id,
 		name,
 		description,
-		/** Every real node needs one. Optional only because the placeholders and `sim` tests lack it. */
-		branch: z.enum(['range', 'team', 'business', 'vault']).optional(),
+		branch: z.enum(['range', 'team', 'business', 'vault']),
 		/** Renown for the first level. */
 		cost: amount,
 		/** Omit for a node with a single level. */
@@ -218,24 +284,26 @@ export const treeNodeSchema = z
 			.optional(),
 		/** Nodes that must be owned first. */
 		requires: z.array(id),
-		/** Only the placeholders use these. */
-		effects: z.array(effectSchema).default([]),
 		/** Applied once per level. */
 		modifiers: z.array(modifierSchema).default([]),
 		/** Gained at level 1. */
-		unlocks: z.array(z.enum(['automaticAscending', 'bulkOpening'])).default([]),
+		unlocks: z.array(treeUnlockSchema).default([]),
 		/** An item slot that every seat gains. */
 		opensSlot: slotSchema.optional(),
 	})
 	.refine(
-		({ effects, modifiers, unlocks, opensSlot }) =>
-			effects.length + modifiers.length + unlocks.length > 0 || opensSlot !== undefined,
+		({ modifiers, unlocks, opensSlot }) =>
+			modifiers.length + unlocks.length > 0 || opensSlot !== undefined,
 		'needs at least one modifier, unlock or slot',
 	)
 	.refine(
-		({ repeat, effects, modifiers }) => !repeat || effects.length + modifiers.length > 0,
+		({ repeat, modifiers }) => !repeat || modifiers.length > 0,
 		'needs a modifier to repeat, because later levels would do nothing',
 	);
+
+export const RARITIES = raritySchema.options;
+export const ROLES = roleSchema.options;
+export const SLOTS = slotSchema.options;
 
 export type AimUpgrade = z.infer<typeof aimUpgradeSchema>;
 export type Alias = z.infer<typeof aliasSchema>;
@@ -248,6 +316,8 @@ export type Rarity = z.infer<typeof raritySchema>;
 export type Role = z.infer<typeof roleSchema>;
 export type Seat = z.infer<typeof seatSchema>;
 export type Slot = z.infer<typeof slotSchema>;
+export type TargetType = z.infer<typeof targetTypeSchema>;
 export type Trait = z.infer<typeof traitSchema>;
 export type TreeNode = z.infer<typeof treeNodeSchema>;
+export type TreeUnlock = z.infer<typeof treeUnlockSchema>;
 export type Upgrade = z.infer<typeof upgradeSchema>;

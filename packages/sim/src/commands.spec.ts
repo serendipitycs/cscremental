@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { applyCommand, upgradeCost, type Command } from './commands.ts';
+import { applyCommand, type Command } from './commands.ts';
 import { content } from './content.fixture.ts';
 import { num } from './num.ts';
+import { upgradeCost } from './placeholder/index.ts';
 import { createGameState, type GameState } from './state.ts';
 
 function withMoney(state: GameState, money: number | string): GameState {
@@ -16,7 +17,7 @@ function mustApply(state: GameState, command: Command): GameState {
 
 describe('applyCommand', () => {
 	it('never changes the state it was given', () => {
-		const state = withMoney(createGameState('seed'), 100);
+		const state = withMoney(createGameState('seed'), 1e6);
 		const before = structuredClone(state);
 		mustApply(state, { type: 'openCase', caseId: 'box' });
 		mustApply(state, { type: 'buyUpgrade', upgradeId: 'manual' });
@@ -46,13 +47,15 @@ describe('applyCommand', () => {
 
 	it('gives the same drops for the same seed', () => {
 		const openMany = (seed: string) => {
-			let state = withMoney(createGameState(seed), 1000);
+			let state = withMoney(createGameState(seed), 1e7);
 			const drops: (string | undefined)[] = [];
 			for (let count = 0; count < 50; count++) {
 				const result = applyCommand(state, content, { type: 'openCase', caseId: 'box' });
 				if (!result.ok) throw new Error(result.reason);
 				state = result.state;
-				drops.push(result.droppedItemId);
+				for (const event of result.events) {
+					if (event.type === 'casesOpened') drops.push(event.copies[0]?.itemId);
+				}
 			}
 			return drops;
 		};
@@ -62,7 +65,7 @@ describe('applyCommand', () => {
 
 	it('adds each drop as a separate 1-star copy with its own id, wear and origin', () => {
 		const itemId = expect.any(String) as string;
-		let state = withMoney(createGameState('seed'), 1000);
+		let state = withMoney(createGameState('seed'), 1e6);
 		for (let count = 0; count < 3; count++) {
 			state = mustApply(state, { type: 'openCase', caseId: 'box' });
 		}
@@ -92,7 +95,7 @@ describe('applyCommand', () => {
 	});
 
 	it('clears the run and keeps permanent state when a new run starts', () => {
-		const state = mustApply(withMoney(createGameState('seed'), 100), {
+		const state = mustApply(withMoney(createGameState('seed'), 1e6), {
 			type: 'openCase',
 			caseId: 'box',
 		});
