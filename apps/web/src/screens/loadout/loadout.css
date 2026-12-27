@@ -1,0 +1,555 @@
+.loadout {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 1rem;
+}
+
+.loadout-glyph {
+	width: 1rem;
+	height: 1rem;
+	stroke-width: 2;
+	vertical-align: -0.15em;
+}
+
+.loadout-glyph-pin,
+.loadout-glyph-favourite {
+	fill: currentcolor;
+}
+
+.loadout-message:empty {
+	display: none;
+}
+
+.loadout-message {
+	color: var(--accent);
+}
+
+/* The five loadouts */
+
+.loadout-team {
+	container-type: inline-size;
+}
+
+.loadout-summary {
+	display: grid;
+	grid-template-columns: 1fr auto;
+	align-items: center;
+	gap: 0.5rem 1rem;
+}
+
+.loadout-summary p:first-child {
+	display: grid;
+	gap: 0.25rem;
+}
+
+.loadout-summary [role='status'] {
+	grid-column: 1 / -1;
+}
+
+.loadout-summary .primary {
+	min-height: 3.25rem;
+	padding-inline: 1.5rem;
+	font-size: 1.125rem;
+}
+
+.loadout-board {
+	--columns: repeat(5, minmax(0, 1fr));
+
+	display: grid;
+	gap: 0.5rem;
+}
+
+.loadout-columns,
+.loadout-seat {
+	display: grid;
+	grid-template-columns: var(--columns);
+	gap: 0.375rem;
+}
+
+.loadout-columns p {
+	display: grid;
+	justify-items: center;
+	line-height: 1.3;
+}
+
+.loadout-seat {
+	padding-top: 0.625rem;
+	border-top: 1px solid var(--line);
+}
+
+.loadout-seat > header {
+	grid-column: 1 / -1;
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: 0.75rem;
+}
+
+.loadout-seat h3 {
+	text-transform: capitalize;
+}
+
+.loadout-seat .tag {
+	margin-left: 0.5rem;
+	font-size: 0.8125rem;
+}
+
+.loadout-seat-title {
+	flex: 1;
+	min-width: 0;
+}
+
+.loadout-seat-title p {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.loadout-rank {
+	font-size: 0.8125rem;
+}
+
+.loadout-slot {
+	position: relative;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	justify-items: center;
+	align-content: start;
+	gap: 0.25rem;
+	min-width: 0;
+	padding: 0.25rem 0.125rem;
+	border-color: transparent;
+	background: transparent;
+	line-height: 1.2;
+}
+
+.loadout-slot[aria-pressed='true'] {
+	border-color: var(--accent);
+	background: var(--control);
+}
+
+/* `--item-size` must be a length, so what shrinks the plate goes on the plate itself. */
+.loadout-slot .item-plate {
+	--item-size: 4.5rem;
+
+	width: min(100%, 4.5rem);
+	height: auto;
+	aspect-ratio: 1;
+}
+
+.loadout-slot .stars {
+	gap: 0;
+	width: min(100%, 3.5rem);
+}
+
+.loadout-slot .stars svg {
+	flex: 1;
+	min-width: 0;
+	height: auto;
+}
+
+.loadout-power {
+	font-size: 0.875rem;
+}
+
+.loadout-empty {
+	display: grid;
+	place-items: center;
+	width: min(100%, 4.5rem);
+	aspect-ratio: 1;
+	border: 1px dashed var(--line-strong);
+	border-radius: var(--radius);
+	color: var(--muted);
+}
+
+.loadout-signs {
+	position: absolute;
+	top: 0.25rem;
+	right: max(0.125rem, calc(50% - 2.25rem));
+	display: grid;
+	background: rgb(11 15 19 / 80%);
+}
+
+.loadout-signs .icon {
+	width: 0.9375rem;
+	height: 0.9375rem;
+	padding: 0.0625rem;
+}
+
+.loadout-signs .loadout-glyph-pin {
+	color: var(--accent);
+}
+
+/* Two slots leave room for the seat beside them, even on a phone. */
+.loadout-board[data-slots='2'] {
+	--columns: minmax(0, 1fr) repeat(2, 4.75rem);
+}
+
+.loadout-board[data-slots='2'] .loadout-columns p:first-child {
+	grid-column-start: 2;
+}
+
+.loadout-board[data-slots='2'] .loadout-seat > header {
+	grid-column: auto;
+	flex-direction: column;
+	align-items: start;
+	justify-content: center;
+}
+
+.loadout-board[data-slots='2'] .loadout-seat-title {
+	flex: none;
+	max-width: 100%;
+	padding-right: 0.25rem;
+}
+
+/* What is open: a sheet on phones, a side panel on wide windows */
+
+.loadout-details,
+.loadout-sheet-body {
+	position: relative;
+	display: grid;
+	gap: 0.875rem;
+	align-content: start;
+}
+
+.loadout-sheet {
+	width: 100%;
+	max-width: 40rem;
+	max-height: 85dvh;
+	margin: auto auto 0;
+	padding: 0;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	border: 1px solid var(--line-strong);
+	border-bottom: 0;
+	border-radius: calc(var(--radius) * 3) calc(var(--radius) * 3) 0 0;
+	background: var(--panel);
+	color: inherit;
+	animation: loadout-rise 160ms ease-out;
+}
+
+.loadout-sheet::backdrop {
+	background: rgb(5 8 10 / 65%);
+}
+
+.loadout-sheet-body {
+	padding: 1.125rem 1.125rem calc(1.5rem + env(safe-area-inset-bottom));
+}
+
+:root:has(.loadout-sheet[open]) {
+	overflow: hidden;
+}
+
+@keyframes loadout-rise {
+	from {
+		transform: translateY(3rem);
+		opacity: 0;
+	}
+}
+
+.loadout-close {
+	position: sticky;
+	top: 0;
+	z-index: 1;
+	justify-self: end;
+	display: grid;
+	place-items: center;
+	width: 2.75rem;
+	margin-bottom: -3.625rem;
+	padding: 0;
+}
+
+.loadout-close .icon {
+	width: 1.25rem;
+	height: 1.25rem;
+}
+
+.loadout-details > h2,
+.loadout-sheet-body > h2,
+.loadout-details-header {
+	display: grid;
+	align-content: center;
+	gap: 0.375rem;
+	min-height: 2.75rem;
+	padding-right: 3.5rem;
+}
+
+.loadout-item {
+	display: flex;
+	gap: 1rem;
+	min-height: 2.75rem;
+	padding-right: 3.5rem;
+}
+
+.loadout-details-header ~ .loadout-item {
+	padding-right: 0;
+}
+
+.loadout-item > div {
+	display: grid;
+	gap: 0.25rem;
+	align-content: start;
+	min-width: 0;
+}
+
+.loadout-item .number {
+	font-size: 1.125rem;
+}
+
+.loadout-note {
+	padding: 0.5rem 0.75rem;
+	border-left: 3px solid var(--team);
+	background: var(--raised);
+}
+
+.loadout [aria-pressed='true'] .loadout-glyph {
+	color: var(--accent);
+}
+
+.loadout-combine {
+	display: grid;
+	gap: 0.625rem;
+	padding-block: 0.875rem;
+	border-block: 1px solid var(--line);
+}
+
+.loadout-choices {
+	gap: 0.375rem;
+}
+
+.loadout-choices button {
+	--item-size: 3rem;
+
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+	width: 100%;
+	padding: 0.375rem 0.75rem 0.375rem 0.375rem;
+	background: var(--raised);
+	text-align: left;
+}
+
+.loadout-choice-text {
+	flex: 1;
+	display: grid;
+	gap: 0.125rem;
+	min-width: 0;
+}
+
+.loadout-choice-text .muted {
+	font-size: 0.875rem;
+	font-weight: 400;
+}
+
+.loadout-copies {
+	gap: 0;
+}
+
+.loadout-copies li {
+	display: grid;
+	grid-template-columns: 3.5rem 1fr auto;
+	gap: 0.75rem;
+	min-height: 3rem;
+	border-bottom: 1px solid var(--line);
+}
+
+.loadout-copies button {
+	width: 2.75rem;
+	padding: 0;
+	border-color: transparent;
+	background: transparent;
+	color: var(--muted);
+}
+
+/* Ranks and spare copies */
+
+.loadout-overview {
+	display: grid;
+	gap: 1rem;
+}
+
+.loadout-ranks {
+	gap: 0.5rem;
+}
+
+.loadout-ranks li {
+	justify-content: start;
+	gap: 0.625rem;
+}
+
+.loadout-ranks .muted {
+	margin-left: auto;
+	text-align: right;
+}
+
+.loadout-spares li {
+	display: grid;
+	justify-content: stretch;
+	gap: 0.5rem;
+}
+
+/* Inventory */
+
+.loadout-inventory > header {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 0.25rem 1rem;
+}
+
+.loadout-inventory > button {
+	justify-self: start;
+}
+
+.loadout-filters {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+	gap: 0.625rem;
+}
+
+.loadout-filters > div {
+	display: grid;
+	gap: 0.25rem;
+}
+
+.loadout-filters select {
+	width: 100%;
+	min-height: 2.75rem;
+	padding: 0 0.5rem;
+	border: 1px solid var(--line-strong);
+	border-radius: var(--radius);
+	background: var(--control);
+	color: inherit;
+	font: inherit;
+}
+
+/* Smaller text makes iOS zoom in when a field gets focus. */
+@media (pointer: coarse) {
+	.loadout-filters select {
+		font-size: max(1rem, 16px);
+	}
+}
+
+.loadout-inventory .item-grid {
+	grid-template-columns: repeat(auto-fill, minmax(min(9rem, calc(50% - 0.375rem)), 1fr));
+}
+
+.loadout-stack {
+	position: relative;
+}
+
+.loadout-stack > button {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	background: transparent;
+	border-color: transparent;
+}
+
+.loadout-stack > button:hover:not(:disabled) {
+	border-color: var(--accent);
+	background: transparent;
+}
+
+.loadout-stack > button:focus-visible {
+	outline-offset: -2px;
+}
+
+.loadout-stack[data-selected='true'] > button {
+	border-color: var(--accent);
+}
+
+.loadout-stack-signs {
+	position: absolute;
+	top: 0.375rem;
+	left: 0.375rem;
+	display: grid;
+	justify-items: start;
+	gap: 0.25rem;
+	font-size: 0.8125rem;
+	font-weight: 600;
+	font-stretch: 75%;
+}
+
+.loadout-stack-signs span:not(.visually-hidden) {
+	padding: 0 0.375rem;
+	border-radius: var(--radius);
+	background: rgb(11 15 19 / 80%);
+}
+
+.loadout-stack-signs .loadout-ready {
+	color: var(--accent);
+}
+
+/* The panel's own width decides, because the details take room beside it on wide windows. */
+@container (width >= 34rem) {
+	.loadout-board,
+	.loadout-board[data-slots='2'] {
+		--columns: minmax(9rem, 1fr) repeat(var(--slots), minmax(0, 5.25rem));
+	}
+
+	.loadout-board[data-slots='2'] {
+		--slots: 2;
+	}
+
+	.loadout-board[data-slots='3'] {
+		--slots: 3;
+	}
+
+	.loadout-board[data-slots='4'] {
+		--slots: 4;
+	}
+
+	.loadout-board[data-slots='5'] {
+		--slots: 5;
+	}
+
+	.loadout-columns p:first-child {
+		grid-column-start: 2;
+	}
+
+	.loadout-seat > header {
+		grid-column: auto;
+	}
+
+	.loadout-board[data-slots='2'] .loadout-seat > header {
+		flex-direction: row;
+		justify-content: space-between;
+		align-items: center;
+	}
+
+	.loadout-board[data-slots='2'] .loadout-seat-title {
+		flex: 1;
+	}
+}
+
+/* `Details.tsx` uses the same width. */
+@media (width >= 64rem) {
+	.loadout {
+		grid-template-columns: minmax(0, 1fr) 21rem;
+		grid-template-rows: auto 1fr;
+		align-items: start;
+	}
+
+	.loadout-side {
+		grid-column: 2;
+		grid-row: 1 / 3;
+		position: sticky;
+		top: calc(var(--bar-height) + 1rem);
+	}
+
+	.loadout-details {
+		max-height: calc(100dvh - var(--bar-height) - 2rem);
+		overflow-y: auto;
+	}
+
+	.loadout-details:focus {
+		outline: none;
+	}
+
+	.loadout-overview[data-covered='true'] {
+		display: none;
+	}
+}
