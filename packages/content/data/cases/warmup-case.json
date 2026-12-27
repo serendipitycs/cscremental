@@ -8,6 +8,7 @@
 		"feeShare": 0.0005,
 		"priceGrowth": 1.6
 	},
+	"opensAfterCupId": "duo-cup",
 	"drops": [
 		{ "itemId": "launch-sidearm-blue", "weight": 1500 },
 		{ "itemId": "launch-primary-blue", "weight": 1500 },
