@@ -7,6 +7,7 @@ const amount = (value: number) => formatNum(num(value));
 
 test('earns, buys an upgrade and keeps the progress after a reload', async ({ page }) => {
 	await page.goto('/');
+	await page.getByRole('button', { name: 'Play' }).click();
 	const money = page.getByTestId('money');
 	const upgrade = page.getByRole('listitem').filter({ hasText: 'Placeholder Passive Upgrade' });
 	const buy = upgrade.getByRole('button');
