@@ -35,13 +35,12 @@ describe('screens', () => {
 		const screens = collectScreens({
 			'../screens/cases/screen.ts': screen({
 				place: 'cases',
-				isOpen: ({ permanent }) => permanent.inventory.length > 0,
+				isOpen: ({ run }) => run.tick > 0,
 			}),
 		});
 		expect(openPlaces(screens, state)).toEqual([]);
 
-		const copy = { id: 1, itemId: 'a', stars: 1, origin: { kind: 'case', caseId: 'c' } } as const;
-		const unlocked = { ...state, permanent: { ...state.permanent, inventory: [copy] } };
+		const unlocked = { ...state, run: { ...state.run, tick: 1 } };
 		expect(openPlaces(screens, unlocked).map(({ id }) => id)).toEqual(['cases']);
 	});
 });

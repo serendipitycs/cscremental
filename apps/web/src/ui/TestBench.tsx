@@ -58,7 +58,7 @@ export function TestBench({ snapshot, content, dispatch }: ScreenProps) {
 									<div>
 										<h3>{upgrade.name}</h3>
 										<p className="muted">
-											<span className="number">Level {level}</span>. {upgrade.description}
+											{upgrade.description} <span className="number">level {level}</span>
 										</p>
 									</div>
 									<PriceButton
