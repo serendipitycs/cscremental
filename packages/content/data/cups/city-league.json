@@ -1,0 +1,11 @@
+{
+	"id": "city-league",
+	"name": "City League",
+	"description": "Full teams of five play for the city title.",
+	"order": 4,
+	"entryFee": "1.4e7",
+	"seconds": 150,
+	"recruitsNeeded": 4,
+	"needsPlayer": true,
+	"incomeMultiplier": 1.5
+}

@@ -1,0 +1,10 @@
+{
+	"id": "spotter",
+	"name": "Spotter",
+	"description": "The Focus bar fills 5% faster.",
+	"modifier": {
+		"stat": "focusGain",
+		"op": "multiply",
+		"value": "1.05"
+	}
+}

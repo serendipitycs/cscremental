@@ -1,0 +1,10 @@
+{
+	"id": "closer",
+	"name": "Closer",
+	"description": "Cups take 5% less time.",
+	"modifier": {
+		"stat": "cupTime",
+		"op": "multiply",
+		"value": "0.95"
+	}
+}

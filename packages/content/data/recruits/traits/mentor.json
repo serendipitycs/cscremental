@@ -1,0 +1,10 @@
+{
+	"id": "mentor",
+	"name": "Mentor",
+	"description": "The whole team gains 5% more Caliber from each cup.",
+	"modifier": {
+		"stat": "caliberGain",
+		"op": "multiply",
+		"value": "1.05"
+	}
+}
