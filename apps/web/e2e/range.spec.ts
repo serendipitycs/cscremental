@@ -1,6 +1,6 @@
 import { formatNum } from '@cscremental/format';
 import { num } from '@cscremental/sim';
-import type { Locator, Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { expect, test } from './test.ts';
 
 const amount = (value: number) => formatNum(num(value));
@@ -16,8 +16,9 @@ async function openRange(page: Page) {
 	await page.clock.runFor(200);
 }
 
-async function centerOf(part: Locator) {
-	const box = (await part.first().boundingBox())!;
+/** Of a target that still stands. One that just fell stays visible for a moment. */
+async function centerOf(page: Page, part: 'head' | 'body') {
+	const box = (await page.locator(`[data-target] .target-${part}`).first().boundingBox())!;
 	return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
 
@@ -27,7 +28,7 @@ test('pays for hits by mouse, and reloads an empty magazine', async ({ page }) =
 	const ammo = page.getByTestId('ammo');
 	const stage = page.getByTestId('range-stage');
 
-	const head = await centerOf(page.locator('.target-head'));
+	const head = await centerOf(page, 'head');
 	await page.mouse.click(head.x, head.y);
 	await expect(money).toHaveText(amount(2));
 	await expect(stage).toContainText(`+${amount(2)}`);
@@ -54,7 +55,7 @@ test('buys an upgrade with money from the range', async ({ page }) => {
 	const buy = upgrade.getByRole('button');
 	await expect(buy).toBeDisabled();
 	for (let hit = 0; hit < 5; hit++) {
-		const head = await centerOf(page.locator('.target-head'));
+		const head = await centerOf(page, 'head');
 		await page.mouse.click(head.x, head.y);
 		await page.clock.runFor(500);
 	}
@@ -78,7 +79,7 @@ test.describe('on a phone', () => {
 
 	test('pays for a tap and keeps the page where it is', async ({ page }) => {
 		await openRange(page);
-		const body = await centerOf(page.locator('.target-body'));
+		const body = await centerOf(page, 'body');
 		await page.touchscreen.tap(body.x, body.y);
 		await expect(page.getByTestId('money')).toHaveText(amount(1));
 		const width = await page.evaluate(() => document.documentElement.scrollWidth);

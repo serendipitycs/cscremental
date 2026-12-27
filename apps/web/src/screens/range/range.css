@@ -353,6 +353,14 @@
 	gap: 0.3rem 1rem;
 }
 
+.range-ammo:not(:has(button)) {
+	column-gap: 0;
+}
+
+.range-ammo > :is(p, .range-magazine) {
+	grid-column: 1;
+}
+
 .range-ammo button {
 	grid-area: 1 / 2 / 3 / 3;
 	min-width: 6.5rem;
