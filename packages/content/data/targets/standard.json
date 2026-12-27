@@ -1,0 +1,8 @@
+{
+	"id": "standard",
+	"name": "Standard Target",
+	"description": "A body and a head. The head pays double.",
+	"seconds": 2,
+	"bodyRadius": 7,
+	"headRadius": 3
+}

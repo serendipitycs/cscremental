@@ -3,11 +3,18 @@ import { buildContent, ContentError, type ContentFiles } from './build.ts';
 import { loadContent } from './node.ts';
 import { roleSchema } from './schema.ts';
 
-const item = (id: string) => ({ id, name: id, description: 'Test', rarity: 'blue' });
+const item = (id: string) => ({
+	id,
+	name: id,
+	description: 'Test',
+	rarity: 'blue',
+	slot: 'sidearm',
+});
 const node = (id: string, requires: string[]) => ({
 	id,
 	name: id,
 	description: 'Test',
+	branch: 'range',
 	cost: '1',
 	requires,
 	modifiers: [{ stat: 'income', op: 'multiply', value: '1.1' }],
@@ -148,7 +155,7 @@ describe('content', () => {
 		});
 		expect(content.items.get('a')).toMatchObject({ slot: 'sidearm', sideEffect });
 		expect(content.cases.get('box')).toMatchObject({ priceGrowth: 2.5, laterRuns });
-		expect(content.tree.get('a')).toMatchObject({ repeat: { costGrowth: 2 }, effects: [] });
+		expect(content.tree.get('a')).toMatchObject({ repeat: { costGrowth: 2 } });
 		expect(issuesOf({ 'items/a.json': { ...item('a'), slot: 'boots' } })).toHaveLength(1);
 	});
 
@@ -164,6 +171,11 @@ describe('content', () => {
 		]);
 	});
 
+	it('needs a slot for every item and a branch for every tree node', () => {
+		expect(issuesOf({ 'items/a.json': { ...item('a'), slot: undefined } })).toHaveLength(1);
+		expect(issuesOf({ 'tree/a.json': { ...node('a', []), branch: undefined } })).toHaveLength(1);
+	});
+
 	it('rejects unknown cups and cases', () => {
 		expect(
 			issuesOf({
@@ -172,6 +184,64 @@ describe('content', () => {
 				'cups/duo.json': { ...cup('duo', 1, 0), rewardCaseId: 'ghost' },
 			}),
 		).toEqual(['cases/box.json: unknown cup "ghost"', 'cups/duo.json: unknown case "ghost"']);
+	});
+});
+
+describe('aim range content', () => {
+	const target = { name: 'Target', description: 'Test', seconds: 2, bodyRadius: 7 };
+	const plate = { ...target, id: 'plate', share: 0.17, hits: 3 };
+	const runner = {
+		...target,
+		id: 'runner',
+		headRadius: 3,
+		share: 0.17,
+		focusMultiplier: 2,
+		touchSpeed: 0.67,
+		touchMargin: 4,
+	};
+
+	it('accepts each target type with its own fields, and an unlock for it in the tree', () => {
+		const content = buildContent({
+			'targets/standard.json': { ...target, id: 'standard', headRadius: 3 },
+			'targets/plate.json': plate,
+			'targets/pair.json': {
+				...target,
+				id: 'pair',
+				headRadius: 3,
+				share: 0.17,
+				windowSeconds: 1,
+				touchWindowSeconds: 1.5,
+			},
+			'targets/runner.json': runner,
+			'tree/plates.json': { ...node('plates', []), modifiers: [], unlocks: ['plateTargets'] },
+			'tree/pairs.json': { ...node('pairs', []), modifiers: [], unlocks: ['pairTargets'] },
+			'tree/runners.json': { ...node('runners', []), modifiers: [], unlocks: ['runnerTargets'] },
+		});
+		expect(content.targets.size).toBe(4);
+		expect(issuesOf({ 'targets/plate.json': { ...plate, headRadius: 3 } })).toHaveLength(1);
+		expect(issuesOf({ 'targets/drone.json': { ...plate, id: 'drone' } })).toHaveLength(1);
+	});
+
+	it('keeps room for standard targets', () => {
+		expect(
+			issuesOf({
+				'targets/plate.json': { ...plate, share: 0.5 },
+				'targets/runner.json': { ...runner, share: 0.5 },
+			}),
+		).toEqual(['targets: shares leave no room for standard targets']);
+	});
+
+	it('lets only the tree raise extra cases from aiming, and at most to the limit', () => {
+		const modifiers = [{ stat: 'rangeCases', op: 'add', value: '0.02' }];
+		const steps = (maxLevel?: number) => ({
+			'tree/a.json': { ...node('a', []), modifiers, repeat: { costGrowth: 2, maxLevel } },
+		});
+		expect(issuesOf(steps(5))).toEqual([]);
+		expect(issuesOf(steps(6))).toHaveLength(1);
+		expect(issuesOf(steps())).toHaveLength(1);
+		expect(issuesOf({ 'aim-upgrades/a.json': { ...aimUpgrade('a'), modifiers } })).toEqual([
+			'aim-upgrades/a.json: modifiers.0: only the tree may change rangeCases',
+		]);
 	});
 });
 

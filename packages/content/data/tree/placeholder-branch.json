@@ -2,7 +2,8 @@
 	"id": "placeholder-branch",
 	"name": "Placeholder Branch Node",
 	"description": "Stands in for a node behind a requirement.",
+	"branch": "range",
 	"cost": "3",
 	"requires": ["placeholder-root"],
-	"effects": [{ "stat": "passiveIncome", "op": "multiply", "value": "2" }]
+	"modifiers": [{ "stat": "income", "op": "multiply", "value": "2" }]
 }

@@ -68,7 +68,7 @@ export function simulate(content: Content, options: SimulationOptions): Simulati
 
 	for (let tick = 1; tick <= totalTicks; tick++) {
 		const second = tick / TICKS_PER_SECOND;
-		state = advance(state, content, 1);
+		state = advance(state, content, 1).state;
 
 		const actionsDue = Math.floor(second * options.actionsPerSecond);
 		for (; actionsDone < actionsDue; actionsDone++) {

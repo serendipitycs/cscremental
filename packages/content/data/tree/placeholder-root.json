@@ -2,7 +2,8 @@
 	"id": "placeholder-root",
 	"name": "Placeholder Root Node",
 	"description": "Stands in for the first ascension node.",
+	"branch": "range",
 	"cost": "1",
 	"requires": [],
-	"effects": [{ "stat": "manualIncome", "op": "multiply", "value": "2" }]
+	"modifiers": [{ "stat": "income", "op": "multiply", "value": "2" }]
 }

@@ -1,5 +1,12 @@
 import { loadContent } from '@cscremental/content/node';
-import { advance, applyCommand, createGameState, num, type GameState } from '@cscremental/sim';
+import {
+	advance,
+	applyCommand,
+	createGameState,
+	num,
+	openGame,
+	type GameState,
+} from '@cscremental/sim';
 import { describe, expect, it } from 'vitest';
 import { deserializeGame, loadGame, saveGame, serializeGame } from './save.ts';
 import { MemoryStorage } from './storage.ts';
@@ -17,7 +24,7 @@ function playedGame(): GameState {
 		if (!result.ok) throw new Error(result.reason);
 		state = result.state;
 	}
-	return advance(state, content, 77);
+	return advance(state, content, 77).state;
 }
 
 describe('saving and loading', () => {
@@ -26,8 +33,10 @@ describe('saving and loading', () => {
 		const state = playedGame();
 		await saveGame(storage, state, 1000);
 		const loaded = await loadGame(storage, 0);
-		expect(loaded).toEqual({ state, savedAt: 1000 });
-		expect(advance(loaded!.state, content, 500)).toEqual(advance(state, content, 500));
+		// Only the aim range and the idle time start over, because they are never saved.
+		const reopened = openGame(state.run, state.permanent);
+		expect(loaded).toEqual({ state: reopened, savedAt: 1000 });
+		expect(advance(loaded!.state, content, 500)).toEqual(advance(reopened, content, 500));
 	});
 
 	it('keeps amounts beyond the range of a JavaScript number exactly', async () => {
@@ -35,7 +44,7 @@ describe('saving and loading', () => {
 		const base = playedGame();
 		const state = { ...base, run: { ...base.run, money: num('1.1e12345').mul('1.3e678') } };
 		await saveGame(storage, state, 0);
-		expect((await loadGame(storage, 0))?.state).toEqual(state);
+		expect((await loadGame(storage, 0))?.state.run).toEqual(state.run);
 	});
 
 	it('returns null when there is no save, and after clearing', async () => {

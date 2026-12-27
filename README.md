@@ -59,7 +59,7 @@ The browser test downloads its own Chromium the first time. On a bare Linux mach
 | ------------------ | -------------------------------------------------------------- |
 | `apps/web`         | React app: screens, real-time clock, autosave                  |
 | `packages/sim`     | Game rules as pure functions: ticks, commands, seeded rolls    |
-| `packages/content` | Items, cases, upgrades and tree nodes as JSON, plus validation |
+| `packages/content` | Everything the game contains, as JSON, plus validation         |
 | `packages/format`  | Turns amounts into text for players, with a swappable notation |
 | `packages/save`    | Versioned saves, migrations, export and import, storage        |
 | `tools/balance`    | Balance simulation command                                     |

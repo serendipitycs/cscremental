@@ -1,14 +1,24 @@
-import type { Rarity } from '@cscremental/content';
+import type { Rarity, Role, Slot } from '@cscremental/content';
 import { num, type Num } from './num.ts';
+import { createRangeState, type RangeState } from './range/state.ts';
 import { nextUint32, seedRng, type RngState, type Roll } from './rng.ts';
 
-/** The five places in a team, in the order they open. A recruit's role has the same id. */
-export const SEATS = ['entry', 'support', 'rifler', 'sniper', 'leader'] as const;
-export type SeatId = (typeof SEATS)[number];
+/**
+ * The three lists below repeat those in `content`, because this package imports only its types. A
+ * test fails when they differ.
+ *
+ * The five places in a team. A recruit's role has the same id. `content.seats` has the order in
+ * which they open.
+ */
+export const SEATS = ['entry', 'support', 'rifler', 'sniper', 'leader'] as const satisfies Role[];
+export type SeatId = Role;
 
 /** The five places in a loadout, one item each. */
-export const SLOTS = ['sidearm', 'primary', 'gloves', 'blade', 'emblem'] as const;
-export type SlotId = (typeof SLOTS)[number];
+export const SLOTS = ['sidearm', 'primary', 'gloves', 'blade', 'emblem'] as const satisfies Slot[];
+export type SlotId = Slot;
+
+/** From most common to rarest. */
+export const RARITIES = ['blue', 'purple', 'pink', 'red', 'gold'] as const satisfies Rarity[];
 
 /** A recruit the player can sign. */
 export interface RecruitOffer {
@@ -134,9 +144,17 @@ export interface PermanentState {
 	readonly latestDay: string | null;
 }
 
+/** Lost when the game closes. Never saved, so nothing here may matter for long. */
+export interface SessionState {
+	readonly range: RangeState;
+	/** Ticks since the player last did anything, or since the game opened. */
+	readonly idleTicks: number;
+}
+
 export interface GameState {
 	readonly run: RunState;
 	readonly permanent: PermanentState;
+	readonly session: SessionState;
 }
 
 export function createRunState(): RunState {
@@ -158,42 +176,48 @@ export function createRunState(): RunState {
 	};
 }
 
+/** Puts the saved parts of a game together with a fresh session. */
+export function openGame(run: RunState, permanent: PermanentState): GameState {
+	return {
+		run,
+		permanent,
+		session: { range: createRangeState(permanent.rng), idleTicks: 0 },
+	};
+}
+
 export function createGameState(seed: string): GameState {
 	const emptyLoadout = { sidearm: null, primary: null, gloves: null, blade: null, emblem: null };
 	const noSpares = { count: 0, bestWear: 1 };
-	return {
-		run: createRunState(),
-		permanent: {
-			rng: seedRng(seed),
-			inventory: [],
-			nextCopyId: 1,
-			unopenedCases: {},
-			rangeCaseProgress: 0,
-			spares: {
-				blue: noSpares,
-				purple: noSpares,
-				pink: noSpares,
-				red: noSpares,
-				gold: noSpares,
-			},
-			loadouts: {
-				entry: emptyLoadout,
-				support: emptyLoadout,
-				rifler: emptyLoadout,
-				sniper: emptyLoadout,
-				leader: emptyLoadout,
-			},
-			renown: num(0),
-			treeLevels: {},
-			ascensions: 0,
-			bestCircuit: 0,
-			subOutUnlocked: false,
-			coachUnlocked: false,
-			starredAliases: { entry: null, support: null, rifler: null, sniper: null, leader: null },
-			lastRunAliases: [],
-			latestDay: null,
+	return openGame(createRunState(), {
+		rng: seedRng(seed),
+		inventory: [],
+		nextCopyId: 1,
+		unopenedCases: {},
+		rangeCaseProgress: 0,
+		spares: {
+			blue: noSpares,
+			purple: noSpares,
+			pink: noSpares,
+			red: noSpares,
+			gold: noSpares,
 		},
-	};
+		loadouts: {
+			entry: emptyLoadout,
+			support: emptyLoadout,
+			rifler: emptyLoadout,
+			sniper: emptyLoadout,
+			leader: emptyLoadout,
+		},
+		renown: num(0),
+		treeLevels: {},
+		ascensions: 0,
+		bestCircuit: 0,
+		subOutUnlocked: false,
+		coachUnlocked: false,
+		starredAliases: { entry: null, support: null, rifler: null, sniper: null, leader: null },
+		lastRunAliases: [],
+		latestDay: null,
+	});
 }
 
 /** Every wear is equally likely. */

@@ -45,20 +45,61 @@ packages, so imports need the `.ts` extension, and enums and parameter propertie
   may round `Math.pow` differently, so never compare amounts exactly between machines.
 - Use `Num` for any amount that can grow without limit. Create it with `num()`. Only `num.ts`
   imports the big-number library. Never call `toNumber()` in a rule, because it turns values above
-  1e308 into infinity.
+  1e308 into infinity. `modifiedNumber` does it for stats that stay small.
 - Time is counted in ticks, `TICKS_PER_SECOND` per second. The app turns real time into ticks.
+
+## Building a feature in parallel
+
+Each feature has a folder in `packages/sim/src`, such as `range` or `cups`. `<feature>/index.ts` holds
+its commands, its events, its rules and the functions that others read. Everything it exports is
+public, also for screens. A comment that starts with "Missing" says what isn't built yet.
+
+- **Stay in your folder.** Fill in the missing parts and add files, commands, events and exports
+  there. Nothing outside needs to change, because `Command`, `GameEvent` and `index.ts` pick them up.
+  Keep the exported functions that exist, since others already call them.
+- **Command handlers** return the new state, or a `Refusal` such as `'too-expensive'`.
+- **`onTick`** runs once per tick, after income is paid. `engine.ts` sets the order of the features.
+- **`onEvent`** is how features affect each other. Winning a cup emits `cupWon`, and cases, recruits
+  and circuits each react to it. Never change another feature's part of the state directly.
+- **`rules.apply`** runs any command from inside a rule. The Coach uses it.
+- **Don't use an imported value while a file loads**, except from files such as `num.ts`,
+  `rules.ts`, `time.ts` and `numbers.ts`. Features import each other, so use the others only inside
+  functions.
+- **Numbers** that no content file holds go in `<feature>/numbers.ts`.
+- **Modifiers** from aim upgrades, traits, items and the tree all count in `modifiedAmount` and
+  `modifiedNumber`. Give them the starting value.
+- **Income comes in two kinds**, and `income.ts` puts both together. Cups raise only team income.
+  Items, traits and the tree raise that and the range's pay per hit.
+- **`GameState.session`** is never saved. It holds the aim range and the time since the last command.
+
+For tests, `content.fixture.ts` has content of every kind and `samples.fixture.ts` has states from
+the first minute to ascension 100. Screens import them from `@cscremental/sim/samples`. With
+`npm run dev`, `/?sample=fullTeam` opens the app in one of those states, without touching the save.
+Screens get the result and events of a command from `session.dispatch`, and events that happen by
+themselves from `session.subscribeToEvents`.
 
 ## Adding content in parallel
 
-Each item, case, upgrade and tree node is its own file, and there is no index file to edit. Agents
-that add different entries never touch the same file.
+Each entry is its own file, and there is no index file to edit. Agents that add different entries
+never touch the same file. Only the recruits' aliases share one.
+
+| Kind              | Contents                                                           |
+| ----------------- | ------------------------------------------------------------------ |
+| `aim-upgrades`    | Upgrades for the aim range                                         |
+| `seats`           | The five places in the team, with prices and income                |
+| `cups`            | The cups of the first run                                          |
+| `recruits/traits` | Traits. The aliases are in `recruits/aliases.json`                 |
+| `targets`         | `standard`, `plate`, `pair` and `runner`, each with its own fields |
+| `items`, `cases`  | Items, and the cases that drop them                                |
+| `tree`            | Nodes of the ascension tree                                        |
+| `upgrades`        | Placeholders, which the first playable removes                     |
 
 1. Create `packages/content/data/<kind>/<id>.json`. The `id` in the file must match the file name.
    Copy a neighboring file for the fields, or read `packages/content/src/schema.ts`.
 2. Run `npm run content:validate`, then `npm run balance` if the entry affects progression.
 
-Amounts and effect values are strings, such as `"1.5e400"`, because JSON numbers stop at about
-1e308. Items have a `rarity` of `blue`, `purple`, `pink`, `red` or `gold`, and an optional
+Amounts and modifier values are strings, such as `"1.5e400"`, because JSON numbers stop at about
+1e308. Items have a `rarity` of `blue`, `purple`, `pink`, `red` or `gold`, a `slot` and an optional
 `seasonId`. Seasons have no data files yet, so nothing checks that a `seasonId` exists.
 
 To avoid conflicts:

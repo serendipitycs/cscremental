@@ -7,6 +7,7 @@ import {
 	itemSchema,
 	roleSchema,
 	seatSchema,
+	targetTypeSchema,
 	traitSchema,
 	treeNodeSchema,
 	upgradeSchema,
@@ -17,6 +18,7 @@ import {
 	type Item,
 	type Role,
 	type Seat,
+	type TargetType,
 	type Trait,
 	type TreeNode,
 	type Upgrade,
@@ -36,6 +38,7 @@ export interface Content {
 	readonly cups: ReadonlyMap<string, Cup>;
 	readonly traits: ReadonlyMap<string, Trait>;
 	readonly aliases: ReadonlyMap<string, Alias>;
+	readonly targets: ReadonlyMap<TargetType['id'], TargetType>;
 	readonly tree: ReadonlyMap<string, TreeNode>;
 }
 
@@ -61,6 +64,7 @@ const KINDS = [
 	'seats',
 	'cups',
 	'recruits/traits',
+	'targets',
 	'tree',
 ];
 const ALIAS_FILE = 'recruits/aliases.json';
@@ -129,6 +133,7 @@ export function buildContent(files: ContentFiles): Content {
 		cups: parseKind('cups', cupSchema, byOrder),
 		traits: parseKind('recruits/traits', traitSchema),
 		aliases: parseAliases(),
+		targets: parseKind('targets', targetTypeSchema),
 		tree: parseKind('tree', treeNodeSchema),
 	};
 
@@ -194,11 +199,39 @@ function findReferenceIssues(content: Content): string[] {
 	}
 
 	issues.push(
+		...findRangeLimitIssues(content),
 		...findRequirementIssues('aim-upgrades', 'aim upgrade', content.aimUpgrades),
 		...findRequirementIssues('tree', 'node', content.tree),
 		...findFirstRunDeadEnds(content),
 		...findAliasIssues([...content.aliases.values()]),
 	);
+	return issues;
+}
+
+/** What tree nodes may add to the 20% extra cases from aiming, because 30% is the limit. */
+const MAX_ADDED_RANGE_CASES = 0.1;
+
+function findRangeLimitIssues({ targets, tree }: Content): string[] {
+	const issues: string[] = [];
+
+	let share = 0;
+	for (const target of targets.values()) if (target.id !== 'standard') share += target.share;
+	if (share >= 1) issues.push('targets: shares leave no room for standard targets');
+
+	let added = 0;
+	for (const { id, modifiers, repeat } of tree.values()) {
+		for (const { stat, op, value } of modifiers) {
+			if (stat !== 'rangeCases') continue;
+			if (op !== 'add') issues.push(`tree/${id}.json: rangeCases can only be added to`);
+			else added += Number(value) * (repeat ? (repeat.maxLevel ?? Infinity) : 1);
+		}
+	}
+	// Leaves room for rounding, because 0.02 five times isn't exactly 0.1.
+	if (added > MAX_ADDED_RANGE_CASES + 1e-9) {
+		issues.push(
+			`tree: nodes add ${added} to rangeCases, and the limit is ${MAX_ADDED_RANGE_CASES}`,
+		);
+	}
 	return issues;
 }
 

@@ -19,6 +19,17 @@ const restrictImports = (...patterns) => ({
 	'@typescript-eslint/no-restricted-imports': ['error', { patterns }],
 });
 
+const SIM_IMPORTS = [
+	ui,
+	node,
+	onlyPackages('content'),
+	{
+		group: ['@cscremental/content', '@cscremental/content/*'],
+		allowTypeImports: true,
+		message: 'The simulation receives content as an argument; import types only.',
+	},
+];
+
 /** Relative paths would get around the package rules above. */
 const stayInPackage = {
 	meta: {
@@ -105,17 +116,22 @@ export default tseslint.config(
 		files: ['packages/sim/src/**/*.ts'],
 		ignores: testFiles,
 		rules: {
-			...restrictImports(ui, node, onlyPackages('content'), {
-				group: ['@cscremental/content', '@cscremental/content/*'],
-				allowTypeImports: true,
-				message: 'The simulation receives content as an argument; import types only.',
-			}),
+			...restrictImports(...SIM_IMPORTS),
 			'no-restricted-globals': ['error', ...hostGlobals, ...nondeterministicGlobals],
 			'no-restricted-properties': [
 				'error',
 				{ object: 'Math', property: 'random', message: 'Use the seeded generator in rng.ts.' },
 			],
 		},
+	},
+	{
+		files: ['packages/sim/src/*/**/*.ts'],
+		ignores: testFiles,
+		rules: restrictImports(...SIM_IMPORTS, {
+			group: ['**/engine.ts', '**/commands.ts', '**/tick.ts', '../index.ts'],
+			allowTypeImports: true,
+			message: 'These import every feature, so this would be a cycle. Use `rules` instead.',
+		}),
 	},
 	{
 		files: ['packages/content/src/**/*.ts'],
