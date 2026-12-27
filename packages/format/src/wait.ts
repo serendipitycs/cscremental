@@ -31,7 +31,9 @@ export function formatReadyIn(amounts: { price: Num; money: Num; perSecond: Num 
 	const { price, money, perSecond } = amounts;
 	if (money.gte(price)) return 'ready';
 	if (perSecond.lte(0)) return null;
-	return `ready in ${formatWait(price.minus(money).div(perSecond))}`;
+	// Subtracting two nearly equal amounts can give 0, but the price still isn't affordable.
+	const seconds = price.minus(money).div(perSecond).max(1);
+	return `ready in ${formatWait(seconds)}`;
 }
 
 function pair(count: number, size: number, large: string, small: string): string {
