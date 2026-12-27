@@ -68,7 +68,7 @@ export class Shooter {
 		if (!isLooking || this.#aimed < this.#readyAt) return;
 		const aim = this.#nextAim(range);
 		if (!aim || !send({ type: 'shoot', aim })) return;
-		if (hasAimUnlock(state, content, 'holdToFire') && keepsUp(this.#skill)) {
+		if (hasAimUnlock(state, content, 'holdToFire') && this.#skill.holds) {
 			send({ type: 'holdFire', aim });
 		}
 	}
@@ -115,17 +115,11 @@ export class Shooter {
 	}
 }
 
-/**
- * Slower players would shoot at empty places while holding. They let go after every shot instead, and
- * still gain from it as much as the fire rate rises, like in the model.
- */
-const keepsUp = (skill: AimSkill) => skill.shotsPerSecond >= RANGE.fireRate;
-
 /** How fast the player shoots while looking at the range. */
 export function shotsPerSecond(state: GameState, content: Content, skill: AimSkill): number {
 	if (!hasAimUnlock(state, content, 'holdToFire')) return skill.shotsPerSecond;
 	const fireRate = modifiedNumber(state, content, 'fireRate', RANGE.fireRate);
-	const rate = keepsUp(skill) ? fireRate : (skill.shotsPerSecond * fireRate) / RANGE.fireRate;
+	const rate = skill.holds ? fireRate : (skill.shotsPerSecond * fireRate) / RANGE.fireRate;
 	return Math.min(rate, RANGE.maxHitsPerSecond);
 }
 

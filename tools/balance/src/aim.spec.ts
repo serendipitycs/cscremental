@@ -96,12 +96,14 @@ describe('Shooter', () => {
 		expect(commands).toContainEqual({ type: 'holdFire', aim: null });
 	});
 
-	it('lets a slow player click faster instead of missing while holding', () => {
-		const { skill } = PLAYERS.beginner;
+	it.each([
+		['beginner', 1.5],
+		['expert', 2.5],
+	] as const)('lets the %s player click %d times per second instead of holding', (name, rate) => {
+		const { skill } = PLAYERS[name];
 		const seconds = 1000;
 		const commands = watch(samples.aiming, seconds, skill);
-		const rate = shotsPerSecond(samples.aiming, content, skill);
-		expect(rate / skill.shotsPerSecond).toBeCloseTo(1.5);
+		expect(shotsPerSecond(samples.aiming, content, skill)).toBeCloseTo(rate);
 		expect(commands.every(({ type }) => type === 'shoot')).toBe(true);
 		expect(commands.length / seconds / (rate * skill.attention)).toBeCloseTo(1, 1);
 	});
