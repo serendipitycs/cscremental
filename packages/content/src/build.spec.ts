@@ -10,7 +10,7 @@ const node = (id: string, requires: string[]) => ({
 	description: 'Test',
 	cost: '1',
 	requires,
-	effects: [],
+	modifiers: [{ stat: 'income', op: 'multiply', value: '1.1' }],
 });
 const lootCase = (drops: { itemId: string; weight: number }[]) => ({
 	id: 'box',
@@ -148,8 +148,20 @@ describe('content', () => {
 		});
 		expect(content.items.get('a')).toMatchObject({ slot: 'sidearm', sideEffect });
 		expect(content.cases.get('box')).toMatchObject({ priceGrowth: 2.5, laterRuns });
-		expect(content.tree.get('a')).toMatchObject({ repeat: { costGrowth: 2 }, modifiers: [] });
+		expect(content.tree.get('a')).toMatchObject({ repeat: { costGrowth: 2 }, effects: [] });
 		expect(issuesOf({ 'items/a.json': { ...item('a'), slot: 'boots' } })).toHaveLength(1);
+	});
+
+	it('rejects tree nodes and levels that do nothing', () => {
+		const empty = { ...node('a', []), modifiers: [] };
+		const slot = { ...empty, opensSlot: 'gloves' };
+		expect(issuesOf({ 'tree/a.json': empty })).toEqual([
+			'tree/a.json: needs at least one modifier, unlock or slot',
+		]);
+		expect(issuesOf({ 'tree/a.json': slot })).toEqual([]);
+		expect(issuesOf({ 'tree/a.json': { ...slot, repeat: { costGrowth: 2 } } })).toEqual([
+			'tree/a.json: needs a modifier to repeat, because later levels would do nothing',
+		]);
 	});
 
 	it('rejects unknown cups and cases', () => {
@@ -218,8 +230,14 @@ describe('first run content', () => {
 	});
 
 	it('rejects aim upgrades that do nothing or can never be bought', () => {
-		expect(issuesOf({ 'aim-upgrades/a.json': { ...aimUpgrade('a'), modifiers: [] } })).toEqual([
+		const empty = { ...aimUpgrade('a'), modifiers: [], maxLevel: 1 };
+		const reload = { ...empty, unlocks: ['autoReload'] };
+		expect(issuesOf({ 'aim-upgrades/a.json': empty })).toEqual([
 			'aim-upgrades/a.json: needs at least one modifier or unlock',
+		]);
+		expect(issuesOf({ 'aim-upgrades/a.json': reload })).toEqual([]);
+		expect(issuesOf({ 'aim-upgrades/a.json': { ...reload, maxLevel: undefined } })).toEqual([
+			'aim-upgrades/a.json: needs maxLevel 1, because later levels would do nothing',
 		]);
 		expect(issuesOf({ 'aim-upgrades/a.json': aimUpgrade('a', ['a', 'ghost']) })).toEqual([
 			'aim-upgrades/a.json: unknown aim upgrade "ghost"',
