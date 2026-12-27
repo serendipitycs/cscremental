@@ -21,7 +21,17 @@ import {
 	type CommandResult,
 	type GameEvent,
 	type GameState,
+	type Num,
 } from '@cscremental/sim';
+import { calendarDay, payUntil } from './paid-until.ts';
+
+/** What the team earned while the game was closed or the device slept. */
+export interface TimeAway {
+	readonly awaySeconds: number;
+	/** The part of it that was paid for. */
+	readonly paidSeconds: number;
+	readonly money: Num;
+}
 
 export interface Snapshot {
 	readonly state: GameState;
@@ -32,6 +42,8 @@ export interface Snapshot {
 	readonly stopped: boolean;
 	/** The item from the last opened case. */
 	readonly lastDropId: string | null;
+	/** Null when there is nothing to tell. Already paid, so showing it changes nothing. */
+	readonly timeAway: TimeAway | null;
 }
 
 export interface SessionOptions {
@@ -47,9 +59,15 @@ const MILLISECONDS_PER_TICK = 1000 / TICKS_PER_SECOND;
 
 /**
  * Browsers slow timers in background tabs to about one a minute, and those ticks are caught up.
- * Longer gaps, such as a sleeping laptop, count as time away, which earns nothing yet.
+ * Longer gaps, such as a sleeping laptop, count as time away.
  */
 const MAX_CATCH_UP_MILLISECONDS = 5 * 60 * 1000;
+
+/** The two clocks of a browser differ by a few milliseconds. More means that one stood still. */
+const CLOCK_DIFFERENCE_MILLISECONDS = 1000;
+
+/** Shorter absences, such as a reload, are paid without a summary. */
+const MIN_SUMMARY_SECONDS = 60;
 
 /** Connects the simulation to real time and storage. Holds the only mutable game state. */
 export class GameSession {
@@ -59,11 +77,19 @@ export class GameSession {
 	readonly #eventListeners = new Set<(event: GameEvent) => void>();
 	#snapshot: Snapshot;
 	#unspentMilliseconds = 0;
+	/**
+	 * Unix time in milliseconds up to which this state was paid. Saves store it, so whoever opens the
+	 * save next, in this tab or another one, continues from exactly there.
+	 */
+	#paidUntil: number;
+	#today: string;
 
-	private constructor(options: SessionOptions, snapshot: Snapshot) {
+	private constructor(options: SessionOptions, snapshot: Snapshot, paidUntil: number) {
 		this.content = options.content;
 		this.#options = options;
 		this.#snapshot = snapshot;
+		this.#paidUntil = paidUntil;
+		this.#today = calendarDay(options.now());
 	}
 
 	/**
@@ -71,14 +97,18 @@ export class GameSession {
 	 * running by mistake can no longer save over this one.
 	 */
 	static async open(options: SessionOptions): Promise<GameSession> {
-		const loaded = await loadGame(options.storage, options.now());
-		const session = new GameSession(options, {
+		const now = options.now();
+		const loaded = await loadGame(options.storage, now);
+		const first: Snapshot = {
 			state: options.startFrom ?? loaded?.state ?? createGameState(options.createSeed()),
 			savedAt: loaded?.savedAt ?? null,
 			saveError: null,
 			stopped: false,
 			lastDropId: null,
-		});
+			timeAway: null,
+		};
+		const session = new GameSession(options, first, loaded?.savedAt ?? now);
+		if (!options.startFrom) session.#returnFromAway(now);
 		await session.save();
 		return session;
 	}
@@ -95,6 +125,26 @@ export class GameSession {
 		this.#eventListeners.add(listener);
 		return () => this.#eventListeners.delete(listener);
 	};
+
+	/**
+	 * The clock reports all real time here first, and then plays the returned part with `passTime`.
+	 * After a long gap that is nothing, because the team was paid for time away instead. `milliseconds`
+	 * comes from a clock that nobody can change, but which stands still during sleep in some browsers.
+	 */
+	takeRealTime(milliseconds: number): number {
+		if (this.#snapshot.stopped) return 0;
+		const now = this.#options.now();
+		const unpaid = now - this.#paidUntil;
+		if (unpaid > MAX_CATCH_UP_MILLISECONDS) {
+			this.#returnFromAway(now);
+			// If another tab took over during the sleep, this save fails and stops the session.
+			void this.save();
+			return 0;
+		}
+		this.#paidUntil = payUntil(this.#paidUntil, now);
+		if (calendarDay(now) !== this.#today) this.#enterDay(now);
+		return unpaid - milliseconds > CLOCK_DIFFERENCE_MILLISECONDS ? unpaid : milliseconds;
+	}
 
 	passTime(milliseconds: number): void {
 		if (this.#snapshot.stopped) return;
@@ -122,7 +172,7 @@ export class GameSession {
 		if (this.#snapshot.stopped) return;
 		const savedAt = this.#options.now();
 		try {
-			await saveGame(this.#options.storage, this.#snapshot.state, savedAt);
+			await saveGame(this.#options.storage, this.#snapshot.state, this.#paidUntil);
 			this.#update({ savedAt, saveError: null });
 		} catch (error) {
 			if (error instanceof SaveError && error.code === 'conflict') {
@@ -143,14 +193,13 @@ export class GameSession {
 	}
 
 	exportText(): string {
-		return exportSave(serializeGame(this.#snapshot.state, this.#options.now()));
+		return exportSave(this.#serialize());
 	}
 
 	/** Replaces the current game. Throws a SaveError and changes nothing when the text is bad. */
 	async importText(text: string): Promise<void> {
-		const { state } = deserializeGame(importSave(text));
-		this.#update({ state, lastDropId: null });
-		await this.save();
+		const { state, savedAt } = deserializeGame(importSave(text));
+		await this.#replaceGame(state, savedAt);
 	}
 
 	/** The backups to offer in the running game. Empty when going back is no longer useful. */
@@ -161,16 +210,53 @@ export class GameSession {
 	async restoreBackup(backup: Backup): Promise<void> {
 		if (this.#snapshot.stopped) return;
 		const { storage, now } = this.#options;
-		const { state } = deserializeGame(backup.text);
-		await restoreBackup(storage, backup, now(), serializeGame(this.#snapshot.state, now()));
-		this.#update({ state, lastDropId: null });
-		await this.save();
+		const { state, savedAt } = deserializeGame(backup.text);
+		await restoreBackup(storage, backup, now(), this.#serialize());
+		await this.#replaceGame(state, savedAt);
 	}
 
 	/** Erases run and permanent progress. */
 	async startOver(): Promise<void> {
-		this.#update({ state: createGameState(this.#options.createSeed()), lastDropId: null });
+		await this.#replaceGame(createGameState(this.#options.createSeed()), this.#options.now());
+	}
+
+	/** Closes the summary of the time away. */
+	readonly dismissTimeAway = (): void => this.#update({ timeAway: null });
+
+	#serialize(): string {
+		return serializeGame(this.#snapshot.state, this.#paidUntil);
+	}
+
+	/** Continues with another game from now on. The time since it was saved isn't paid. */
+	async #replaceGame(state: GameState, paidUntil: number): Promise<void> {
+		const now = this.#options.now();
+		this.#update({ state, lastDropId: null, timeAway: null });
+		this.#paidUntil = payUntil(paidUntil, now);
+		this.#enterDay(now);
 		await this.save();
+	}
+
+	/** Pays for the time since `#paidUntil`, and adds it to a summary that is still open. */
+	#returnFromAway(now: number): void {
+		const seconds = (now - this.#paidUntil) / 1000;
+		this.#paidUntil = payUntil(this.#paidUntil, now);
+		this.#today = calendarDay(now);
+		const result = this.dispatch({ type: 'returnFromAway', seconds, today: this.#today });
+		const paid = result.ok && result.events.find((event) => event.type === 'awayIncomePaid');
+		if (!paid || paid.seconds < MIN_SUMMARY_SECONDS) return;
+		const { timeAway } = this.#snapshot;
+		this.#update({
+			timeAway: {
+				awaySeconds: paid.awaySeconds + (timeAway?.awaySeconds ?? 0),
+				paidSeconds: paid.seconds + (timeAway?.paidSeconds ?? 0),
+				money: paid.money.add(timeAway?.money ?? 0),
+			},
+		});
+	}
+
+	#enterDay(now: number): void {
+		this.#today = calendarDay(now);
+		this.dispatch({ type: 'returnFromAway', seconds: 0, today: this.#today });
 	}
 
 	#tell(events: readonly GameEvent[]): void {
