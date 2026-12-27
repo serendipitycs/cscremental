@@ -1,5 +1,5 @@
 import type { Content } from '@cscremental/content';
-import { sourceIncome } from './circuits/index.ts';
+import { circuitMultiplier, sourceIncome } from './circuits/index.ts';
 import { cupMultiplier } from './cups/index.ts';
 import { itemPower } from './items/index.ts';
 import { modifiedAmount } from './modifiers.ts';
@@ -21,11 +21,12 @@ export function incomePerSecond(state: GameState, content: Content): Income {
 	return { team, focus: team.mul(focusBonus(state, content)) };
 }
 
-/** Money per second from recruits and circuit sources. Only this gets the bonus for cups won. */
+/** Money per second from recruits and circuit sources. Only this gets the bonuses for cups. */
 export function teamIncome(state: GameState, content: Content): Num {
 	return seatIncome(state, content)
 		.add(sourceIncome(state, content))
 		.mul(cupMultiplier(state, content))
+		.mul(circuitMultiplier(state, content))
 		.mul(incomeMultiplier(state, content));
 }
 

@@ -23,7 +23,11 @@ export default {
   navigation until it has a screen. Several screens in one place become tabs, sorted by `order`.
 - **`isOpen`** hides a screen until the player has unlocked it.
 - **`fill`** stretches a screen to the space between the bars, for the range.
-- The component gets `ScreenProps`: the session's snapshot, the content and `dispatch`.
+- The component gets `ScreenProps`: the session's snapshot, the content, `dispatch` and
+  `subscribeToEvents`.
+- **`dispatch`** returns the command's result. **`subscribeToEvents`** also delivers what happens by
+  itself, such as a cup won. Call it in an effect and return what it returns, so it stops with the
+  screen.
 - `#team` opens a place and `#team/cups` one screen in it, so a plain link can point there.
 
 ## Look and shared parts

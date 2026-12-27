@@ -26,7 +26,8 @@ export type RecruitEvent =
 
 /**
  * Missing: offers for open seats, signing, Caliber for each `cupWon`, and subbing in and out. That is
- * `r10`. On `ascended`, it fills `lastRunAliases` from the event and offers a new team.
+ * `r10`. With the first full team, it sets both `subOutUnlocked` and `coachUnlocked`. On
+ * `ascended`, it fills `lastRunAliases` from the event and offers a new team.
  */
 export const recruitRules: FeatureRules<RecruitCommand> = {
 	commands: {
