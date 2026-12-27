@@ -1,0 +1,19 @@
+{
+	"id": "leader",
+	"name": "Leader",
+	"description": "Calls the plays and completes the team.",
+	"order": 5,
+	"baseCost": "2.5e7",
+	"costGrowth": 1.15,
+	"incomePerLevel": "2e4",
+	"milestones": [
+		{ "level": 10, "multiplier": 2 },
+		{ "level": 25, "multiplier": 2 },
+		{ "level": 50, "multiplier": 2 },
+		{ "level": 75, "multiplier": 2 },
+		{ "level": 100, "multiplier": 2 },
+		{ "level": 150, "multiplier": 2 },
+		{ "level": 200, "multiplier": 2 }
+	],
+	"opensAfter": { "kind": "cup", "cupId": "city-league" }
+}

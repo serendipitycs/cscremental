@@ -1,0 +1,11 @@
+{
+	"id": "duo-cup",
+	"name": "Duo Cup",
+	"description": "A small bracket for teams of two.",
+	"order": 1,
+	"entryFee": "6.5e4",
+	"seconds": 60,
+	"recruitsNeeded": 1,
+	"needsPlayer": true,
+	"incomeMultiplier": 1.5
+}
