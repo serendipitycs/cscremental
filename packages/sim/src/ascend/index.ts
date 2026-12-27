@@ -1,33 +1,57 @@
 import type { Content } from '@cscremental/content';
+import { completedCircuit } from '../circuits/index.ts';
 import { num, type Num } from '../num.ts';
-import { notBuilt, type FeatureRules } from '../rules.ts';
-import type { GameState, RunState } from '../state.ts';
+import type { FeatureRules } from '../rules.ts';
+import { createRunState, type GameState, type RunState } from '../state.ts';
+import { RENOWN_PER_CIRCUIT } from './numbers.ts';
+
+export { RENOWN_PER_CIRCUIT } from './numbers.ts';
 
 export type AscendCommand = { readonly type: 'ascend' };
 
-/** Emitted after the run was cleared, so features can prepare the new one. */
+/**
+ * Emitted once the run was cleared, so features can prepare the new one. The old recruits are still
+ * in their seats, because `recruits/` clears them when it hears this.
+ */
 export type AscendEvent = {
 	readonly type: 'ascended';
 	/** The run that ended, such as to see who was in the team. */
 	readonly previousRun: RunState;
+	/** What it paid. */
 	readonly renown: Num;
 };
 
-/** Missing: ending a run. That is `r4`. */
 export const ascendRules: FeatureRules<AscendCommand> = {
-	commands: { ascend: notBuilt },
+	commands: {
+		ascend: (state, _, { content, emit }) => {
+			if (!canAscend(state, content)) return 'locked';
+			const { run, permanent } = state;
+			const renown = renownOnAscend(state, content);
+			emit({ type: 'ascended', previousRun: run, renown });
+			return {
+				...state,
+				run: { ...createRunState(), recruits: run.recruits },
+				permanent: {
+					...permanent,
+					renown: permanent.renown.add(renown),
+					ascensions: permanent.ascensions + 1,
+				},
+			};
+		},
+	},
 };
 
-/** Missing: always false. */
+/**
+ * True once the run has finished a circuit. It must also have won a cup, because later runs start
+ * far above circuit 1 and would otherwise pay for circuits before anything was played.
+ */
 export function canAscend(state: GameState, content: Content): boolean {
-	void state;
-	void content;
-	return false;
+	return state.run.cupsWon > 0 && completedCircuit(state, content) > 0;
 }
 
-/** Missing: always 0. The Renown that ascending now would pay, based on `completedCircuit`. */
+/** The Renown that ascending now would pay, or 0 while that isn't possible. */
 export function renownOnAscend(state: GameState, content: Content): Num {
-	void state;
-	void content;
-	return num(0);
+	return num(canAscend(state, content) ? completedCircuit(state, content) : 0).mul(
+		RENOWN_PER_CIRCUIT,
+	);
 }
