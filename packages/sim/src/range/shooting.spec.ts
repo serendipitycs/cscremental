@@ -160,6 +160,14 @@ describe('holdFire', () => {
 		expect(shots(advance(state, content, 5).events)).toBe(1);
 	});
 
+	it('stops when a new run takes the upgrade away, even if the player never lets go', () => {
+		const held = send(aiming, hold).state;
+		const newRun = { ...held, run: samples.start.run };
+		const { state, events } = advance(newRun, content, 100);
+		expect(state.session.range.heldAim).toEqual(EMPTY);
+		expect(shots(events)).toBe(0);
+	});
+
 	it('needs its upgrade, but letting go always works', () => {
 		expect(refusal(start, hold)).toBe('locked');
 		expect(refusal(start, { type: 'holdFire', aim: null })).toBeNull();
