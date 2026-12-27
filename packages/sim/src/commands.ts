@@ -1,7 +1,7 @@
 import type { Content, Upgrade } from '@cscremental/content';
 import { num, type Num } from './num.ts';
 import { rollWeighted } from './rng.ts';
-import { countOf, createRunState, type GameState } from './state.ts';
+import { addCopy, countOf, createRunState, type GameState } from './state.ts';
 import { computeStats } from './stats.ts';
 
 /** Everything a player can do. These are placeholders until the core loop is designed. */
@@ -61,14 +61,7 @@ export function applyCommand(state: GameState, content: Content, command: Comman
 				droppedItemId: itemId,
 				state: {
 					run: { ...run, money: run.money.sub(opened.price) },
-					permanent: {
-						...permanent,
-						rng: roll.rng,
-						inventory: {
-							...permanent.inventory,
-							[itemId]: countOf(permanent.inventory, itemId) + 1,
-						},
-					},
+					permanent: addCopy({ ...permanent, rng: roll.rng }, itemId),
 				},
 			};
 		}

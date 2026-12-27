@@ -78,6 +78,14 @@ export default tseslint.config(
 		},
 	},
 	{
+		files: ['packages/format/src/**/*.ts'],
+		ignores: testFiles,
+		rules: {
+			...restrictImports(ui, node, app),
+			'no-restricted-globals': ['error', ...hostGlobals, ...nondeterministicGlobals],
+		},
+	},
+	{
 		files: ['packages/save/src/**/*.ts'],
 		ignores: testFiles,
 		rules: {

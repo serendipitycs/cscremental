@@ -3,8 +3,12 @@
 	"savedAt": 1798329600000,
 	"data": {
 		"rng": [1, 2, 3, 4],
-		"inventory": { "placeholder-item-a": 2 },
-		"loadout": ["placeholder-item-a"],
+		"inventory": [
+			{ "id": 1, "itemId": "placeholder-item-a", "stars": 1 },
+			{ "id": 3, "itemId": "placeholder-item-b", "stars": 5 }
+		],
+		"nextCopyId": 4,
+		"loadout": [3],
 		"treeNodes": ["placeholder-root"]
 	}
 }

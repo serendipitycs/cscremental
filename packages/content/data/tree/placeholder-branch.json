@@ -4,5 +4,5 @@
 	"description": "Stands in for a node behind a requirement.",
 	"cost": "3",
 	"requires": ["placeholder-root"],
-	"effects": [{ "stat": "passiveIncome", "op": "multiply", "value": 2 }]
+	"effects": [{ "stat": "passiveIncome", "op": "multiply", "value": "2" }]
 }

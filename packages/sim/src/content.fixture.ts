@@ -6,9 +6,9 @@ export const content = buildContent({
 		id: 'common',
 		name: 'Common',
 		description: 'Test',
-		effects: [{ stat: 'manualIncome', op: 'multiply', value: 3 }],
+		rarity: 'blue',
 	},
-	'items/rare.json': { id: 'rare', name: 'Rare', description: 'Test', effects: [] },
+	'items/rare.json': { id: 'rare', name: 'Rare', description: 'Test', rarity: 'gold' },
 	'cases/box.json': {
 		id: 'box',
 		name: 'Box',
@@ -26,7 +26,7 @@ export const content = buildContent({
 		baseCost: '10',
 		costGrowth: 2,
 		maxLevel: 2,
-		effects: [{ stat: 'manualIncome', op: 'add', value: 1 }],
+		effects: [{ stat: 'manualIncome', op: 'add', value: '1' }],
 	},
 	'upgrades/passive.json': {
 		id: 'passive',
@@ -34,7 +34,7 @@ export const content = buildContent({
 		description: 'Test',
 		baseCost: '1',
 		costGrowth: 1.1,
-		effects: [{ stat: 'passiveIncome', op: 'add', value: 1 }],
+		effects: [{ stat: 'passiveIncome', op: 'add', value: '1' }],
 	},
 	'tree/root.json': {
 		id: 'root',
@@ -42,6 +42,6 @@ export const content = buildContent({
 		description: 'Test',
 		cost: '1',
 		requires: [],
-		effects: [{ stat: 'manualIncome', op: 'multiply', value: 2 }],
+		effects: [{ stat: 'manualIncome', op: 'multiply', value: '2' }],
 	},
 });

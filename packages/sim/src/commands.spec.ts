@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyCommand, type Command } from './commands.ts';
+import { applyCommand, upgradeCost, type Command } from './commands.ts';
 import { content } from './content.fixture.ts';
 import { num } from './num.ts';
 import { createGameState, type GameState } from './state.ts';
@@ -58,6 +58,28 @@ describe('applyCommand', () => {
 		};
 		expect(openMany('one')).toEqual(openMany('one'));
 		expect(openMany('one')).not.toEqual(openMany('two'));
+	});
+
+	it('adds each drop as a separate 1-star copy with its own id', () => {
+		let state = withMoney(createGameState('seed'), 1000);
+		for (let count = 0; count < 3; count++) {
+			state = mustApply(state, { type: 'openCase', caseId: 'box' });
+		}
+		expect(state.permanent.inventory.map(({ id, stars }) => ({ id, stars }))).toEqual([
+			{ id: 1, stars: 1 },
+			{ id: 2, stars: 1 },
+			{ id: 3, stars: 1 },
+		]);
+		expect(state.permanent.nextCopyId).toBe(4);
+	});
+
+	it('charges and pays correctly beyond the range of a JavaScript number', () => {
+		const state = mustApply(withMoney(createGameState('seed'), '1e400'), {
+			type: 'buyUpgrade',
+			upgradeId: 'manual',
+		});
+		expect(state.run.money.eq('1e400')).toBe(true);
+		expect(upgradeCost(content.upgrades.get('passive')!, 10_000).exponent).toBe(413);
 	});
 
 	it('clears the run and keeps permanent state when a new run starts', () => {

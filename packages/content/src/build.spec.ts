@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { buildContent, ContentError, type ContentFiles } from './build.ts';
 import { loadContent } from './node.ts';
 
-const item = (id: string) => ({ id, name: id, description: 'Test', effects: [] });
+const item = (id: string) => ({ id, name: id, description: 'Test', rarity: 'blue' });
 const node = (id: string, requires: string[]) => ({
 	id,
 	name: id,
@@ -47,6 +47,17 @@ describe('content', () => {
 		});
 		expect(issues).toHaveLength(3);
 		expect(issues.join('\n')).toMatch(/skins\/c\.json[\s\S]*items\/a\.json[\s\S]*items\/b\.json/);
+	});
+
+	it('accepts an optional season and only the five rarities', () => {
+		const { items } = buildContent({
+			'items/a.json': { ...item('a'), rarity: 'gold', seasonId: 'season-one' },
+			'items/b.json': item('b'),
+		});
+		expect(items.get('a')).toMatchObject({ rarity: 'gold', seasonId: 'season-one' });
+		expect(items.get('b')?.seasonId).toBeUndefined();
+		expect(issuesOf({ 'items/a.json': { ...item('a'), rarity: 'green' } })).toHaveLength(1);
+		expect(issuesOf({ 'items/a.json': { ...item('a'), rarity: undefined } })).toHaveLength(1);
 	});
 
 	it('rejects unknown and repeated drops', () => {

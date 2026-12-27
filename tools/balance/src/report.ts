@@ -1,4 +1,4 @@
-import type { Num } from '@cscremental/sim';
+import { formatNum } from '@cscremental/format';
 import type { SimulationOptions, SimulationReport } from './simulate.ts';
 
 /** Formats the report as Markdown, which reads well in a terminal and in a GitHub job summary. */
@@ -42,10 +42,6 @@ function table(header: string[], rows: string[][]): string[] {
 	const line = (cells: string[]) =>
 		`| ${cells.map((cell, column) => cell.padEnd(widths[column] ?? 0)).join(' | ')} |`;
 	return [line(header), line(widths.map((width) => '-'.repeat(width))), ...rows.map(line)];
-}
-
-function formatNum(value: Num): string {
-	return value.lt(1e6) ? value.toFixed(2) : value.toExponential(2);
 }
 
 function formatTime(seconds: number): string {

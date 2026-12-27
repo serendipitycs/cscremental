@@ -11,11 +11,19 @@ const read = (file: string) => readFileSync(join(DIRECTORY, file), 'utf8');
 
 /** What every stored version must become. Update these when a migration changes the shape. */
 const expected = {
-	run: { tick: 1234, money: num('1.5e30'), upgradeLevels: { 'placeholder-manual': 3 } },
+	run: {
+		tick: 1234,
+		money: num('1.2345678901234567e4321'),
+		upgradeLevels: { 'placeholder-manual': 3 },
+	},
 	permanent: {
 		rng: [1, 2, 3, 4],
-		inventory: { 'placeholder-item-a': 2 },
-		loadout: ['placeholder-item-a'],
+		inventory: [
+			{ id: 1, itemId: 'placeholder-item-a', stars: 1 },
+			{ id: 3, itemId: 'placeholder-item-b', stars: 5 },
+		],
+		nextCopyId: 4,
+		loadout: [3],
 		treeNodes: ['placeholder-root'],
 	},
 };

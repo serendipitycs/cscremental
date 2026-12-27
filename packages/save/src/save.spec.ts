@@ -30,6 +30,14 @@ describe('saving and loading', () => {
 		expect(advance(loaded!.state, content, 500)).toEqual(advance(state, content, 500));
 	});
 
+	it('keeps amounts beyond the range of a JavaScript number exactly', async () => {
+		const storage = new MemoryStorage();
+		const base = playedGame();
+		const state = { ...base, run: { ...base.run, money: num('1.1e12345').mul('1.3e678') } };
+		await saveGame(storage, state, 0);
+		expect((await loadGame(storage))?.state).toEqual(state);
+	});
+
 	it('returns null when there is no save, and after clearing', async () => {
 		const storage = new MemoryStorage();
 		expect(await loadGame(storage)).toBeNull();
@@ -46,6 +54,14 @@ describe('damaged saves', () => {
 		['invalid JSON', { ...save, run: '{' }],
 		['a missing header', { ...save, run: '{}' }],
 		['a missing section', { run: save.run }],
+		[
+			'a star rating out of range',
+			{ ...save, permanent: save.permanent.replace('"stars":1', '"stars":6') },
+		],
+		[
+			'a reused copy id',
+			{ ...save, permanent: save.permanent.replace('"nextCopyId":2', '"nextCopyId":1') },
+		],
 		['negative money', { ...save, run: save.run.replace('"money":"', '"money":"-') }],
 	])('rejects %s', (_, damaged) => {
 		expect(() => deserializeGame(damaged)).toThrow(expect.objectContaining({ code: 'corrupt' }));

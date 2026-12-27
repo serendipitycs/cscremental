@@ -2,5 +2,5 @@
 	"id": "placeholder-item-a",
 	"name": "Placeholder Item A",
 	"description": "Stands in for a common drop.",
-	"effects": [{ "stat": "manualIncome", "op": "multiply", "value": 1.1 }]
+	"rarity": "blue"
 }

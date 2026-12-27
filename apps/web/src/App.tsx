@@ -1,7 +1,8 @@
-import { useSyncExternalStore } from 'react';
-import { computeStats, countOf, TICKS_PER_SECOND, upgradeCost } from '@cscremental/sim';
-import { formatNum } from './format.ts';
+import { useMemo, useSyncExternalStore } from 'react';
+import { formatNum } from '@cscremental/format';
+import { computeStats, countOf, num, TICKS_PER_SECOND, upgradeCost } from '@cscremental/sim';
 import type { GameSession } from './game/session.ts';
+import { groupCopies } from './group-copies.ts';
 import { SavePanel } from './SavePanel.tsx';
 
 /** A test bench for the simulation, content and saves. The real game screens replace it. */
@@ -13,9 +14,7 @@ export function App({ session }: { session: GameSession }) {
 	const { content } = session;
 	const { run, permanent } = state;
 	const stats = computeStats(state, content);
-	const owned = [...content.items.values()].filter(
-		(item) => countOf(permanent.inventory, item.id) > 0,
-	);
+	const owned = useMemo(() => groupCopies(permanent.inventory), [permanent.inventory]);
 
 	return (
 		<main>
@@ -90,7 +89,7 @@ export function App({ session }: { session: GameSession }) {
 									disabled={run.money.lt(lootCase.price)}
 									onClick={() => session.dispatch({ type: 'openCase', caseId: lootCase.id })}
 								>
-									{lootCase.price}
+									{formatNum(num(lootCase.price))}
 								</button>
 							</li>
 						))}
@@ -103,12 +102,21 @@ export function App({ session }: { session: GameSession }) {
 						<p className="muted">Empty</p>
 					) : (
 						<ul data-testid="inventory">
-							{owned.map((item) => (
-								<li key={item.id}>
-									<span>{item.name}</span>
-									<span>{countOf(permanent.inventory, item.id)}</span>
-								</li>
-							))}
+							{owned.map(({ itemId, stars, count }) => {
+								const item = content.items.get(itemId);
+								return (
+									<li key={`${itemId}/${stars}`}>
+										<div>
+											<span>{item?.name ?? itemId}</span>
+											<p className="muted">
+												{item?.rarity}, {stars} {stars === 1 ? 'star' : 'stars'}
+												{item?.seasonId && `, ${item.seasonId}`}
+											</p>
+										</div>
+										<span>{count}</span>
+									</li>
+								);
+							})}
 						</ul>
 					)}
 				</section>

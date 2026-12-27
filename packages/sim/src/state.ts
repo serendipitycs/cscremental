@@ -10,14 +10,26 @@ export interface RunState {
 	readonly upgradeLevels: Readonly<Record<string, number>>;
 }
 
+/** A copy's star rating. New copies start at 1. */
+export type Stars = 1 | 2 | 3 | 4 | 5;
+
+/** One owned item. Copies of the same item stay separate, because each has its own stars. */
+export interface OwnedCopy {
+	/** Unique within a save and never reused. */
+	readonly id: number;
+	readonly itemId: string;
+	readonly stars: Stars;
+}
+
 /** Kept across runs. */
 export interface PermanentState {
 	/** Lives here so that starting a new run can't replay the same rolls. */
 	readonly rng: RngState;
-	/** Item id to number owned. */
-	readonly inventory: Readonly<Record<string, number>>;
-	/** Ids of equipped items. */
-	readonly loadout: readonly string[];
+	/** Oldest first. */
+	readonly inventory: readonly OwnedCopy[];
+	readonly nextCopyId: number;
+	/** Ids of equipped copies. */
+	readonly loadout: readonly number[];
 	/** Ids of owned ascension tree nodes. */
 	readonly treeNodes: readonly string[];
 }
@@ -34,7 +46,17 @@ export function createRunState(): RunState {
 export function createGameState(seed: string): GameState {
 	return {
 		run: createRunState(),
-		permanent: { rng: seedRng(seed), inventory: {}, loadout: [], treeNodes: [] },
+		permanent: { rng: seedRng(seed), inventory: [], nextCopyId: 1, loadout: [], treeNodes: [] },
+	};
+}
+
+/** Adds a new 1-star copy of an item. */
+export function addCopy(permanent: PermanentState, itemId: string): PermanentState {
+	const copy: OwnedCopy = { id: permanent.nextCopyId, itemId, stars: 1 };
+	return {
+		...permanent,
+		inventory: [...permanent.inventory, copy],
+		nextCopyId: permanent.nextCopyId + 1,
 	};
 }
 

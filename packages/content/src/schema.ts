@@ -9,19 +9,27 @@ const description = z.string().trim().min(1);
 /** Amounts are strings because they can exceed the range of a JSON number. */
 const amount = z
 	.string()
-	.regex(/^(0|[1-9]\d*)(\.\d+)?(e\d+)?$/, 'must be a decimal string, such as "150" or "1.5e30"');
+	.regex(
+		/^(0|[1-9]\d*)(\.\d+)?(e\d{1,15})?$/,
+		'must be a decimal string, such as "150" or "1.5e30"',
+	);
 
 export const effectSchema = z.strictObject({
 	stat: z.enum(['manualIncome', 'passiveIncome']),
 	op: z.enum(['add', 'multiply']),
-	value: z.number().positive(),
+	value: amount.refine((text) => /^[^e]*[1-9]/.test(text), 'must be more than 0'),
 });
+
+/** From most common to rarest. */
+const raritySchema = z.enum(['blue', 'purple', 'pink', 'red', 'gold']);
 
 export const itemSchema = z.strictObject({
 	id,
 	name,
 	description,
-	effects: z.array(effectSchema),
+	rarity: raritySchema,
+	/** The season the item belongs to. Omit for items that are always available. */
+	seasonId: id.optional(),
 });
 
 export const caseSchema = z.strictObject({
@@ -56,6 +64,7 @@ export const treeNodeSchema = z.strictObject({
 });
 
 export type Effect = z.infer<typeof effectSchema>;
+export type Rarity = z.infer<typeof raritySchema>;
 export type Item = z.infer<typeof itemSchema>;
 export type Case = z.infer<typeof caseSchema>;
 export type Upgrade = z.infer<typeof upgradeSchema>;

@@ -6,8 +6,8 @@ Run `npm run check` before you push. It runs the same checks as CI. The commands
 ## Package boundaries
 
 ```text
-content  <-  sim  <-  save  <-  web
-                 \-  balance
+content  <-  sim  <-  save    <-  web
+                 <-  format  <-  web, balance
 ```
 
 A package may only import from packages to its left. ESLint and the type checker enforce this.
@@ -16,6 +16,9 @@ A package may only import from packages to its left. ESLint and the type checker
 - **`packages/sim`** holds every game rule. It has no UI, DOM, Node, clock or `Math.random`, and it
   imports only types from `content`. Content is passed in as an argument.
 - **`packages/save`** turns game state into stored text and back. It knows nothing about rules.
+- **`packages/format`** turns amounts into text for people. The final notation isn't designed yet. To
+  change it, write a `Notation` and set `ACTIVE_NOTATION` in `format.ts`. Never format an amount
+  anywhere else, and never save formatted text.
 - **`apps/web`** shows state and sends commands. It never calculates a price, income or drop itself.
 
 Packages export TypeScript source, and Node runs it directly. There is no build step between
@@ -40,7 +43,8 @@ packages, so imports need the `.ts` extension, and enums and parameter propertie
 - Rolls match in every browser. Amounts can differ in the last digits, because JavaScript engines
   may round `Math.pow` differently, so never compare amounts exactly between machines.
 - Use `Num` for any amount that can grow without limit. Create it with `num()`. Only `num.ts`
-  imports the big-number library.
+  imports the big-number library. Never call `toNumber()` in a rule, because it turns values above
+  1e308 into infinity.
 - Time is counted in ticks, `TICKS_PER_SECOND` per second. The app turns real time into ticks.
 
 ## Adding content in parallel
@@ -51,6 +55,10 @@ that add different entries never touch the same file.
 1. Create `packages/content/data/<kind>/<id>.json`. The `id` in the file must match the file name.
    Copy a neighboring file for the fields, or read `packages/content/src/schema.ts`.
 2. Run `npm run content:validate`, then `npm run balance` if the entry affects progression.
+
+Amounts and effect values are strings, such as `"1.5e400"`, because JSON numbers stop at about
+1e308. Items have a `rarity` of `blue`, `purple`, `pink`, `red` or `gold`, and an optional
+`seasonId`. Seasons have no data files yet, so nothing checks that a `seasonId` exists.
 
 To avoid conflicts:
 

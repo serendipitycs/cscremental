@@ -9,7 +9,7 @@ const upgrade = (id: string, baseCost: string) => ({
 	baseCost,
 	costGrowth: 1,
 	maxLevel: 1,
-	effects: [{ stat: 'passiveIncome', op: 'add', value: 1 }],
+	effects: [{ stat: 'passiveIncome', op: 'add', value: '1' }],
 });
 
 const content = buildContent({

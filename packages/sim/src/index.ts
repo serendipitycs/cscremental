@@ -6,8 +6,10 @@ export {
 	createGameState,
 	createRunState,
 	type GameState,
+	type OwnedCopy,
 	type PermanentState,
 	type RunState,
+	type Stars,
 } from './state.ts';
 export { computeStats, type Stats } from './stats.ts';
 export { advance, TICKS_PER_SECOND } from './tick.ts';

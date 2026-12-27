@@ -11,7 +11,10 @@ export interface Stats {
 
 const PLACEHOLDER_BASE = { manualIncome: 1, passiveIncome: 0 };
 
-/** Each stat is (base + all additions) * all multipliers. Ids missing from content do nothing. */
+/**
+ * Each stat is (base + all additions) * all multipliers. Ids missing from content do nothing.
+ * The loadout has no effect yet, because item buffs are still being designed.
+ */
 export function computeStats(state: GameState, content: Content): Stats {
 	const added = {
 		manualIncome: num(PLACEHOLDER_BASE.manualIncome),
@@ -21,7 +24,7 @@ export function computeStats(state: GameState, content: Content): Stats {
 
 	const apply = (effects: readonly Effect[], times: number) => {
 		for (const { stat, op, value } of effects) {
-			if (op === 'add') added[stat] = added[stat].add(value * times);
+			if (op === 'add') added[stat] = added[stat].add(num(value).mul(times));
 			else multiplied[stat] = multiplied[stat].mul(num(value).pow(times));
 		}
 	};
@@ -30,7 +33,6 @@ export function computeStats(state: GameState, content: Content): Stats {
 		const level = countOf(state.run.upgradeLevels, upgrade.id);
 		if (level > 0) apply(upgrade.effects, level);
 	}
-	for (const id of state.permanent.loadout) apply(content.items.get(id)?.effects ?? [], 1);
 	for (const id of state.permanent.treeNodes) apply(content.tree.get(id)?.effects ?? [], 1);
 
 	return {

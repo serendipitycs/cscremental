@@ -4,5 +4,5 @@
 	"description": "Stands in for the first ascension node.",
 	"cost": "1",
 	"requires": [],
-	"effects": [{ "stat": "manualIncome", "op": "multiply", "value": 2 }]
+	"effects": [{ "stat": "manualIncome", "op": "multiply", "value": "2" }]
 }
