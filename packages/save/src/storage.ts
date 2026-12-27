@@ -16,10 +16,14 @@ export interface SaveStorage {
 	write(text: string): Promise<void>;
 	/** Deletes the save. Throws a `conflict` SaveError in the same case as `write`. */
 	clear(): Promise<void>;
+	/** Backups live beside the save, so writing or clearing the save leaves them alone. */
+	readBackups(): Promise<string | null>;
+	writeBackups(text: string): Promise<void>;
 }
 
 export class MemoryStorage implements SaveStorage {
 	#text: string | null;
+	#backups: string | null = null;
 
 	constructor(text: string | null = null) {
 		this.#text = text;
@@ -36,6 +40,15 @@ export class MemoryStorage implements SaveStorage {
 
 	clear(): Promise<void> {
 		this.#text = null;
+		return Promise.resolve();
+	}
+
+	readBackups(): Promise<string | null> {
+		return Promise.resolve(this.#backups);
+	}
+
+	writeBackups(text: string): Promise<void> {
+		this.#backups = text;
 		return Promise.resolve();
 	}
 }
@@ -75,6 +88,16 @@ export class BrowserStorage implements SaveStorage {
 		this.#refuseUnseenSave();
 		this.#store.removeItem(this.#key);
 		this.#lastSeen = null;
+	}
+
+	// eslint-disable-next-line @typescript-eslint/require-await -- async turns throws into rejections
+	async readBackups(): Promise<string | null> {
+		return this.#store.getItem(`${this.#key}-backups`);
+	}
+
+	// eslint-disable-next-line @typescript-eslint/require-await -- async turns throws into rejections
+	async writeBackups(text: string): Promise<void> {
+		this.#store.setItem(`${this.#key}-backups`, text);
 	}
 
 	#refuseUnseenSave(): void {

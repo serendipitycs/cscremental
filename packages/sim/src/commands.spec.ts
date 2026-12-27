@@ -60,18 +60,25 @@ describe('applyCommand', () => {
 		expect(openMany('one')).not.toEqual(openMany('two'));
 	});
 
-	it('adds each drop as a separate 1-star copy with its own id and origin', () => {
+	it('adds each drop as a separate 1-star copy with its own id, wear and origin', () => {
 		const itemId = expect.any(String) as string;
 		let state = withMoney(createGameState('seed'), 1000);
 		for (let count = 0; count < 3; count++) {
 			state = mustApply(state, { type: 'openCase', caseId: 'box' });
 		}
-		const origin = { kind: 'case', caseId: 'box' };
+		const added = {
+			itemId,
+			stars: 1,
+			wear: expect.any(Number) as number,
+			origin: { kind: 'case', caseId: 'box' },
+			locked: false,
+		};
 		expect(state.permanent.inventory).toEqual([
-			{ id: 1, itemId, stars: 1, origin },
-			{ id: 2, itemId, stars: 1, origin },
-			{ id: 3, itemId, stars: 1, origin },
+			{ id: 1, ...added },
+			{ id: 2, ...added },
+			{ id: 3, ...added },
 		]);
+		expect(new Set(state.permanent.inventory.map(({ wear }) => wear)).size).toBe(3);
 		expect(state.permanent.nextCopyId).toBe(4);
 	});
 
