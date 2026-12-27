@@ -43,12 +43,11 @@ export class Shooter {
 		this.#rng = seedRng(`shooter ${seed}`);
 	}
 
-	/** Call it after every tick, with the events of that tick. */
+	/** Call it after every tick, with what happened since the last call. */
 	act(state: GameState, content: Content, events: readonly GameEvent[], send: Send): void {
 		this.#tick++;
 		const { range } = state.session;
-		const holds = hasAimUnlock(state, content, 'holdToFire');
-		if (holds && events.some(({ type }) => type === 'targetHit' || type === 'shotMissed')) {
+		if (events.some(({ type }) => type === 'targetHit' || type === 'shotMissed')) {
 			this.#shotFired(state, content);
 		}
 
@@ -60,11 +59,17 @@ export class Shooter {
 
 		const isLooking = this.#tick % ROUND_TICKS < this.#skill.attention * ROUND_TICKS;
 		if (isLooking) this.#aimed++;
-		const aim = isLooking ? this.#nextAim(range) : null;
-		if (holds) {
+		if (range.heldAim) {
+			const aim = isLooking ? this.#nextAim(range) : null;
 			if (!isSamePoint(aim, range.heldAim)) send({ type: 'holdFire', aim });
-		} else if (aim && send({ type: 'shoot', aim })) {
-			this.#shotFired(state, content);
+			return;
+		}
+
+		if (!isLooking || this.#aimed < this.#readyAt) return;
+		const aim = this.#nextAim(range);
+		if (!aim || !send({ type: 'shoot', aim })) return;
+		if (hasAimUnlock(state, content, 'holdToFire') && keepsUp(this.#skill)) {
+			send({ type: 'holdFire', aim });
 		}
 	}
 
@@ -75,18 +80,19 @@ export class Shooter {
 		this.#readyAt = Math.max(this.#readyAt, this.#aimed - 1) + interval;
 	}
 
-	/** Null while there is nothing to shoot at or the aim is still moving. */
+	/** Null while there is nothing to shoot at. */
 	#nextAim({ targets }: RangeState): Point | null {
 		const planned = this.#plan && pointOf(this.#plan, targets);
 		if (planned) return planned;
-		if (this.#aimed < this.#readyAt || targets.length === 0) return null;
+		if (targets.length === 0) return null;
 		this.#plan = this.#makePlan(targets);
 		return pointOf(this.#plan, targets);
 	}
 
 	#makePlan(targets: readonly Target[]): Plan {
 		if (this.#roll() >= this.#skill.accuracy) return { at: this.#emptyPoint(targets) };
-		const target = targets.reduce((a, b) => (ticksLeft(b) < ticksLeft(a) ? b : a));
+		// The one that stays longest, because a held shot can take half a second to come.
+		const target = targets.reduce((a, b) => (ticksLeft(b) > ticksLeft(a) ? b : a));
 		const part = target.head && this.#roll() < this.#skill.headshots ? 'head' : 'body';
 		return { targetId: target.id, part };
 	}
@@ -109,12 +115,18 @@ export class Shooter {
 	}
 }
 
+/**
+ * Slower players would shoot at empty places while holding. They let go after every shot instead, and
+ * still gain from it as much as the fire rate rises, like in the model.
+ */
+const keepsUp = (skill: AimSkill) => skill.shotsPerSecond >= RANGE.fireRate;
+
 /** How fast the player shoots while looking at the range. */
 export function shotsPerSecond(state: GameState, content: Content, skill: AimSkill): number {
-	const boost = hasAimUnlock(state, content, 'holdToFire')
-		? modifiedNumber(state, content, 'fireRate', RANGE.fireRate) / RANGE.fireRate
-		: 1;
-	return Math.min(RANGE.maxHitsPerSecond, skill.shotsPerSecond * boost);
+	if (!hasAimUnlock(state, content, 'holdToFire')) return skill.shotsPerSecond;
+	const fireRate = modifiedNumber(state, content, 'fireRate', RANGE.fireRate);
+	const rate = keepsUp(skill) ? fireRate : (skill.shotsPerSecond * fireRate) / RANGE.fireRate;
+	return Math.min(rate, RANGE.maxHitsPerSecond);
 }
 
 /** What the player can expect from the range, counted in body hits per second without a streak. */

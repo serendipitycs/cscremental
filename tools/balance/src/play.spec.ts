@@ -55,7 +55,7 @@ function playScript(player: Player) {
 			return { ok: true, state: { ...state, run }, events: [] };
 		}
 		return command.type === 'shoot'
-			? { ok: true, state, events: [] }
+			? { ok: true, state, events: [{ type: 'shotMissed', aim: command.aim }] }
 			: { ok: false, reason: 'not-built' };
 	});
 

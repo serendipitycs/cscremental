@@ -1,6 +1,6 @@
 /** How well someone aims. The same guesses as in the model behind the design. */
 export interface AimSkill {
-	/** When clicking for each shot. Holding to fire raises it as much as it raises the fire rate. */
+	/** When clicking for each shot. */
 	readonly shotsPerSecond: number;
 	/** The part of shots that hit. */
 	readonly accuracy: number;

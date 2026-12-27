@@ -102,10 +102,10 @@ export function enterableCupFee(state: GameState, content: Content): Num | null 
 	return recruits >= cup.recruitsNeeded ? cup.fee : null;
 }
 
-/** Money per second, with an average for the hits of a player who aims. */
+/** Money per second. A player who aims gets either the hits or Focus, whichever pays more. */
 export function expectedIncome(state: GameState, content: Content, skill: AimSkill | null): Num {
 	const { team, focus } = incomePerSecond(state, content);
-	const income = team.add(focus);
-	if (!skill) return income;
-	return income.add(bodyHitPay(state, content).mul(expectedHits(state, content, skill)));
+	if (!skill) return team.add(focus);
+	const hits = bodyHitPay(state, content).mul(expectedHits(state, content, skill));
+	return team.add(hits.gt(focus) ? hits : focus);
 }

@@ -1,7 +1,13 @@
-import { TICKS_PER_SECOND, type Aim, type Command, type GameState } from '@cscremental/sim';
+import {
+	TICKS_PER_SECOND,
+	type Aim,
+	type Command,
+	type GameEvent,
+	type GameState,
+} from '@cscremental/sim';
 import { sampleContent as content, samples } from '@cscremental/sim/samples';
 import { describe, expect, it } from 'vitest';
-import { distanceTo, payPerShot, Shooter } from './aim.ts';
+import { distanceTo, payPerShot, Shooter, shotsPerSecond } from './aim.ts';
 import { PLAYERS } from './players.ts';
 
 const { skill } = PLAYERS.typical;
@@ -14,12 +20,37 @@ const clicking = withRange(samples.start, {
 	targets: samples.aiming.session.range.targets,
 });
 
-/** Lets a shooter look at the same state for some time, and returns what they sent. */
-function watch(state: GameState, seconds: number, player = skill, seed = 'test'): Command[] {
+/** In ticks. The stand-in for the rules fires a held shot this often. */
+const HELD_SHOT = 5;
+
+/**
+ * Lets a shooter play for some time, and returns what they sent. The targets never change, and a held
+ * shot shows up as another `shoot`.
+ */
+function watch(start: GameState, seconds: number, player = skill, seed = 'test'): Command[] {
 	const shooter = new Shooter(player, seed);
 	const sent: Command[] = [];
+	let state = start;
+	let events: GameEvent[] = [];
+	let heldTicks = 0;
+	const shoot = (aim: Aim) => {
+		events.push({ type: 'shotMissed', aim });
+		heldTicks = 0;
+	};
 	for (let tick = 0; tick < seconds * TICKS_PER_SECOND; tick++) {
-		shooter.act(state, content, [], (command) => sent.push(command) > 0);
+		const { heldAim } = state.session.range;
+		if (heldAim && ++heldTicks === HELD_SHOT) {
+			sent.push({ type: 'shoot', aim: heldAim });
+			shoot(heldAim);
+		}
+		const seen = events;
+		events = [];
+		shooter.act(state, content, seen, (command) => {
+			sent.push(command);
+			if (command.type === 'shoot') shoot(command.aim);
+			if (command.type === 'holdFire') state = withRange(state, { heldAim: command.aim });
+			return true;
+		});
 	}
 	return sent;
 }
@@ -50,9 +81,29 @@ describe('Shooter', () => {
 		expect(hits + shots.misses).toBe(shots.all);
 	});
 
-	it('shoots at the target that leaves first', () => {
+	it('shoots at the target that stays longest', () => {
 		const sure = { ...skill, accuracy: 1, headshots: 0 };
-		expect(watch(clicking, 1, sure)[0]).toEqual({ type: 'shoot', aim: { x: 110, y: 45 } });
+		expect(watch(clicking, 1, sure)[0]).toEqual({ type: 'shoot', aim: { x: 40, y: 60 } });
+	});
+
+	it('holds to fire and moves on after every shot', () => {
+		const seconds = 1000;
+		const commands = watch(samples.aiming, seconds);
+		const shots = shotsOf(commands);
+		const perSecond = TICKS_PER_SECOND / HELD_SHOT;
+		expect(shots.all / seconds / (perSecond * skill.attention)).toBeCloseTo(1, 1);
+		expect((shots.heads + shots.bodies) / shots.all).toBeCloseTo(skill.accuracy, 1);
+		expect(commands).toContainEqual({ type: 'holdFire', aim: null });
+	});
+
+	it('lets a slow player click faster instead of missing while holding', () => {
+		const { skill } = PLAYERS.beginner;
+		const seconds = 1000;
+		const commands = watch(samples.aiming, seconds, skill);
+		const rate = shotsPerSecond(samples.aiming, content, skill);
+		expect(rate / skill.shotsPerSecond).toBeCloseTo(1.5);
+		expect(commands.every(({ type }) => type === 'shoot')).toBe(true);
+		expect(commands.length / seconds / (rate * skill.attention)).toBeCloseTo(1, 1);
 	});
 
 	it('repeats exactly with the same seed', () => {

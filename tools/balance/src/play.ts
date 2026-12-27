@@ -80,7 +80,8 @@ export function play(content: Content, player: Player, options: PlayOptions): Pl
 		for (const event of events) {
 			if (event.type === 'targetHit') earned.aiming = earned.aiming.add(event.pay);
 			else if (event.type !== 'shotMissed') {
-				moments.push({ minute: second / 60, event, cupsWon: state.run.cupsWon });
+				const { cupsWon } = event.type === 'ascended' ? event.previousRun : state.run;
+				moments.push({ minute: second / 60, event, cupsWon });
 			}
 		}
 	};
@@ -192,11 +193,16 @@ function trainingLevels({ run }: GameState): number[] {
 	return SEATS.map((seat) => run.recruits[seat]?.trainingLevel ?? 0);
 }
 
-/** Levels bought and cups entered in this run. */
+/** Levels and cases bought in this run, and cups entered. */
 function countPurchases(state: GameState): number {
-	const { upgradeLevels, cupsWon, activeCup } = state.run;
-	const levels = [...Object.values(upgradeLevels), ...trainingLevels(state)];
-	return levels.reduce((sum, level) => sum + level, cupsWon + (activeCup ? 1 : 0));
+	const { upgradeLevels, sourceLevels, casesBought, cupsWon, activeCup } = state.run;
+	const levels = [
+		...Object.values(upgradeLevels),
+		...Object.values(sourceLevels),
+		...trainingLevels(state),
+	];
+	const others = casesBought + cupsWon + (activeCup ? 1 : 0);
+	return levels.reduce((sum, level) => sum + level, others);
 }
 
 function takeSample(
