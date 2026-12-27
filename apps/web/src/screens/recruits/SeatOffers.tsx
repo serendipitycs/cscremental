@@ -75,15 +75,17 @@ function Offer({ seat, offer, isPick, onSign, ...part }: OfferProps) {
 		<article className={isPick ? 'recruit-offer is-pick' : 'recruit-offer'}>
 			<Badge aliasId={offer.aliasId} seat={seat.id} rank={RANKS[0]} />
 			<div className="recruit-offer-text">
-				<h3>{recruitName(content, offer.aliasId, seat.id)}</h3>
-				{isPick && <p className="recruit-pick">Coach&apos;s pick</p>}
+				<div className="recruit-offer-name">
+					<h3>{recruitName(content, offer.aliasId, seat.id)}</h3>
+					{isPick && <p className="recruit-pick">Coach&apos;s pick</p>}
+				</div>
 				<FavouriteSlot slot={offer.favouriteSlot} />
 				<TraitText traitId={offer.traitId} content={content} />
 			</div>
 			<StarButton {...part} aliasId={offer.aliasId} seat={seat.id} />
 			<div className="recruit-offer-sign">
 				{signed ? (
-					<p className="muted">{signed.aliasId === offer.aliasId ? 'Signed' : 'Passed'}</p>
+					<p>{signed.aliasId === offer.aliasId ? 'Signed' : 'Passed'}</p>
 				) : (
 					<SignButton {...part} seat={seat} aliasId={offer.aliasId} onSign={onSign} />
 				)}

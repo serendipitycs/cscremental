@@ -20,6 +20,11 @@ function RecruitCard({ seat, recruit, ...part }: Props & { readonly recruit: Rec
 	const { player } = state.run;
 	const rank = rankOf(recruit.caliber);
 	const isBenched = player.isIn && player.seat === seat.id;
+	const subIn = () => {
+		if (!dispatch({ type: 'subIn', seat: seat.id }).ok) return;
+		// The button is about to disappear, and the focus with it.
+		document.getElementById(seatHeadingId(seat.id))?.focus({ preventScroll: true });
+	};
 	const { value, text } = rankProgress(state, content, seat.id, recruit);
 	return (
 		<article className={isBenched ? 'recruit-card is-benched' : 'recruit-card'}>
@@ -49,7 +54,7 @@ function RecruitCard({ seat, recruit, ...part }: Props & { readonly recruit: Rec
 							<span className="muted">The bench gains Caliber too.</span>
 						</p>
 					) : (
-						<button type="button" onClick={() => dispatch({ type: 'subIn', seat: seat.id })}>
+						<button type="button" onClick={subIn}>
 							Play {seat.name}
 						</button>
 					)}

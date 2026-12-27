@@ -147,6 +147,14 @@
 	align-content: start;
 }
 
+/* On one line, so the card keeps its height when signing removes the mark. */
+.recruit-offer-name {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0 0.5rem;
+}
+
 .recruit-offer h3 {
 	font-size: 1.25rem;
 	overflow-wrap: anywhere;
@@ -156,6 +164,7 @@
 	color: var(--team);
 	font-size: 0.9375rem;
 	font-weight: 600;
+	line-height: 1;
 }
 
 .recruit-offer .recruit-star {
@@ -166,6 +175,8 @@
 .recruit-offer-sign {
 	grid-column: 3;
 	display: grid;
+	/* As wide as "Signed", so the text beside it doesn't wrap differently after signing. */
+	min-width: 4rem;
 	align-content: end;
 	justify-items: end;
 }
@@ -323,7 +334,7 @@
 		display: contents;
 	}
 
-	.recruit-offer-text h3 {
+	.recruit-offer-name {
 		grid-area: 1 / 2;
 		align-self: center;
 	}
