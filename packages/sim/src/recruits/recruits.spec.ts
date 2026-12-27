@@ -49,10 +49,11 @@ function deliver(state: GameState, event: GameEvent) {
 	return { state: deliver(state), events: events.slice(1) };
 }
 
-/** What `r4` does before it emits `ascended`. */
+/** As `ascend/` does it: the old recruits are still there when `ascended` arrives. */
 function ascend(state: GameState): GameState {
 	const { ascensions } = state.permanent;
-	const cleared = change(state, createRunState(), { ascensions: ascensions + 1 });
+	const run = { ...createRunState(), recruits: state.run.recruits };
+	const cleared = change(state, run, { ascensions: ascensions + 1 });
 	return deliver(cleared, { type: 'ascended', previousRun: state.run, renown: num(10) }).state;
 }
 
@@ -171,9 +172,10 @@ describe('the Coach', () => {
 });
 
 describe('a new run', () => {
-	it('offers a new team at once, without the aliases of the last one', () => {
+	it('clears the team and offers a new one at once, without the aliases of the last one', () => {
 		const next = ascend(samples.readyToAscend);
 		const before = SEATS.map((seat) => samples.readyToAscend.run.recruits[seat]!.aliasId);
+		expect(next.run.recruits).toEqual(createRunState().recruits);
 		expect(next.permanent.lastRunAliases).toEqual(before);
 		for (const seat of SEATS) {
 			expect(aliasIds(next, seat)).toHaveLength(3);

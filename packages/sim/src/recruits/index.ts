@@ -3,7 +3,13 @@ import { isSeatOpen } from '../cups/index.ts';
 import { atLevel, type ActiveModifier } from '../modifiers.ts';
 import { num, type Num } from '../num.ts';
 import type { FeatureRules, Rules } from '../rules.ts';
-import { SEATS, type GameState, type PlayerPosition, type SeatId } from '../state.ts';
+import {
+	createRunState,
+	SEATS,
+	type GameState,
+	type PlayerPosition,
+	type SeatId,
+} from '../state.ts';
 import { TICKS_PER_SECOND } from '../time.ts';
 import { caliberAfterCup, joiningCaliber, rankOf } from './caliber.ts';
 import { COACH_WAIT_SECONDS, SUB_OUT_SECONDS, type Rank } from './numbers.ts';
@@ -105,7 +111,13 @@ export const recruitRules: FeatureRules<RecruitCommand> = {
 		if (event.type === 'cupWon') return gainCaliber(state, rules);
 		if (event.type !== 'ascended') return state;
 		const lastRunAliases = SEATS.flatMap((seat) => event.previousRun.recruits[seat]?.aliasId ?? []);
-		const next = { ...state, permanent: { ...state.permanent, lastRunAliases } };
+		// `ascend/` clears everything else in the run and leaves the old team to this.
+		const { recruits } = createRunState();
+		const next = {
+			...state,
+			run: { ...state.run, recruits },
+			permanent: { ...state.permanent, lastRunAliases },
+		};
 		return fillOffers(next, rules.content);
 	},
 };
