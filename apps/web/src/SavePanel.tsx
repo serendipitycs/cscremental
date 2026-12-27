@@ -1,11 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import {
-	BrowserStorage,
-	exportSave,
-	listBackups,
-	type Backup,
-	type SaveStorage,
-} from '@cscremental/save';
+import { useEffect, useState } from 'react';
+import type { Backup } from '@cscremental/save';
 import type { GameSession } from './game/session.ts';
 
 interface Props {
@@ -15,29 +9,30 @@ interface Props {
 }
 
 interface RestoreProps {
-	storage: SaveStorage;
+	/** Must stay the same function between renders. */
+	listBackups: () => Promise<Backup[]>;
 	onRestore: (backup: Backup) => Promise<void>;
 }
 
-/** One button for each backup that differs from the stored save. Usually there are none. */
-export function RestoreButtons({ storage, onRestore }: RestoreProps) {
+/** One button for each backup. Usually there are none. */
+export function RestoreButtons({ listBackups, onRestore }: RestoreProps) {
 	const [backups, setBackups] = useState<Backup[]>([]);
-	useEffect(() => {
-		const load = async () => {
-			const save = await storage.read();
-			setBackups((await listBackups(storage)).filter(({ text }) => text !== save));
-		};
-		void load();
-	}, [storage]);
+	useEffect(() => void listBackups().then(setBackups), [listBackups]);
 
 	return backups.map((backup) => {
 		const date = new Date(backup.savedAt).toLocaleString();
-		const restore = () => {
-			const question = `Restore the backup from ${date}? It replaces your current save.`;
-			if (window.confirm(question)) void onRestore(backup);
+		const restore = async () => {
+			const question = `Restore the backup from ${date}? Your current save is kept as a backup.`;
+			if (!window.confirm(question)) return;
+			await onRestore(backup);
+			setBackups(await listBackups());
 		};
 		return (
-			<button key={backup.versions} type="button" onClick={restore}>
+			<button
+				key={`${backup.versions} ${backup.keptAt}`}
+				type="button"
+				onClick={() => void restore()}
+			>
 				Restore backup from {date}
 			</button>
 		);
@@ -47,12 +42,10 @@ export function RestoreButtons({ storage, onRestore }: RestoreProps) {
 export function SavePanel({ session, savedAt, saveError }: Props) {
 	const [text, setText] = useState('');
 	const [message, setMessage] = useState('');
-	// Only reads. The session keeps its own storage, which does all the writing.
-	const storage = useMemo(() => new BrowserStorage(window.localStorage), []);
 
-	const replaceSave = async (newText: string, done: string) => {
+	const replaceSave = async (replace: () => Promise<void>, done: string) => {
 		try {
-			await session.importText(newText);
+			await replace();
 			setMessage(done);
 		} catch (error) {
 			setMessage(error instanceof Error ? error.message : String(error));
@@ -60,7 +53,7 @@ export function SavePanel({ session, savedAt, saveError }: Props) {
 	};
 	const importSave = async () => {
 		if (!window.confirm('Import this save? It replaces your current progress.')) return;
-		await replaceSave(text, 'Save imported.');
+		await replaceSave(() => session.importText(text), 'Save imported.');
 	};
 	const startOver = async () => {
 		if (!window.confirm('Start over? This erases all progress, including your inventory.')) return;
@@ -108,8 +101,10 @@ export function SavePanel({ session, savedAt, saveError }: Props) {
 					Start over
 				</button>
 				<RestoreButtons
-					storage={storage}
-					onRestore={(backup) => replaceSave(exportSave(backup.text), 'Backup restored.')}
+					listBackups={session.listBackups}
+					onRestore={(backup) =>
+						replaceSave(() => session.restoreBackup(backup), 'Backup restored.')
+					}
 				/>
 			</div>
 			<p role="status">{message}</p>

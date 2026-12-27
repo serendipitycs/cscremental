@@ -63,6 +63,59 @@ describe('GameSession', () => {
 	});
 });
 
+describe('restoring a backup in a running game', () => {
+	const DAY = 24 * 60 * 60 * 1000;
+
+	/** A game with 2 money and a backup of it with 1. */
+	async function openWithBackup() {
+		let time = 1000;
+		const storage = new MemoryStorage();
+		const session = await GameSession.open({
+			content,
+			storage,
+			now: () => time,
+			createSeed: () => 'seed',
+		});
+		session.dispatch({ type: 'manualAction' });
+		await session.save();
+		const text = (await storage.read())!;
+		await storage.writeBackups(
+			JSON.stringify([{ versions: 'run 1, permanent 1', savedAt: time, keptAt: time, text }]),
+		);
+		session.dispatch({ type: 'manualAction' });
+		return { session, storage, wait: (milliseconds: number) => (time += milliseconds) };
+	}
+	const moneyIn = (session: GameSession) => session.getSnapshot().state.run.money.toNumber();
+
+	it('keeps progress that was not saved yet, so the restore can be undone', async () => {
+		const { session, wait } = await openWithBackup();
+		wait(DAY);
+		await session.restoreBackup((await session.listBackups())[0]!);
+		expect(moneyIn(session)).toBe(1);
+		await session.restoreBackup((await session.listBackups())[1]!);
+		expect(moneyIn(session)).toBe(2);
+	});
+
+	it('is offered for a week, and for another week after a restore', async () => {
+		const { session, wait } = await openWithBackup();
+		wait(6 * DAY);
+		await session.restoreBackup((await session.listBackups())[0]!);
+		wait(6 * DAY);
+		expect(await session.listBackups()).toHaveLength(2);
+		wait(DAY);
+		expect(await session.listBackups()).toEqual([]);
+	});
+
+	it('changes nothing when there is no room to keep the current game', async () => {
+		const { session, storage } = await openWithBackup();
+		const [backup] = await session.listBackups();
+		storage.writeBackups = () => Promise.reject(new Error('Storage is full'));
+		const before = session.getSnapshot();
+		await expect(session.restoreBackup(backup!)).rejects.toMatchObject({ code: 'no-backup' });
+		expect(session.getSnapshot()).toBe(before);
+	});
+});
+
 describe('two sessions sharing one store', () => {
 	const createStore = (): KeyValueStore => {
 		const values = new Map<string, string>();

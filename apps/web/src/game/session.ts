@@ -3,10 +3,13 @@ import {
 	deserializeGame,
 	exportSave,
 	importSave,
+	listRecentBackups,
 	loadGame,
+	restoreBackup,
 	SaveError,
 	saveGame,
 	serializeGame,
+	type Backup,
 	type SaveStorage,
 } from '@cscremental/save';
 import {
@@ -63,7 +66,7 @@ export class GameSession {
 	 * running by mistake can no longer save over this one.
 	 */
 	static async open(options: SessionOptions): Promise<GameSession> {
-		const loaded = await loadGame(options.storage);
+		const loaded = await loadGame(options.storage, options.now());
 		const session = new GameSession(options, {
 			state: loaded?.state ?? createGameState(options.createSeed()),
 			savedAt: loaded?.savedAt ?? null,
@@ -133,6 +136,20 @@ export class GameSession {
 	/** Replaces the current game. Throws a SaveError and changes nothing when the text is bad. */
 	async importText(text: string): Promise<void> {
 		const { state } = deserializeGame(importSave(text));
+		this.#update({ state, lastDropId: null });
+		await this.save();
+	}
+
+	/** The backups to offer in the running game. Empty when going back is no longer useful. */
+	readonly listBackups = (): Promise<Backup[]> =>
+		listRecentBackups(this.#options.storage, this.#options.now());
+
+	/** Keeps the current game as a backup first. Throws and changes nothing when that fails. */
+	async restoreBackup(backup: Backup): Promise<void> {
+		if (this.#snapshot.stopped) return;
+		const { storage, now } = this.#options;
+		const { state } = deserializeGame(backup.text);
+		await restoreBackup(storage, backup, now(), serializeGame(this.#snapshot.state, now()));
 		this.#update({ state, lastDropId: null });
 		await this.save();
 	}

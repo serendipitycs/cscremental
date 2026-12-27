@@ -5,7 +5,7 @@ export type SaveErrorCode =
 	| 'too-new'
 	/** Something else, such as another tab, changed the stored save. */
 	| 'conflict'
-	/** The save must be upgraded, but there is no room to keep a backup of it first. */
+	/** The save would be upgraded or replaced, but there is no room to keep a backup of it first. */
 	| 'no-backup';
 
 export class SaveError extends Error {
