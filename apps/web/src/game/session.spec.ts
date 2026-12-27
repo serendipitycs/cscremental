@@ -2,10 +2,11 @@ import { loadContent } from '@cscremental/content/node';
 import {
 	BrowserStorage,
 	MemoryStorage,
+	saveGame,
 	type KeyValueStore,
 	type SaveStorage,
 } from '@cscremental/save';
-import type { GameEvent } from '@cscremental/sim';
+import { createGameState, num, openGame, type GameEvent } from '@cscremental/sim';
 import { describe, expect, it } from 'vitest';
 import { GameSession } from './session.ts';
 
@@ -35,17 +36,21 @@ describe('GameSession', () => {
 	});
 
 	it('returns what a command did, and tells listeners about events', async () => {
-		const session = await open();
+		const openCase = { type: 'openCase', caseId: 'warmup-case' } as const;
+		const poor = await open();
+		expect(poor.dispatch(openCase)).toEqual({ ok: false, reason: 'too-expensive' });
+
+		const storage = new MemoryStorage();
+		const { run, permanent } = createGameState('rich');
+		await saveGame(storage, openGame({ ...run, money: num('1e6') }, permanent), 0);
+		const session = await open(storage);
 		const events: GameEvent[] = [];
 		const unsubscribe = session.subscribeToEvents((event) => events.push(event));
-		const openCase = { type: 'openCase', caseId: 'placeholder-case' } as const;
-		expect(session.dispatch(openCase)).toEqual({ ok: false, reason: 'too-expensive' });
-		for (let count = 0; count < 50; count++) session.dispatch({ type: 'manualAction' });
 
 		const result = session.dispatch(openCase);
 		expect(result).toMatchObject({ ok: true, events });
 		expect(events).toMatchObject([{ type: 'casesOpened', copies: [{ id: 1 }] }]);
-		expect(session.getSnapshot().lastDropId).toMatch(/^placeholder-item-/);
+		expect(session.getSnapshot().lastDropId).toMatch(/^launch-/);
 		unsubscribe();
 		session.dispatch(openCase);
 		expect(events).toHaveLength(1);

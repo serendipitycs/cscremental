@@ -3,3 +3,9 @@
  * tree raises it with the `rangeCases` stat. Nothing may go above the limit.
  */
 export const RANGE_CASES = { start: 0.2, limit: 0.3 } as const;
+
+/**
+ * Entry fees rise this much with each circuit after the Championship, and case prices with them. The
+ * endless circuits must use the same number.
+ */
+export const CIRCUIT_FEE_GROWTH = 16;
