@@ -66,3 +66,24 @@
 	min-height: 3.25rem;
 	font-size: 1.125rem;
 }
+
+/* On a phone held sideways, the button's focus would otherwise scroll the amount out of view. */
+@media (height < 30rem) {
+	.away-summary {
+		width: min(40rem, calc(100% - 2rem));
+		padding: 1rem 1.25rem;
+	}
+
+	.away-summary[open] {
+		grid-template-columns: 1fr 1fr;
+		gap: 0.75rem 1.5rem;
+	}
+
+	.away-summary > :is(h2, .muted, .primary) {
+		grid-column: 1 / -1;
+	}
+
+	.away-money {
+		align-content: center;
+	}
+}
