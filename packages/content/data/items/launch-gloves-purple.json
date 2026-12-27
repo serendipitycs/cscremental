@@ -1,0 +1,12 @@
+{
+	"id": "launch-gloves-purple",
+	"name": "Wet Paint",
+	"description": "Gloves still dripping purple. Please don't touch the walls.",
+	"rarity": "purple",
+	"slot": "gloves",
+	"sideEffect": {
+		"stat": "cupTime",
+		"op": "multiply",
+		"value": "0.95"
+	}
+}

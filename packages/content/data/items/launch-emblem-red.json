@@ -1,0 +1,12 @@
+{
+	"id": "launch-emblem-red",
+	"name": "Match Point",
+	"description": "A red enamel scoreboard, stuck one round from the end.",
+	"rarity": "red",
+	"slot": "emblem",
+	"sideEffect": {
+		"stat": "awayIncome",
+		"op": "multiply",
+		"value": "1.05"
+	}
+}

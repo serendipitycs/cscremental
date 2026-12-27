@@ -1,0 +1,12 @@
+{
+	"id": "launch-gloves-gold",
+	"name": "Midas Habit",
+	"description": "Gold leaf gloves, worn thin at the trigger finger.",
+	"rarity": "gold",
+	"slot": "gloves",
+	"sideEffect": {
+		"stat": "cupTime",
+		"op": "multiply",
+		"value": "0.95"
+	}
+}

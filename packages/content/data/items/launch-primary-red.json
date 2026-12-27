@@ -1,0 +1,12 @@
+{
+	"id": "launch-primary-red",
+	"name": "Thunder Tax",
+	"description": "A storm-dark rifle that collects from everyone it meets.",
+	"rarity": "red",
+	"slot": "primary",
+	"sideEffect": {
+		"stat": "fireRate",
+		"op": "multiply",
+		"value": "1.05"
+	}
+}

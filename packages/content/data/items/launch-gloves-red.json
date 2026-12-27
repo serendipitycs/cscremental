@@ -1,0 +1,12 @@
+{
+	"id": "launch-gloves-red",
+	"name": "Red Handed",
+	"description": "Gloves dipped in red to the wrist. There is no denying it.",
+	"rarity": "red",
+	"slot": "gloves",
+	"sideEffect": {
+		"stat": "cupTime",
+		"op": "multiply",
+		"value": "0.95"
+	}
+}

@@ -1,0 +1,12 @@
+{
+	"id": "launch-emblem-gold",
+	"name": "Thirteen Nil",
+	"description": "A gold medal for a scoreline nobody lets you forget.",
+	"rarity": "gold",
+	"slot": "emblem",
+	"sideEffect": {
+		"stat": "awayIncome",
+		"op": "multiply",
+		"value": "1.05"
+	}
+}

@@ -1,0 +1,12 @@
+{
+	"id": "launch-primary-pink",
+	"name": "Rooftop Static",
+	"description": "A rifle striped with aerials, wires and pink television snow.",
+	"rarity": "pink",
+	"slot": "primary",
+	"sideEffect": {
+		"stat": "fireRate",
+		"op": "multiply",
+		"value": "1.05"
+	}
+}

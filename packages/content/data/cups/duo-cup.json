@@ -7,5 +7,6 @@
 	"seconds": 60,
 	"recruitsNeeded": 1,
 	"needsPlayer": true,
-	"incomeMultiplier": 1.5
+	"incomeMultiplier": 1.5,
+	"rewardCaseId": "warmup-case"
 }

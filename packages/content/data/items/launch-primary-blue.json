@@ -1,0 +1,12 @@
+{
+	"id": "launch-primary-blue",
+	"name": "Side Street",
+	"description": "A rifle painted in faded shutters and old posters.",
+	"rarity": "blue",
+	"slot": "primary",
+	"sideEffect": {
+		"stat": "fireRate",
+		"op": "multiply",
+		"value": "1.05"
+	}
+}

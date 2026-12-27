@@ -1,11 +1,13 @@
 import { openGame, type GameState } from '@cscremental/sim';
 import { z } from 'zod';
-import { addBackup, type Backup } from './backups.ts';
+import { addBackup, listBackups, type Backup } from './backups.ts';
 import { SaveError } from './errors.ts';
 import { currentVersion, decodeSection, encodeSection, storedVersion } from './section.ts';
 import { permanentSection } from './sections/permanent.ts';
 import { runSection } from './sections/run.ts';
 import type { SaveStorage } from './storage.ts';
+
+const OFFER_MILLISECONDS = 7 * 24 * 60 * 60 * 1000;
 
 export interface LoadedGame {
 	readonly state: GameState;
@@ -73,39 +75,94 @@ export async function saveGame(
  * Returns null when there is no save. Never changes the save, so one it can't read stays untouched.
  * Keeps a backup before it migrates, because the game saves the result as soon as it opens.
  */
-export async function loadGame(storage: SaveStorage): Promise<LoadedGame | null> {
+export async function loadGame(storage: SaveStorage, now: number): Promise<LoadedGame | null> {
 	const text = await storage.read();
 	if (text === null) return null;
-	const backup = backupBeforeMigrating(text);
+	const backup = backupBeforeMigrating(text, now);
 	if (backup) {
-		try {
-			await addBackup(storage, backup);
-		} catch (error) {
-			throw new SaveError(
-				'no-backup',
-				`The save must be upgraded, but it could not be backed up first: ${String(error)}`,
-			);
-		}
+		await keepBackup(
+			storage,
+			backup,
+			'The save must be upgraded, but there is no room to back it up',
+		);
 	}
 	return deserializeGame(text);
 }
 
 /** Returns null when every section already has the current version. */
-function backupBeforeMigrating(text: string): Backup | null {
+function backupBeforeMigrating(text: string, now: number): Backup | null {
 	const { savedAt, run, permanent } = parseSave(text);
 	const versions = { run: storedVersion(run), permanent: storedVersion(permanent) };
 	const isOutdated =
 		(versions.run ?? Infinity) < currentVersion(runSection) ||
 		(versions.permanent ?? Infinity) < currentVersion(permanentSection);
 	if (!isOutdated) return null;
-	return { versions: `run ${versions.run}, permanent ${versions.permanent}`, savedAt, text };
+	return {
+		versions: `run ${versions.run}, permanent ${versions.permanent}`,
+		savedAt,
+		keptAt: now,
+		text,
+	};
+}
+
+async function keepBackup(storage: SaveStorage, backup: Backup, problem: string): Promise<void> {
+	try {
+		await addBackup(storage, backup);
+	} catch (error) {
+		throw new SaveError('no-backup', `${problem}: ${String(error)}`);
+	}
+}
+
+/** Every backup that this version of the game can read, oldest first. */
+export async function listUsableBackups(storage: SaveStorage): Promise<Backup[]> {
+	return (await listBackups(storage)).filter(({ text }) => {
+		try {
+			deserializeGame(text);
+			return true;
+		} catch {
+			return false;
+		}
+	});
 }
 
 /**
- * Puts a backup back in place of the save, and the next load migrates it again. Throws and changes
- * nothing when the game can't read it. A running game would save over it, so import it there.
+ * The backups to offer while the game works: all usable ones for a week after the latest backup was
+ * made, then none. By then a bad upgrade or restore has shown, and going back would mostly cost
+ * progress. A new upgrade offers older backups again, because it may repair what an earlier one
+ * damaged. A copy that can't be read counts too, because it means that a restore just happened.
  */
-export async function restoreBackup(storage: SaveStorage, backup: Backup): Promise<void> {
+export async function listRecentBackups(storage: SaveStorage, now: number): Promise<Backup[]> {
+	const isRecent = ({ keptAt }: Backup) => now - keptAt < OFFER_MILLISECONDS;
+	return (await listBackups(storage)).some(isRecent) ? listUsableBackups(storage) : [];
+}
+
+/**
+ * Puts a backup in place of the save, and keeps the replaced save as another backup. Throws and
+ * changes nothing when the backup can't be read or there is no room for both.
+ *
+ * A running game passes its unsaved progress as `current`, and must then continue from the backup.
+ */
+export async function restoreBackup(
+	storage: SaveStorage,
+	backup: Backup,
+	now: number,
+	current?: string,
+): Promise<void> {
 	deserializeGame(backup.text);
-	await storage.write(backup.text);
+	const replaced = current ?? (await storage.read());
+	const backupsBefore = await storage.readBackups();
+	if (replaced !== null) {
+		await keepBackup(
+			storage,
+			{ versions: null, savedAt: now, keptAt: now, text: replaced },
+			'Nothing was restored, because there is no room to keep the current save',
+		);
+	}
+	try {
+		await storage.write(backup.text);
+	} catch (error) {
+		// The copy would take the room that the current game needs for its next save.
+		await storage.writeBackups(backupsBefore ?? '[]');
+		throw error;
+	}
 }

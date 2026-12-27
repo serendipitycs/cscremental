@@ -64,7 +64,7 @@ async function start(storage: BrowserStorage): Promise<void> {
 			}
 		} catch (error) {
 			if (!(error instanceof SaveError)) throw error;
-			render(<RecoveryScreen error={error} storage={storage} />);
+			render(<RecoveryScreen error={error} storage={storage} now={Date.now} />);
 		}
 	};
 	const playHere = async () => {
