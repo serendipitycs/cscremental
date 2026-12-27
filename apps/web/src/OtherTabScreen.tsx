@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import { MessageScreen } from './MessageScreen.tsx';
 
+const DISCARD_QUESTION =
+	'Play here without your unsaved progress? The text on this page disappears, so copy it first.';
+
 interface Props {
 	onPlayHere: () => void;
 	/** The save text of a game that stopped here and couldn't be saved. */
@@ -16,6 +19,7 @@ export function OtherTabScreen({ onPlayHere, unsavedText }: Props) {
 			action={switching ? 'Switching...' : 'Play here'}
 			onAction={() => {
 				if (switching) return;
+				if (unsavedText !== undefined && !window.confirm(DISCARD_QUESTION)) return;
 				setSwitching(true);
 				onPlayHere();
 			}}

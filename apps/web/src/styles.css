@@ -1,16 +1,52 @@
+@font-face {
+	font-family: 'Saira';
+	src: url('./ui/fonts/saira.woff2') format('woff2');
+	font-weight: 400 700;
+	font-stretch: 75% 100%;
+	font-display: swap;
+}
+
 :root {
 	color-scheme: dark;
-	--background: #0f1115;
-	--panel: #181c22;
-	--border: #2b313b;
-	--text: #e9ecf1;
-	--muted: #9aa4b2;
-	--accent: #f2b84b;
-	--danger: #ff8f80;
-	font-family: system-ui, sans-serif;
+
+	--background: #0b0f13;
+	--panel: #131a20;
+	--raised: #1b242c;
+	--control: #25313b;
+	--line: #2a3640;
+	--line-strong: #465663;
+	--text: #ecf2f6;
+	--muted: #a3b2be;
+
+	/* Lime marks what the player can do. It stays clear of all five rarity colors. */
+	--accent: #b6ec5a;
+	--accent-ink: #14200a;
+	--team: #63c7d9;
+	--danger: #ff9184;
+
+	--blue: #5c93ff;
+	--purple: #a578ff;
+	--pink: #f26bd8;
+	--red: #ff5f57;
+	--gold: #ffc83d;
+
+	--radius: 3px;
+	--cut: 9px;
+
+	font-family: 'Saira', system-ui, sans-serif;
+	font-size: 100%;
+	font-stretch: 87%;
 	line-height: 1.45;
-	background: var(--background);
 	color: var(--text);
+	background:
+		radial-gradient(60rem 30rem at 85% -10rem, rgb(99 199 217 / 12%), transparent),
+		repeating-linear-gradient(115deg, rgb(255 255 255 / 1.2%) 0 1px, transparent 1px 14px),
+		var(--background);
+	background-attachment: fixed;
+}
+
+:root[data-text-size='large'] {
+	font-size: 118%;
 }
 
 * {
@@ -21,75 +57,59 @@ body {
 	margin: 0;
 }
 
-main {
-	max-width: 68rem;
-	margin: 0 auto;
-	padding: 2rem 1rem;
-	display: grid;
-	gap: 1rem;
+/* A column, so a full-height page still fits when development adds its test controls on top. */
+#root {
+	display: flex;
+	flex-direction: column;
+	min-height: 100dvh;
 }
 
 h1,
 h2,
 h3,
 p,
-ul {
+ul,
+fieldset {
 	margin: 0;
+	padding: 0;
+}
+
+h1,
+h2,
+h3 {
+	font-stretch: 75%;
+	line-height: 1.15;
+	text-wrap: balance;
 }
 
 h1 {
-	font-size: 1.5rem;
-	letter-spacing: 0.08em;
+	font-size: 1.75rem;
+	font-weight: 700;
+	letter-spacing: 0.03em;
+	text-transform: uppercase;
 }
 
 h2 {
-	font-size: 1.05rem;
+	font-size: 1.125rem;
+	font-weight: 600;
+	letter-spacing: 0.05em;
+	text-transform: uppercase;
 }
 
 h3 {
-	font-size: 0.95rem;
+	font-size: 1.0625rem;
+	font-weight: 600;
+	letter-spacing: 0.01em;
 }
 
-.muted {
-	color: var(--muted);
-	font-size: 0.875rem;
-}
-
-.error {
-	color: var(--danger);
-}
-
-.panel {
-	display: grid;
-	gap: 0.75rem;
-	align-content: start;
-	padding: 1.25rem;
-	background: var(--panel);
-	border: 1px solid var(--border);
-	border-radius: 0.75rem;
-}
-
-.money {
-	justify-items: start;
-}
-
-.amount {
-	font-size: 2.75rem;
-	font-weight: 700;
-	line-height: 1;
-	font-variant-numeric: tabular-nums;
-}
-
-.columns {
-	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
-	gap: 1rem;
+a {
+	color: var(--accent);
+	text-underline-offset: 0.2em;
 }
 
 ul {
 	display: grid;
 	gap: 0.75rem;
-	padding: 0;
 	list-style: none;
 }
 
@@ -100,62 +120,445 @@ li {
 	gap: 1rem;
 }
 
+.muted {
+	color: var(--muted);
+	font-size: 0.9375rem;
+}
+
+.error {
+	color: var(--danger);
+}
+
+.label {
+	color: var(--muted);
+	font-size: 0.75rem;
+	font-stretch: 75%;
+	font-weight: 500;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+
+/* Digits of equal width, so a number that counts up doesn't shake. */
+.number,
+.amount {
+	font-stretch: 75%;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums lining-nums;
+}
+
+.amount {
+	font-size: 2.25rem;
+	line-height: 1;
+}
+
+.tag {
+	display: inline-block;
+	padding: 0.1rem 0.5rem;
+	border-left: 2px solid var(--accent);
+	background: var(--raised);
+	font-stretch: 75%;
+	font-weight: 600;
+}
+
+.visually-hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+.icon {
+	flex: none;
+	width: 1.5rem;
+	height: 1.5rem;
+	fill: none;
+	stroke: currentcolor;
+	stroke-width: 1.6;
+	stroke-linejoin: round;
+	stroke-linecap: round;
+}
+
+.logo {
+	flex: none;
+	width: 2rem;
+	height: 2rem;
+}
+
+.logo-frame {
+	fill: none;
+	stroke: var(--text);
+	stroke-width: 2.5;
+}
+
+.logo-bars {
+	fill: var(--accent);
+}
+
+/* Layout */
+
+.panel {
+	display: grid;
+	gap: 0.875rem;
+	align-content: start;
+	min-width: 0;
+	padding: 1.125rem;
+	border: 1px solid var(--line);
+	border-top-color: var(--line-strong);
+	border-radius: var(--radius);
+	background: linear-gradient(var(--raised), var(--panel) 5rem);
+}
+
+.prose {
+	max-width: 42rem;
+}
+
+.columns {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr));
+	gap: 1rem;
+}
+
 .row {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 0.5rem;
 }
 
+/* Message pages, such as a damaged save or a game that runs in another tab */
+.recovery {
+	max-width: 40rem;
+	margin: 12vh auto 2rem;
+	width: calc(100% - 2rem);
+	border-top: 3px solid var(--accent);
+}
+
+/* Controls */
+
 button,
 textarea {
 	font: inherit;
 	color: inherit;
-	background: #222832;
-	border: 1px solid var(--border);
-	border-radius: 0.5rem;
+	border: 1px solid var(--line-strong);
+	border-radius: var(--radius);
+	background: var(--control);
 }
 
 button {
-	padding: 0.5rem 0.9rem;
-	cursor: pointer;
+	min-height: 2.75rem;
+	padding: 0.4rem 1rem;
+	font-stretch: 75%;
+	font-weight: 600;
+	letter-spacing: 0.02em;
 	font-variant-numeric: tabular-nums;
+	cursor: pointer;
+	touch-action: manipulation;
+	transition:
+		background-color 120ms,
+		border-color 120ms,
+		transform 80ms;
 }
 
 button:hover:not(:disabled) {
 	border-color: var(--accent);
+	background-color: #2e3c48;
+}
+
+button:active:not(:disabled) {
+	transform: translateY(1px);
 }
 
 button:disabled {
-	opacity: 0.45;
+	border-color: var(--line);
+	background: transparent;
+	color: var(--muted);
 	cursor: not-allowed;
 }
 
-button:focus-visible,
-textarea:focus-visible {
+:focus-visible {
 	outline: 2px solid var(--accent);
 	outline-offset: 2px;
 }
 
 .primary {
-	background: var(--accent);
-	border-color: var(--accent);
-	color: #1b1403;
-	font-weight: 600;
+	--fill: var(--accent);
+
+	border: 0;
+	/* A gradient cuts the corner, because a clip path would also cut the focus outline. */
+	background: linear-gradient(225deg, transparent var(--cut), var(--fill) calc(var(--cut) + 0.5px));
+	color: var(--accent-ink);
+	font-weight: 700;
+}
+
+.primary:hover:not(:disabled) {
+	--fill: #cbf87c;
+
+	background-color: transparent;
+}
+
+.primary:disabled {
+	--fill: var(--control);
 }
 
 .danger {
+	border-color: color-mix(in srgb, var(--danger) 45%, transparent);
+	background: transparent;
 	color: var(--danger);
+}
+
+.danger:hover:not(:disabled) {
+	border-color: var(--danger);
+	background-color: color-mix(in srgb, var(--danger) 14%, transparent);
 }
 
 textarea {
 	width: 100%;
 	padding: 0.6rem;
 	resize: vertical;
+	background: var(--background);
 	font-family: ui-monospace, monospace;
-	font-size: 0.8rem;
+	font-size: 0.8125rem;
 }
 
-.recovery {
-	max-width: 40rem;
-	margin-top: 4rem;
+/* Smaller text makes iOS zoom in when the field gets focus. */
+@media (pointer: coarse) {
+	textarea {
+		font-size: 1rem;
+	}
+}
+
+.price-button {
+	flex: none;
+	display: grid;
+	justify-items: center;
+	align-content: center;
+	min-width: 7rem;
+	min-height: 3.25rem;
+	border-color: color-mix(in srgb, var(--accent) 60%, transparent);
+	line-height: 1.2;
+}
+
+.price-button .number {
+	font-size: 1.125rem;
+}
+
+.price-button small {
+	font-size: 0.8125rem;
+	font-weight: 500;
+}
+
+.price-button:not(:disabled) small {
+	color: var(--accent);
+}
+
+.choice {
+	display: grid;
+	gap: 0.375rem;
+	min-width: 0;
+	border: 0;
+}
+
+.choice legend {
+	padding: 0;
+	font-weight: 600;
+}
+
+.choice-options {
+	display: flex;
+	margin-top: 0.25rem;
+	border: 1px solid var(--line-strong);
+	border-radius: var(--radius);
+	background: var(--background);
+}
+
+.choice-options label {
+	flex: 1;
+	position: relative;
+	cursor: pointer;
+}
+
+.choice-options input {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	margin: 0;
+	opacity: 0;
+	cursor: pointer;
+}
+
+.choice-options span {
+	display: grid;
+	place-items: center;
+	min-height: 2.75rem;
+	padding: 0.25rem 0.5rem;
+	border-bottom: 2px solid transparent;
+	color: var(--muted);
+	text-align: center;
+}
+
+.choice-options input:hover + span {
+	color: var(--text);
+}
+
+.choice-options input:checked + span {
+	border-color: var(--accent);
+	background: var(--control);
+	color: var(--text);
+	font-weight: 600;
+}
+
+.choice-options input:focus-visible + span {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
+}
+
+.meter {
+	--fill: var(--accent);
+
+	display: grid;
+	grid-template-columns: 1fr auto;
+	align-items: baseline;
+	gap: 0.3rem 1rem;
+}
+
+.meter-team {
+	--fill: var(--team);
+}
+
+.meter-track {
+	grid-column: 1 / -1;
+	height: 0.625rem;
+	overflow: hidden;
+	background: var(--control);
+	transform: skewX(-20deg);
+}
+
+.meter-track > div {
+	height: 100%;
+	background: var(--fill);
+	transform-origin: left;
+	transition: transform 120ms linear;
+}
+
+/* Rarities and items */
+
+.rarity-blue {
+	--rarity: var(--blue);
+}
+
+.rarity-purple {
+	--rarity: var(--purple);
+}
+
+.rarity-pink {
+	--rarity: var(--pink);
+}
+
+.rarity-red {
+	--rarity: var(--red);
+}
+
+.rarity-gold {
+	--rarity: var(--gold);
+}
+
+.rarity-name {
+	color: var(--rarity);
+	font-weight: 600;
+	text-transform: capitalize;
+}
+
+.item-grid {
+	grid-template-columns: repeat(auto-fill, minmax(min(9rem, 100%), 1fr));
+}
+
+.item-grid > li {
+	align-items: stretch;
+}
+
+.item-tile {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	min-width: 0;
+	border: 1px solid var(--line);
+	border-bottom: 3px solid var(--rarity);
+	border-radius: var(--radius);
+	background: var(--panel);
+	overflow: hidden;
+}
+
+.item-art {
+	display: grid;
+	place-items: center;
+	height: 6.5rem;
+	background:
+		radial-gradient(
+			75% 90% at 50% 110%,
+			color-mix(in srgb, var(--rarity) 48%, transparent),
+			transparent
+		),
+		var(--control);
+	color: color-mix(in srgb, var(--rarity) 55%, white);
+}
+
+.item-art .icon {
+	width: 3.5rem;
+	height: 3.5rem;
+	stroke-width: 1.1;
+}
+
+.item-count {
+	position: absolute;
+	top: 0.375rem;
+	right: 0.375rem;
+	padding: 0 0.4rem;
+	border-radius: var(--radius);
+	background: rgb(11 15 19 / 80%);
+}
+
+.item-text {
+	display: grid;
+	gap: 0.2rem;
+	padding: 0.625rem 0.75rem 0.75rem;
+	font-size: 0.875rem;
+	overflow-wrap: anywhere;
+}
+
+.item-text h3 {
+	font-size: 1rem;
+}
+
+.stars {
+	display: flex;
+	gap: 0.15rem;
+}
+
+.stars svg {
+	width: 0.8125rem;
+	height: 0.8125rem;
+	fill: var(--line-strong);
+}
+
+.stars .filled {
+	fill: var(--text);
+}
+
+/* Motion */
+
+:root[data-motion='reduced'] :is(*, ::before, ::after) {
+	animation: none !important;
+	transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	::before,
+	::after {
+		animation: none !important;
+		transition: none !important;
+	}
 }
