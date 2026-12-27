@@ -132,6 +132,10 @@ export const aimUpgradeSchema = z
 	.refine(
 		({ modifiers, unlocks }) => modifiers.length + unlocks.length > 0,
 		'needs at least one modifier or unlock',
+	)
+	.refine(
+		({ maxLevel, modifiers }) => modifiers.length > 0 || maxLevel === 1,
+		'needs maxLevel 1, because later levels would do nothing',
 	);
 
 export const seatSchema = z.strictObject({
@@ -195,33 +199,43 @@ export const aliasSchema = z.strictObject({
 /** All aliases share one file, so that they can be reviewed or removed together. */
 export const aliasFileSchema = z.strictObject({ aliases: z.array(aliasSchema) });
 
-export const treeNodeSchema = z.strictObject({
-	id,
-	name,
-	description,
-	/** Every real node needs one. Optional only because the placeholders and `sim` tests lack it. */
-	branch: z.enum(['range', 'team', 'business', 'vault']).optional(),
-	/** Renown for the first level. */
-	cost: amount,
-	/** Omit for a node with a single level. */
-	repeat: z
-		.strictObject({
-			costGrowth,
-			/** Omit for no limit. */
-			maxLevel: z.int().min(2).optional(),
-		})
-		.optional(),
-	/** Nodes that must be owned first. */
-	requires: z.array(id),
-	/** Only the placeholders use these. */
-	effects: z.array(effectSchema).default([]),
-	/** Applied once per level. */
-	modifiers: z.array(modifierSchema).default([]),
-	/** Gained at level 1. */
-	unlocks: z.array(z.enum(['automaticAscending', 'bulkOpening'])).default([]),
-	/** An item slot that every seat gains. */
-	opensSlot: slotSchema.optional(),
-});
+export const treeNodeSchema = z
+	.strictObject({
+		id,
+		name,
+		description,
+		/** Every real node needs one. Optional only because the placeholders and `sim` tests lack it. */
+		branch: z.enum(['range', 'team', 'business', 'vault']).optional(),
+		/** Renown for the first level. */
+		cost: amount,
+		/** Omit for a node with a single level. */
+		repeat: z
+			.strictObject({
+				costGrowth,
+				/** Omit for no limit. */
+				maxLevel: z.int().min(2).optional(),
+			})
+			.optional(),
+		/** Nodes that must be owned first. */
+		requires: z.array(id),
+		/** Only the placeholders use these. */
+		effects: z.array(effectSchema).default([]),
+		/** Applied once per level. */
+		modifiers: z.array(modifierSchema).default([]),
+		/** Gained at level 1. */
+		unlocks: z.array(z.enum(['automaticAscending', 'bulkOpening'])).default([]),
+		/** An item slot that every seat gains. */
+		opensSlot: slotSchema.optional(),
+	})
+	.refine(
+		({ effects, modifiers, unlocks, opensSlot }) =>
+			effects.length + modifiers.length + unlocks.length > 0 || opensSlot !== undefined,
+		'needs at least one modifier, unlock or slot',
+	)
+	.refine(
+		({ repeat, effects, modifiers }) => !repeat || effects.length + modifiers.length > 0,
+		'needs a modifier to repeat, because later levels would do nothing',
+	);
 
 export type AimUpgrade = z.infer<typeof aimUpgradeSchema>;
 export type Alias = z.infer<typeof aliasSchema>;
