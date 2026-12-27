@@ -1,7 +1,7 @@
 import { num } from '@cscremental/sim';
 import { describe, expect, it } from 'vitest';
-import { formatNum } from './format.ts';
-import { scientificNotation } from './notation.ts';
+import { formatMultiplier, formatNum } from './format.ts';
+import { notations } from './notation.ts';
 
 describe('formatNum', () => {
 	it('uses the notation it is given and adds the sign itself', () => {
@@ -9,20 +9,38 @@ describe('formatNum', () => {
 		expect(formatNum(num('1e500'), notation)).toBe('many');
 		expect(formatNum(num('-1e500'), notation)).toBe('-many');
 	});
+
+	it.each([
+		['-1234', '-1.23K'],
+		['-999999', '-1.00M'],
+		['-4.56e78', '-4.56e78'],
+		['-0.25', '-0.25'],
+		['-0.004', '0.00'],
+	])('shows %s as %s', (input, output) => {
+		expect(formatNum(num(input))).toBe(output);
+	});
+
+	it('shows negative zero without a sign', () => {
+		expect(formatNum(num(0).neg())).toBe('0');
+	});
 });
 
-describe('scientificNotation', () => {
+describe('formatMultiplier', () => {
 	it.each([
-		['0', '0'],
-		['12.34', '12.3'],
-		['999.99', '1,000'],
-		['123456', '123,456'],
-		['999999.4', '999,999'],
-		['999999.9', '1.00e6'],
-		['1.5e30', '1.50e30'],
-		['9.999e400', '1.00e401'],
-		['1.234e1000000', '1.23e1000000'],
+		['7', '×7'],
+		['1.25', '×1.25'],
+		['1.5', '×1.5'],
+		['100', '×100'],
+		['1000', '×1K'],
+		['1025', '×1.03K'],
+		['1.8e15', '×1.8e15'],
+		['1e100', '×1e100'],
+		['1.5e1200000', '×e1.2M'],
 	])('shows %s as %s', (input, output) => {
-		expect(scientificNotation(num(input))).toBe(output);
+		expect(formatMultiplier(num(input))).toBe(output);
+	});
+
+	it('uses the notation it is given', () => {
+		expect(formatMultiplier(num('2e15'), notations.letters)).toBe('×2aa');
 	});
 });
