@@ -1,0 +1,12 @@
+{
+	"id": "launch-primary-purple",
+	"name": "Loud Neighbor",
+	"description": "A rifle covered in speaker cones. Everyone knows where you are.",
+	"rarity": "purple",
+	"slot": "primary",
+	"sideEffect": {
+		"stat": "fireRate",
+		"op": "multiply",
+		"value": "1.05"
+	}
+}

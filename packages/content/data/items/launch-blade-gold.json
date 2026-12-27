@@ -1,0 +1,12 @@
+{
+	"id": "launch-blade-gold",
+	"name": "Golden Hour",
+	"description": "A curved blade that holds the last light of the day.",
+	"rarity": "gold",
+	"slot": "blade",
+	"sideEffect": {
+		"stat": "cupFee",
+		"op": "multiply",
+		"value": "0.95"
+	}
+}

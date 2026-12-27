@@ -1,0 +1,12 @@
+{
+	"id": "launch-blade-red",
+	"name": "Final Notice",
+	"description": "A blade stamped with overdue bills. This one gets answered.",
+	"rarity": "red",
+	"slot": "blade",
+	"sideEffect": {
+		"stat": "cupFee",
+		"op": "multiply",
+		"value": "0.95"
+	}
+}

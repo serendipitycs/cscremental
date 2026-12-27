@@ -1,0 +1,12 @@
+{
+	"id": "launch-gloves-blue",
+	"name": "Shift Work",
+	"description": "Canvas gloves with a name tag from somebody else's job.",
+	"rarity": "blue",
+	"slot": "gloves",
+	"sideEffect": {
+		"stat": "cupTime",
+		"op": "multiply",
+		"value": "0.95"
+	}
+}

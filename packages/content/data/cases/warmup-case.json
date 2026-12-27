@@ -1,0 +1,39 @@
+{
+	"id": "warmup-case",
+	"name": "Warmup Case",
+	"description": "Everything a new team needs before the first real match, and a few things it doesn't deserve yet.",
+	"price": "6e4",
+	"priceGrowth": 2.5,
+	"laterRuns": {
+		"feeShare": 0.0005,
+		"priceGrowth": 1.6
+	},
+	"opensAfterCupId": "duo-cup",
+	"drops": [
+		{ "itemId": "launch-sidearm-blue", "weight": 1500 },
+		{ "itemId": "launch-primary-blue", "weight": 1500 },
+		{ "itemId": "launch-gloves-blue", "weight": 1500 },
+		{ "itemId": "launch-blade-blue", "weight": 1500 },
+		{ "itemId": "launch-emblem-blue", "weight": 1500 },
+		{ "itemId": "launch-sidearm-purple", "weight": 380 },
+		{ "itemId": "launch-primary-purple", "weight": 380 },
+		{ "itemId": "launch-gloves-purple", "weight": 380 },
+		{ "itemId": "launch-blade-purple", "weight": 380 },
+		{ "itemId": "launch-emblem-purple", "weight": 380 },
+		{ "itemId": "launch-sidearm-pink", "weight": 94 },
+		{ "itemId": "launch-primary-pink", "weight": 94 },
+		{ "itemId": "launch-gloves-pink", "weight": 94 },
+		{ "itemId": "launch-blade-pink", "weight": 94 },
+		{ "itemId": "launch-emblem-pink", "weight": 94 },
+		{ "itemId": "launch-sidearm-red", "weight": 22 },
+		{ "itemId": "launch-primary-red", "weight": 22 },
+		{ "itemId": "launch-gloves-red", "weight": 22 },
+		{ "itemId": "launch-blade-red", "weight": 22 },
+		{ "itemId": "launch-emblem-red", "weight": 22 },
+		{ "itemId": "launch-sidearm-gold", "weight": 4 },
+		{ "itemId": "launch-primary-gold", "weight": 4 },
+		{ "itemId": "launch-gloves-gold", "weight": 4 },
+		{ "itemId": "launch-blade-gold", "weight": 4 },
+		{ "itemId": "launch-emblem-gold", "weight": 4 }
+	]
+}

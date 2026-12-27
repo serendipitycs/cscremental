@@ -1,0 +1,12 @@
+{
+	"id": "launch-blade-blue",
+	"name": "Box Cutter",
+	"description": "A warehouse blade that has opened more parcels than rounds.",
+	"rarity": "blue",
+	"slot": "blade",
+	"sideEffect": {
+		"stat": "cupFee",
+		"op": "multiply",
+		"value": "0.95"
+	}
+}

@@ -1,0 +1,12 @@
+{
+	"id": "launch-sidearm-pink",
+	"name": "House Money",
+	"description": "A pistol wrapped in casino felt and poker chips.",
+	"rarity": "pink",
+	"slot": "sidearm",
+	"sideEffect": {
+		"stat": "focusGain",
+		"op": "multiply",
+		"value": "1.05"
+	}
+}

@@ -1,0 +1,12 @@
+{
+	"id": "launch-sidearm-blue",
+	"name": "Pocket Change",
+	"description": "A plain grey pistol for the rounds when nobody can afford more.",
+	"rarity": "blue",
+	"slot": "sidearm",
+	"sideEffect": {
+		"stat": "focusGain",
+		"op": "multiply",
+		"value": "1.05"
+	}
+}

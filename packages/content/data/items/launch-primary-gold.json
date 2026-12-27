@@ -1,0 +1,12 @@
+{
+	"id": "launch-primary-gold",
+	"name": "Choir Practice",
+	"description": "A rifle with organ pipes along the barrel. Every shot is in tune.",
+	"rarity": "gold",
+	"slot": "primary",
+	"sideEffect": {
+		"stat": "fireRate",
+		"op": "multiply",
+		"value": "1.05"
+	}
+}

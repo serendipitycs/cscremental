@@ -1,0 +1,12 @@
+{
+	"id": "launch-emblem-purple",
+	"name": "Lucky Flank",
+	"description": "A four-leaf clover with one leaf pointing the wrong way.",
+	"rarity": "purple",
+	"slot": "emblem",
+	"sideEffect": {
+		"stat": "awayIncome",
+		"op": "multiply",
+		"value": "1.05"
+	}
+}
