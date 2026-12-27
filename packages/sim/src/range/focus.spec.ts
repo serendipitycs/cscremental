@@ -113,11 +113,11 @@ describe('pay per hit next to Focus income', () => {
 	afterEach(() => vi.restoreAllMocks());
 
 	/** A body hit is worth 1 here. `focus` is the income from the Focus bar per second. */
-	const payAfter = (ticksSinceHit: number, focus: number) => {
+	const payAfter = (focusTicksOwed: number, focus: number) => {
 		vi.spyOn(income, 'incomePerSecond').mockReturnValue({ team: num(0), focus: num(focus) });
 		const state = withRange(samples.start, {
 			targets: aiming.session.range.targets,
-			ticksSinceHit,
+			focusTicksOwed,
 		});
 		const result = applyCommand(state, content, { type: 'shoot', aim: { x: 40, y: 60 } });
 		return result.ok ? result.state.run.money.toNumber() : null;
@@ -130,6 +130,29 @@ describe('pay per hit next to Focus income', () => {
 	});
 
 	it('counts at most three seconds, so a break costs little', () => {
-		expect(payAfter(3000, 0.1)).toBeCloseTo(0.7);
+		vi.spyOn(income, 'incomePerSecond').mockReturnValue({ team: num(0), focus: num(0.1) });
+		const rested = advance(samples.start, content, 3000).state;
+		expect(rested.session.range.focusTicksOwed).toBe(30);
+		expect(payAfter(30, 0.1)).toBeCloseTo(0.7);
+	});
+
+	it('leaves what a hit cannot cover for the next, so hitting several at once pays no extra', () => {
+		vi.spyOn(income, 'incomePerSecond').mockReturnValue({ team: num(0), focus: num(3) });
+		const [target] = aiming.session.range.targets;
+		let state = withRange(samples.start, {
+			targets: [1, 2, 3].map((id) => ({ ...target!, id })),
+			// Focus paid 1.5, and the three hits are worth 1, 1.025 and 1.05.
+			focusTicksOwed: 5,
+		});
+		const pays: number[] = [];
+		for (let shot = 0; shot < 3; shot++) {
+			const result = applyCommand(state, content, { type: 'shoot', aim: { x: 40, y: 60 } });
+			if (!result.ok) throw new Error(result.reason);
+			pays.push(result.state.run.money.sub(state.run.money).toNumber());
+			state = result.state;
+		}
+		expect(pays[0]).toBeCloseTo(0);
+		expect(pays[1]).toBeCloseTo(0.525);
+		expect(pays[2]).toBeCloseTo(1.05);
 	});
 });

@@ -58,8 +58,11 @@ export interface RangeState {
 	readonly focus: number;
 	/** Since the last shot, or since the game opened. */
 	readonly ticksSinceShot: number;
-	/** Since the last shot that hit, or since the game opened. */
-	readonly ticksSinceHit: number;
+	/**
+	 * Ticks of Focus income that no hit has been set against yet, up to `RANGE.shootingSeconds`. A hit
+	 * only pays what it is worth beyond them. Can be a fraction.
+	 */
+	readonly focusTicksOwed: number;
 }
 
 /** Takes the saved generator only as a seed and leaves it unchanged. */
@@ -77,7 +80,7 @@ export function createRangeState(savedRng: RngState): RangeState {
 		streak: 0,
 		focus: 0,
 		ticksSinceShot: 0,
-		ticksSinceHit: 0,
+		focusTicksOwed: 0,
 	};
 }
 

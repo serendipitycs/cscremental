@@ -38,7 +38,7 @@ export function fire(state: GameState, aim: Aim, { content, emit }: Rules): Game
 	// Missing: plates, pairs and runners score differently. That is `t5`.
 	const score =
 		(zone === 'head' ? RANGE.headshotMultiplier : 1) * (1 + RANGE.streakBonus * range.streak);
-	const pay = hitPay(state, content, score);
+	const { pay, focusTicksOwed } = hitPay(state, content, score);
 	const streak = Math.min(range.streak + 1, RANGE.maxStreak);
 	const gain = modifiedNumber(state, content, 'focusGain', RANGE.focusPerHit) * score;
 	const focus = Math.min(range.focus + gain, 1);
@@ -52,7 +52,7 @@ export function fire(state: GameState, aim: Aim, { content, emit }: Rules): Game
 		}),
 		streak,
 		focus,
-		ticksSinceHit: 0,
+		focusTicksOwed,
 	});
 	return { ...next, run: { ...next.run, money: next.run.money.add(pay) } };
 }
@@ -80,16 +80,22 @@ export function reload(state: GameState, content: Content): GameState | Refusal 
 
 /**
  * Range pay turns into a share of team income as the team grows. So a hit only pays what it is worth
- * beyond the Focus income since the last hit, and the player gets the higher of the two, not both.
+ * beyond the Focus income so far, and the player gets the higher of the two, not both. What one hit
+ * can't cover is left for the next, or hitting several targets at once would pay extra.
  */
-function hitPay(state: GameState, content: Content, score: number): Num {
-	const own = bodyHitPay(state, content).mul(score);
-	const sinceHit = Math.min(
-		state.session.range.ticksSinceHit / TICKS_PER_SECOND,
-		RANGE.shootingSeconds,
-	);
-	const left = own.sub(incomePerSecond(state, content).focus.mul(sinceHit));
-	return left.gt(0) ? left : num(0);
+function hitPay(
+	state: GameState,
+	content: Content,
+	score: number,
+): Pick<RangeState, 'focusTicksOwed'> & { readonly pay: Num } {
+	const { focusTicksOwed } = state.session.range;
+	const worth = bodyHitPay(state, content).mul(score);
+	const focusPerTick = incomePerSecond(state, content).focus.div(TICKS_PER_SECOND);
+	const owed = focusPerTick.mul(focusTicksOwed);
+	if (worth.gte(owed)) return { pay: worth.sub(owed), focusTicksOwed: 0 };
+	// Always less than `focusTicksOwed`, so it fits in a JavaScript number.
+	const covered = worth.div(focusPerTick).toNumber();
+	return { pay: num(0), focusTicksOwed: focusTicksOwed - covered };
 }
 
 /** A lane only means something in lane mode. A point always does. */

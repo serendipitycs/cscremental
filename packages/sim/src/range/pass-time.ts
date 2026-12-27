@@ -24,7 +24,7 @@ export function advanceRange(state: GameState, rules: Rules): GameState {
 		spawnTicksLeft: Math.max(range.spawnTicksLeft - 1, 0),
 		focus: Math.max(range.focus - focusLoss(state) / TICKS_PER_SECOND, 0),
 		ticksSinceShot: range.ticksSinceShot + 1,
-		ticksSinceHit: range.ticksSinceHit + 1,
+		focusTicksOwed: Math.min(range.focusTicksOwed + 1, RANGE.shootingSeconds * TICKS_PER_SECOND),
 	});
 	if (!isIn) return next;
 	const fired = keepFiring(next, rules);
