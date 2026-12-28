@@ -37,8 +37,7 @@ export function SlotDetails(props: Props) {
 	const isPinned = equipped?.pinned === true;
 
 	const equip = (copyId: number) => {
-		const from = collection.places.get(copyId);
-		const result = equipByHand(dispatch, state.permanent.loadouts, place, copyId, from);
+		const result = equipByHand(dispatch, place, copyId);
 		say(result.ok ? 'Equipped and pinned.' : refusalText(result.reason));
 	};
 	const setPinned = (pinned: boolean) => {
@@ -106,9 +105,16 @@ export function SlotDetails(props: Props) {
 				<p className="muted">You have no other {SLOT_NAMES[slot].toLowerCase()} items.</p>
 			) : (
 				<ul className="loadout-choices">
-					{choices.map(({ copy: choice, item: choiceItem, count, usedBy }) => (
+					{choices.map(({ copy: choice, item: choiceItem, count, usedBy, isPinned: isTaken }) => (
 						<li key={choice.id}>
-							<button type="button" onClick={() => equip(choice.id)}>
+							<button
+								type="button"
+								disabled={isTaken}
+								onClick={({ detail }) => {
+									// The list has moved by the second click of a double click.
+									if (detail < 2) equip(choice.id);
+								}}
+							>
 								<ItemPlate item={choiceItem} decorative />
 								<span className="loadout-choice-text">
 									<span>{choiceItem.name}</span>
@@ -118,7 +124,8 @@ export function SlotDetails(props: Props) {
 											{choiceItem.rarity}
 										</span>{' '}
 										{wearText(choice.wear)}
-										{usedBy && ` · swap with ${seatName(content, usedBy)}`}
+										{usedBy &&
+											` · ${isTaken ? 'pinned by' : 'swap with'} ${seatName(content, usedBy)}`}
 										{count > 1 && ` · ${count} copies`}
 									</span>
 								</span>

@@ -7,44 +7,28 @@ const state = samples.lateGame;
 const { loadouts } = state.permanent;
 const ok: CommandResult = { ok: true, state, events: [] };
 const support = { seat: 'support', slot: 'sidearm' } as const;
-const entry = { seat: 'entry', slot: 'sidearm' } as const;
-const entryCopy = loadouts.entry.sidearm!.copyId;
-const supportCopy = loadouts.support.sidearm!.copyId;
 
-function run(copyId: number, from?: typeof entry, refuse?: (command: Command) => boolean) {
+function run(refuse?: Command['type']) {
 	const commands: Command[] = [];
 	const dispatch = (command: Command): CommandResult => {
 		commands.push(command);
-		return refuse?.(command) ? { ok: false, reason: 'unavailable' } : ok;
+		return command.type === refuse ? { ok: false, reason: 'unavailable' } : ok;
 	};
-	return { result: equipByHand(dispatch, loadouts, support, copyId, from), commands };
+	return { result: equipByHand(dispatch, support, 26), commands };
 }
 
 describe('equipByHand', () => {
 	it('pins what the player chose', () => {
-		expect(run(26).commands).toEqual([
+		expect(run().commands).toEqual([
 			{ type: 'equipCopy', ...support, copyId: 26 },
 			{ type: 'setSlotPinned', ...support, pinned: true },
 		]);
 	});
 
-	it('swaps with the seat that uses the copy', () => {
-		expect(run(entryCopy, entry).commands).toEqual([
-			{ type: 'equipCopy', ...entry, copyId: null },
-			{ type: 'equipCopy', ...support, copyId: entryCopy },
-			{ type: 'equipCopy', ...entry, copyId: supportCopy },
-			{ type: 'setSlotPinned', ...support, pinned: true },
-		]);
-	});
-
-	it('gives the copy back when it can’t be used', () => {
-		const { result, commands } = run(
-			entryCopy,
-			entry,
-			(command) => command.type === 'equipCopy' && command.seat === 'support',
-		);
+	it('doesn’t pin the present item when the new one is refused', () => {
+		const { result, commands } = run('equipCopy');
 		expect(result.ok).toBe(false);
-		expect(commands.at(-1)).toEqual({ type: 'equipCopy', ...entry, copyId: entryCopy });
+		expect(commands).toHaveLength(1);
 	});
 });
 

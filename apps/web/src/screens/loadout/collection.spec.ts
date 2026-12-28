@@ -77,4 +77,19 @@ describe('slotChoices', () => {
 		]);
 		expect(choices.at(-1)).toMatchObject({ count: 3, copy: { wear: 0.0123 } });
 	});
+
+	it('marks a copy that another seat has pinned', () => {
+		const { support } = permanent.loadouts;
+		const sidearm = { copyId: support.sidearm!.copyId, pinned: true };
+		const loadouts = { ...permanent.loadouts, support: { ...support, sidearm } };
+		const place = { seat: 'entry', slot: 'sidearm' } as const;
+		const choices = slotChoices(
+			buildCollection({ ...permanent, loadouts }, content),
+			place,
+			() => 1,
+		);
+		expect(choices.filter(({ isPinned }) => isPinned).map(({ usedBy }) => usedBy)).toEqual([
+			'support',
+		]);
+	});
 });

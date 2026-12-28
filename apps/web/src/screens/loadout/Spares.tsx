@@ -1,5 +1,6 @@
 import { RARITIES, SPARES_PER_ITEM } from '@cscremental/sim';
 import { Meter } from '../../ui/Meter.tsx';
+import { spareProgress } from './exchange.ts';
 import type { PartProps, Selection } from './LoadoutScreen.tsx';
 import { wearText } from './wear.ts';
 
@@ -23,21 +24,24 @@ export function Spares({ state, onSelect }: Props) {
 				{owned.map((rarity) => {
 					const { count, bestWear } = spares[rarity];
 					const isLast = rarity === RARITIES.at(-1);
+					const { ready, rest } = spareProgress(count);
+					// The best wear goes into each new item. Until another copy comes in, it is unknown.
+					const isWearKnown = bestWear < 1;
 					return (
 						<li key={rarity}>
 							<Meter
-								label={`${rarity} · best wear ${wearText(bestWear)}`}
-								value={isLast ? 1 : count / SPARES_PER_ITEM}
-								text={isLast ? String(count) : `${count} / ${SPARES_PER_ITEM}`}
+								label={isWearKnown ? `${rarity} · best wear ${wearText(bestWear)}` : rarity}
+								value={isLast ? 1 : rest / SPARES_PER_ITEM}
+								text={isLast ? String(count) : `${rest} / ${SPARES_PER_ITEM}`}
 								tone="team"
 							/>
-							{!isLast && count >= SPARES_PER_ITEM && (
+							{!isLast && ready > 0 && (
 								<button
 									type="button"
 									className="primary"
 									onClick={() => onSelect({ kind: 'spares', rarity })}
 								>
-									Choose an item
+									{ready === 1 ? 'Choose an item' : `Choose ${ready} items`}
 								</button>
 							)}
 						</li>

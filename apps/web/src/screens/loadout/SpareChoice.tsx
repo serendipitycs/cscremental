@@ -1,9 +1,10 @@
-import type { Rarity } from '@cscremental/content';
-import { RARITIES, SPARES_PER_ITEM } from '@cscremental/sim';
+import type { Item, Rarity } from '@cscremental/content';
+import { SPARES_PER_ITEM } from '@cscremental/sim';
 import { useState } from 'react';
 import { ItemPlate } from '../../art/items/ItemPlate.tsx';
 import { stackKey } from './collection.ts';
 import { refusalText } from './equip.ts';
+import { exchangeItems, spareProgress } from './exchange.ts';
 import type { PartProps, Selection } from './LoadoutScreen.tsx';
 import { SLOT_NAMES } from './names.ts';
 import { wearText } from './wear.ts';
@@ -14,31 +15,36 @@ interface Props extends PartProps {
 	readonly onSelect: (selection: Selection) => void;
 }
 
+/** Stays open while more items are ready, because dozens can be after a long time away. */
 export function SpareChoice({ state, content, dispatch, rarity, onSelect }: Props) {
 	const [message, setMessage] = useState('');
-	const next = RARITIES[RARITIES.indexOf(rarity) + 1];
-	const items = [...content.items.values()].filter((item) => item.rarity === next);
+	const { count, bestWear } = state.permanent.spares[rarity];
+	const { ready } = spareProgress(count);
 
-	const choose = (itemId: string) => {
-		const result = dispatch({ type: 'exchangeSpares', rarity, itemId });
-		if (result.ok) onSelect({ kind: 'stack', key: stackKey(itemId, 1) });
-		else setMessage(refusalText(result.reason));
+	const choose = (item: Item) => {
+		const result = dispatch({ type: 'exchangeSpares', rarity, itemId: item.id });
+		if (!result.ok) setMessage(refusalText(result.reason));
+		else if (spareProgress(result.state.permanent.spares[rarity].count).ready > 0) {
+			setMessage(`You got ${item.name}, wear ${wearText(bestWear)}.`);
+		} else onSelect({ kind: 'stack', key: stackKey(item.id, 1) });
 	};
 
 	return (
 		<>
-			<h2>Choose an item</h2>
+			<h2>{ready > 1 ? `Choose ${ready} items` : 'Choose an item'}</h2>
 			<p className="muted">
-				Costs {SPARES_PER_ITEM} spare {rarity} copies. The new item gets their best wear,{' '}
-				{wearText(state.permanent.spares[rarity].bestWear)}.
+				Each costs {SPARES_PER_ITEM} spare {rarity} copies.{' '}
+				{ready > 0
+					? `The next one gets their best wear, ${wearText(bestWear)}.`
+					: 'You don’t have enough right now.'}
 			</p>
 			<p role="status" className="loadout-message">
 				{message}
 			</p>
 			<ul className="loadout-choices">
-				{items.map((item) => (
+				{exchangeItems(content, rarity).map((item) => (
 					<li key={item.id}>
-						<button type="button" onClick={() => choose(item.id)}>
+						<button type="button" disabled={ready === 0} onClick={() => choose(item)}>
 							<ItemPlate item={item} decorative />
 							<span className="loadout-choice-text">
 								<span>{item.name}</span>

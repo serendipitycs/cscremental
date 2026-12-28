@@ -38,6 +38,8 @@ export interface Collection {
 	readonly worn: ReadonlyMap<number, OwnedCopy>;
 	/** Where each of those copies is, by copy id. */
 	readonly places: ReadonlyMap<number, Place>;
+	/** The ones among them that are pinned, so no other seat can take them. */
+	readonly pinned: ReadonlySet<number>;
 }
 
 export const stackKey = (itemId: string, stars: Stars) => `${itemId}/${stars}`;
@@ -48,10 +50,13 @@ export function buildCollection(
 	content: Content,
 ): Collection {
 	const places = new Map<number, Place>();
+	const pinned = new Set<number>();
 	for (const seat of SEATS) {
 		for (const slot of SLOTS) {
 			const equipped = loadouts[seat][slot];
-			if (equipped) places.set(equipped.copyId, { seat, slot });
+			if (!equipped) continue;
+			places.set(equipped.copyId, { seat, slot });
+			if (equipped.pinned) pinned.add(equipped.copyId);
 		}
 	}
 
@@ -82,7 +87,7 @@ export function buildCollection(
 			},
 		];
 	});
-	return { stacks: stacks.sort(byRarity), worn, places };
+	return { stacks: stacks.sort(byRarity), worn, places, pinned };
 }
 
 /** Rarest first, then most stars. */
@@ -145,11 +150,13 @@ export interface SlotChoice {
 	/** Loose copies in the stack. 1 for a copy that a seat uses. */
 	readonly count: number;
 	readonly usedBy: SeatId | null;
+	/** Pinned by that seat, so it has to be unpinned there first. */
+	readonly isPinned: boolean;
 }
 
 /** Strongest first. One choice per stack, plus every copy that another seat uses. */
 export function slotChoices(
-	{ stacks, places }: Collection,
+	{ stacks, places, pinned }: Collection,
 	{ seat, slot }: Place,
 	powerOf: (copy: OwnedCopy) => number,
 ): SlotChoice[] {
@@ -162,13 +169,17 @@ export function slotChoices(
 			for (const copy of copies) {
 				const usedBy = places.get(copy.id)?.seat;
 				if (usedBy !== undefined) {
-					if (usedBy !== seat) choices.push({ copy, item, count: 1, usedBy });
+					if (usedBy !== seat) {
+						choices.push({ copy, item, count: 1, usedBy, isPinned: pinned.has(copy.id) });
+					}
 					continue;
 				}
 				count++;
 				if (!best || copy.wear < best.wear) best = copy;
 			}
-			return best ? [{ copy: best, item, count, usedBy: null }, ...choices] : choices;
+			return best
+				? [{ copy: best, item, count, usedBy: null, isPinned: false }, ...choices]
+				: choices;
 		})
 		.sort((a, b) => powerOf(b.copy) - powerOf(a.copy));
 }

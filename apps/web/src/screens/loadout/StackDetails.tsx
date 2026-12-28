@@ -41,18 +41,19 @@ function OpenStack({ content, dispatch, collection, stack, onSelect }: Props & {
 	const nextStars = (stars + 1) as Stars;
 	const powerAt = (level: Stars) => multiplier(num(copyPower({ ...best, stars: level }, content)));
 
+	const made = (count: number) => `Made ${count === 1 ? 'one' : count} with ${nextStars} stars.`;
 	const combine = (times: number) => {
 		let done = 0;
 		for (const [target, second, third] of plan.slice(0, times)) {
 			const copyIds = [target.id, second.id, third.id] as const;
 			const result = dispatch({ type: 'combineCopies', copyIds });
 			if (!result.ok) {
-				setMessage(refusalText(result.reason));
+				setMessage(`${done > 0 ? `${made(done)} ` : ''}${refusalText(result.reason)}`);
 				return;
 			}
 			done++;
 		}
-		setMessage(`Made ${done === 1 ? 'one' : done} with ${nextStars} stars.`);
+		setMessage(made(done));
 		// Nothing is left to look at here, so follow the copies to where they went.
 		if (done * 3 === copies.length) onSelect({ kind: 'stack', key: keyOf(item.id, nextStars) });
 	};

@@ -1,4 +1,11 @@
-import { useEffect, useRef, useSyncExternalStore, type ReactNode, type RefObject } from 'react';
+import {
+	useEffect,
+	useRef,
+	useSyncExternalStore,
+	type MouseEventHandler,
+	type ReactNode,
+	type RefObject,
+} from 'react';
 import { Glyph } from './Glyph.tsx';
 import type { Selection } from './LoadoutScreen.tsx';
 
@@ -57,9 +64,22 @@ function useReturnFocus(frame: RefObject<HTMLElement | null>, selectionKey: stri
 	);
 }
 
+/**
+ * Stops the second click of a double click when the first one opened something else here. It would
+ * hit whatever appeared under the pointer, such as a button that combines copies.
+ */
+function useSameTargetClicks(selectionKey: string): MouseEventHandler {
+	const clickedKey = useRef<string>(null);
+	return (event) => {
+		if (event.detail < 2) clickedKey.current = selectionKey;
+		else if (clickedKey.current !== selectionKey) event.stopPropagation();
+	};
+}
+
 function SidePanel({ selectionKey, onClose, children }: FrameProps) {
 	const panel = useRef<HTMLElement>(null);
 	useReturnFocus(panel, selectionKey);
+	const onClickCapture = useSameTargetClicks(selectionKey);
 
 	// Moves the keyboard here, so that the choices come right after the slot that opened them.
 	useEffect(() => {
@@ -73,6 +93,7 @@ function SidePanel({ selectionKey, onClose, children }: FrameProps) {
 			className="panel loadout-details"
 			aria-label="Details"
 			tabIndex={-1}
+			onClickCapture={onClickCapture}
 			onKeyDown={(event) => {
 				if (event.key === 'Escape') onClose();
 			}}
@@ -86,6 +107,7 @@ function Sheet({ selectionKey, onClose, children }: FrameProps) {
 	const dialog = useRef<HTMLDialogElement>(null);
 
 	useReturnFocus(dialog, selectionKey);
+	const onClickCapture = useSameTargetClicks(selectionKey);
 
 	useEffect(() => {
 		if (!dialog.current?.open) dialog.current?.showModal();
@@ -101,6 +123,7 @@ function Sheet({ selectionKey, onClose, children }: FrameProps) {
 			className="loadout-sheet"
 			aria-label="Details"
 			onCancel={onClose}
+			onClickCapture={onClickCapture}
 			onClick={(event) => {
 				if (event.target === event.currentTarget) onClose();
 			}}

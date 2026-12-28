@@ -7,27 +7,11 @@ type Loadouts = Readonly<Record<SeatId, Loadout>>;
 
 /**
  * Puts a copy the player chose in a slot and pins it, because the Coach would otherwise replace it
- * after the next case. When another seat uses the copy, the two seats swap.
+ * after the next case. When another seat uses the copy, the rules let the two seats trade.
  */
-export function equipByHand(
-	dispatch: Dispatch,
-	loadouts: Loadouts,
-	{ seat, slot }: Place,
-	copyId: number,
-	from: Place | undefined,
-): CommandResult {
-	const previous = loadouts[seat][slot];
-	if (from) {
-		const emptied = dispatch({ type: 'equipCopy', ...from, copyId: null });
-		if (!emptied.ok) return emptied;
-	}
-	const equipped = dispatch({ type: 'equipCopy', seat, slot, copyId });
-	if (!equipped.ok) {
-		if (from) dispatch({ type: 'equipCopy', ...from, copyId });
-		return equipped;
-	}
-	if (from && previous) dispatch({ type: 'equipCopy', ...from, copyId: previous.copyId });
-	return dispatch({ type: 'setSlotPinned', seat, slot, pinned: true });
+export function equipByHand(dispatch: Dispatch, place: Place, copyId: number): CommandResult {
+	const equipped = dispatch({ type: 'equipCopy', ...place, copyId });
+	return equipped.ok ? dispatch({ type: 'setSlotPinned', ...place, pinned: true }) : equipped;
 }
 
 export function countChangedSlots(before: Loadouts, after: Loadouts): number {
