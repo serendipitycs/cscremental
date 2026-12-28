@@ -36,6 +36,33 @@ describe('RecruitsScreen', () => {
 		expect(html).toContain('aria-pressed="true" aria-label="Star Sample_19"');
 	});
 
+	it('says when a favourite slot is still locked', () => {
+		expect(show(samples.newTeam)).toContain(', still locked');
+		expect(show(samples.lateGame)).toContain(', still locked');
+		const opened = {
+			...samples.newTeam,
+			permanent: {
+				...samples.newTeam.permanent,
+				treeLevels: { ...samples.newTeam.permanent.treeLevels, emblem: 1 },
+			},
+		};
+		expect(show(opened)).not.toContain(', still locked');
+	});
+
+	it('says so in the star hint when a starred recruit favours a locked slot', () => {
+		const { run, permanent } = samples.newTeam;
+		const offers = {
+			...run.offers,
+			sniper: run.offers.sniper.map((offer, index) =>
+				index === 0 ? { ...offer, favouriteSlot: 'emblem' as const } : offer,
+			),
+		};
+		const html = show({ ...samples.newTeam, run: { ...run, offers } });
+		expect(html).toContain('favourite slot does nothing until that slot opens');
+		expect(show(samples.newTeam)).not.toContain('favourite slot does nothing');
+		expect(permanent.starredAliases.sniper).toBe('alias-019');
+	});
+
 	it('counts down until the Coach signs by himself', () => {
 		const { session } = samples.newTeam;
 		const waiting = {
@@ -44,6 +71,7 @@ describe('RecruitsScreen', () => {
 			session: { ...session, idleTicks: 3 * TICKS_PER_SECOND },
 		};
 		expect(show(waiting)).toMatch(/role="timer">7s</);
+		expect(show(waiting)).toContain('Scroll, tap, press a key, sign or star anyone');
 		expect(show(samples.aiming)).not.toContain('role="timer"');
 	});
 

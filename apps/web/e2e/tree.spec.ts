@@ -37,7 +37,7 @@ test('buys a node with the keyboard and keeps it after a reload', async ({ page 
 	await page.keyboard.press('Enter');
 	await expect(buyButton(page)).toBeFocused();
 	await page.keyboard.press('Enter');
-	await expect(page.getByRole('status')).toContainText('bought');
+	await expect(page.getByRole('status').filter({ hasText: 'bought' })).toBeVisible();
 	await expect(card).not.toHaveAttribute('aria-label', label!);
 
 	await page.keyboard.press('Escape');
@@ -76,6 +76,6 @@ test.describe('on a phone', () => {
 		expect(overflow).toBe(0);
 
 		await buyButton(page).tap();
-		await expect(page.getByRole('status')).toContainText('bought');
+		await expect(page.getByRole('status').filter({ hasText: 'bought' })).toBeVisible();
 	});
 });

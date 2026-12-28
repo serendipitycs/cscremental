@@ -11,7 +11,7 @@ import { useEffect, useRef, useState } from 'react';
 import { expectedIncome } from '../../game/recent-shooting.ts';
 import type { ScreenProps } from '../../ui/screens.ts';
 import { PlayerPanel } from './PlayerPanel.tsx';
-import { offersToShow, seatHeadingId } from './recruit-view.ts';
+import { offersToShow, seatHeadingId, starredFavouriteIsLocked } from './recruit-view.ts';
 import { SeatCard } from './SeatCard.tsx';
 import { SeatOffers } from './SeatOffers.tsx';
 import './recruits.css';
@@ -38,6 +38,7 @@ export function RecruitsScreen({ snapshot, content, dispatch }: Props) {
 	const choosing = seats.filter(isChoosing);
 	const settled = seats.filter((seat) => !isChoosing(seat));
 	const unsigned = SEATS.filter((seat) => !recruits[seat] && offers[seat].length > 0);
+	const starHint = <StarHint lockedFavourite={starredFavouriteIsLocked(state, content)} />;
 
 	const ticksLeft = ticksUntilCoachSigns(state);
 
@@ -63,7 +64,7 @@ export function RecruitsScreen({ snapshot, content, dispatch }: Props) {
 
 			{choosing.length > 0 && (
 				<section className="recruit-board" aria-label="Recruits to sign">
-					<StarHint />
+					{starHint}
 					{choosing.map((seat) => (
 						<SeatOffers
 							key={seat.id}
@@ -84,7 +85,9 @@ export function RecruitsScreen({ snapshot, content, dispatch }: Props) {
 									<span className="amount" role="timer">
 										{formatWait(ticksLeft / TICKS_PER_SECOND)}
 									</span>{' '}
-									<span className="muted">Sign or star anyone to restart the wait.</span>
+									<span className="muted">
+										Scroll, tap, press a key, sign or star anyone to restart the wait.
+									</span>
 								</p>
 							</div>
 							<button
@@ -103,7 +106,7 @@ export function RecruitsScreen({ snapshot, content, dispatch }: Props) {
 				<section className="recruit-team">
 					<header>
 						<h2>Team</h2>
-						{choosing.length === 0 && <StarHint />}
+						{choosing.length === 0 && starHint}
 					</header>
 					<ul>
 						{settled.map((seat) => (
@@ -118,10 +121,11 @@ export function RecruitsScreen({ snapshot, content, dispatch }: Props) {
 	);
 }
 
-function StarHint() {
+function StarHint({ lockedFavourite }: { lockedFavourite: boolean }) {
 	return (
 		<p className="muted">
 			Star one recruit per seat. That seat then offers them first, starting with your next team.
+			{lockedFavourite && " A starred recruit's favourite slot does nothing until that slot opens."}
 		</p>
 	);
 }

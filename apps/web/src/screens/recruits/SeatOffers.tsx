@@ -11,7 +11,7 @@ import {
 import { PriceButton } from '../../ui/PriceButton.tsx';
 import { useFormat } from '../../ui/use-format.ts';
 import { Badge, RoleIcon } from './Badge.tsx';
-import { seatHeadingId, type PartProps } from './recruit-view.ts';
+import { isSlotLocked, seatHeadingId, type PartProps } from './recruit-view.ts';
 import { StarButton } from './StarButton.tsx';
 import { FavouriteSlot, TraitText } from './Traits.tsx';
 
@@ -82,7 +82,10 @@ function Offer({ seat, offer, perSecond, isPick, onSign, ...part }: OfferProps) 
 					<h3>{recruitName(content, offer.aliasId, seat.id)}</h3>
 					{isPick && <p className="recruit-pick">Coach&apos;s pick</p>}
 				</div>
-				<FavouriteSlot slot={offer.favouriteSlot} />
+				<FavouriteSlot
+					slot={offer.favouriteSlot}
+					locked={isSlotLocked(state, content, offer.favouriteSlot)}
+				/>
 				<TraitText traitId={offer.traitId} content={content} />
 			</div>
 			<StarButton {...part} aliasId={offer.aliasId} seat={seat.id} />

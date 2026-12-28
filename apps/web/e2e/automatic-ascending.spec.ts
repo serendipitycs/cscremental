@@ -54,7 +54,7 @@ test('ends a slow run by itself, asks nothing in the next one and shows what the
 	await page.locator('[data-node="automatic-ascending"]:visible').click();
 	const panel = page.getByRole('region', { name: 'Selected node' });
 	await panel.getByRole('button', { name: /^Buy / }).click();
-	await expect(page.getByRole('status')).toContainText('bought');
+	await expect(page.getByRole('status').filter({ hasText: 'bought' })).toBeVisible();
 
 	// The run ends while the player is being asked about it.
 	await page.goto('/#team/cups');
@@ -63,7 +63,8 @@ test('ends a slow run by itself, asks nothing in the next one and shows what the
 	await ask.click();
 	await expect(dialog).toBeVisible();
 	await page.clock.runFor(3000);
-	await expect(page.getByRole('status')).toContainText('A new run begins');
+	// The Coach countdown is also a status while a new team is waiting to be signed.
+	await expect(page.getByRole('status').filter({ hasText: 'A new run begins' })).toBeVisible();
 	await expect(dialog).toBeHidden();
 	await expect(ask).toBeHidden();
 
