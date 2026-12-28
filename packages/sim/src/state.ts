@@ -231,25 +231,29 @@ export function rollWear(rng: RngState): Roll<number> {
 	return { value: Math.floor((roll.value / 2 ** 32) * 1e6) / 1e6, rng: roll.rng };
 }
 
-/** Adds a new 1-star copy of an item and rolls its wear. */
+/** A new 1-star copy of an item, with its wear rolled. */
+export function rollCopy(
+	rng: RngState,
+	{ id, itemId, origin }: Pick<OwnedCopy, 'id' | 'itemId' | 'origin'>,
+): Roll<OwnedCopy> {
+	const wear = rollWear(rng);
+	return {
+		value: { id, itemId, stars: 1, wear: wear.value, origin, locked: false },
+		rng: wear.rng,
+	};
+}
+
+/** Adds one copy. To add many, roll them first, because each call copies the whole inventory. */
 export function addCopy(
 	permanent: PermanentState,
 	itemId: string,
 	origin: CopyOrigin,
 ): PermanentState {
-	const wear = rollWear(permanent.rng);
-	const copy: OwnedCopy = {
-		id: permanent.nextCopyId,
-		itemId,
-		stars: 1,
-		wear: wear.value,
-		origin,
-		locked: false,
-	};
+	const copy = rollCopy(permanent.rng, { id: permanent.nextCopyId, itemId, origin });
 	return {
 		...permanent,
-		rng: wear.rng,
-		inventory: [...permanent.inventory, copy],
+		rng: copy.rng,
+		inventory: [...permanent.inventory, copy.value],
 		nextCopyId: permanent.nextCopyId + 1,
 	};
 }

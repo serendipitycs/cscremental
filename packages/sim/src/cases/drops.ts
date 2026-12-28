@@ -1,7 +1,13 @@
 import type { Case, Content } from '@cscremental/content';
 import { modifiedNumber } from '../modifiers.ts';
 import { rollWeighted } from '../rng.ts';
-import { addCopy, RARITIES, type GameState, type PermanentState } from '../state.ts';
+import {
+	RARITIES,
+	rollCopy,
+	type GameState,
+	type OwnedCopy,
+	type PermanentState,
+} from '../state.ts';
 
 export interface DropChance {
 	readonly itemId: string;
@@ -34,7 +40,10 @@ export function dropChances(state: GameState, content: Content, { drops }: Case)
 	}));
 }
 
-/** Rolls an item and then its wear for each case. The new copies are the last in the inventory. */
+/**
+ * Rolls an item and then its wear for each case. The new copies are the last in the inventory. They
+ * are added all at once, because copying the inventory for each one makes thousands of cases slow.
+ */
 export function dropCopies(
 	state: GameState,
 	content: Content,
@@ -45,13 +54,21 @@ export function dropCopies(
 		itemId,
 		weight: chance,
 	}));
-	let { permanent } = state;
+	const { permanent } = state;
+	const origin = { kind: 'case', caseId: lootCase.id } as const;
+	const copies: OwnedCopy[] = [];
+	let { rng } = permanent;
 	for (let opened = 0; opened < count; opened++) {
-		const roll = rollWeighted(permanent.rng, entries);
-		permanent = addCopy({ ...permanent, rng: roll.rng }, roll.value.itemId, {
-			kind: 'case',
-			caseId: lootCase.id,
-		});
+		const item = rollWeighted(rng, entries);
+		const id = permanent.nextCopyId + opened;
+		const copy = rollCopy(item.rng, { id, itemId: item.value.itemId, origin });
+		copies.push(copy.value);
+		rng = copy.rng;
 	}
-	return permanent;
+	return {
+		...permanent,
+		rng,
+		inventory: permanent.inventory.concat(copies),
+		nextCopyId: permanent.nextCopyId + count,
+	};
 }

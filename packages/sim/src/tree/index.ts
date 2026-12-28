@@ -1,4 +1,5 @@
 import type { Content, TreeNode, TreeUnlock } from '@cscremental/content';
+import { keepLatest } from '../latest.ts';
 import { atLevel, type ActiveModifier } from '../modifiers.ts';
 import type { Num } from '../num.ts';
 import { levelPrice } from '../price.ts';
@@ -77,13 +78,15 @@ export interface OwnedNode {
 	readonly level: number;
 }
 
+const treeParts = ({ permanent }: GameState, content: Content) => [content, permanent.treeLevels];
+
 /** Ignores nodes that content no longer has. */
-export function ownedNodes(state: GameState, content: Content): OwnedNode[] {
-	return Object.entries(state.permanent.treeLevels).flatMap(([id, level]) => {
+export const ownedNodes = keepLatest(treeParts, (state, content): readonly OwnedNode[] =>
+	Object.entries(state.permanent.treeLevels).flatMap(([id, level]) => {
 		const node = content.tree.get(id);
 		return node && level > 0 ? [{ node, level }] : [];
-	});
-}
+	}),
+);
 
 export function hasTreeUnlock(state: GameState, content: Content, unlock: TreeUnlock): boolean {
 	return ownedNodes(state, content).some(({ node }) => node.unlocks.includes(unlock));
@@ -115,8 +118,8 @@ export function nodePrice(state: GameState, node: TreeNode): Num {
 	return levelPrice(node.cost, node.repeat?.costGrowth ?? 1, nodeLevel(state, node)).round();
 }
 
-export function treeModifiers(state: GameState, content: Content): ActiveModifier[] {
-	return ownedNodes(state, content).flatMap(({ node, level }) =>
+export const treeModifiers = keepLatest(treeParts, (state, content): ActiveModifier[] =>
+	ownedNodes(state, content).flatMap(({ node, level }) =>
 		node.modifiers.map((modifier) => atLevel(modifier, level)),
-	);
-}
+	),
+);

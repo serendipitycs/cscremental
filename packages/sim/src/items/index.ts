@@ -1,5 +1,6 @@
 import type { Content, Rarity } from '@cscremental/content';
 import type { ActiveModifier } from '../modifiers.ts';
+import { keepLatest } from '../latest.ts';
 import { num, type Num } from '../num.ts';
 import type { FeatureRules } from '../rules.ts';
 import {
@@ -184,20 +185,38 @@ export function slotPower(state: GameState, content: Content, slot: SlotId): num
 	return powers.reduce((sum, power) => sum + power, 0) / SEATS.length;
 }
 
+/** Everything that decides what the equipped items do. Training a recruit changes none of it. */
+function equipmentParts({ run, permanent }: GameState, content: Content): unknown[] {
+	const { inventory, loadouts, treeLevels } = permanent;
+	const parts: unknown[] = [
+		content,
+		inventory,
+		loadouts,
+		treeLevels,
+		run.player.isIn,
+		run.player.seat,
+	];
+	for (const seat of SEATS) {
+		const recruit = run.recruits[seat];
+		parts.push(recruit?.caliber, recruit?.favouriteSlot);
+	}
+	return parts;
+}
+
 /** What all equipped items together multiply income by. */
-export function itemPower(state: GameState, content: Content): Num {
-	return openSlots(state, content).reduce(
+export const itemPower = keepLatest(equipmentParts, (state, content): Num =>
+	openSlots(state, content).reduce(
 		(power, slot) => power.mul(slotPower(state, content, slot)),
 		num(1),
-	);
-}
+	),
+);
 
 /**
  * The side effects in open slots, averaged over the five seats. A seat without a player, an item or
  * the same kind of effect counts as no change. Rank, stars and favourite slots don't matter here.
  */
-export function itemModifiers(state: GameState, content: Content): ActiveModifier[] {
-	return openSlots(state, content).flatMap((slot) => {
+export const itemModifiers = keepLatest(equipmentParts, (state, content): ActiveModifier[] =>
+	openSlots(state, content).flatMap((slot) => {
 		const effects = SEATS.flatMap((seat) => {
 			const copy = seatRarity(state, seat) && equippedCopy(state, content, seat, slot);
 			return (copy && content.items.get(copy.itemId)?.sideEffect) ?? [];
@@ -209,5 +228,5 @@ export function itemModifiers(state: GameState, content: Content): ActiveModifie
 			const sum = same.reduce((total, { value }) => total.add(value), num(neutral));
 			return { stat, op, value: sum.div(SEATS.length) };
 		});
-	});
-}
+	}),
+);

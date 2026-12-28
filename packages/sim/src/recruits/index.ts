@@ -1,5 +1,6 @@
 import type { Content } from '@cscremental/content';
 import { isSeatOpen } from '../cups/index.ts';
+import { keepLatest } from '../latest.ts';
 import { atLevel, type ActiveModifier } from '../modifiers.ts';
 import { num, type Num } from '../num.ts';
 import type { FeatureRules, Rules } from '../rules.ts';
@@ -176,9 +177,11 @@ export function signingPrice(state: GameState, content: Content, seat: SeatId): 
 }
 
 /** Every signed recruit counts, on the bench too. */
-export function traitModifiers(state: GameState, content: Content): ActiveModifier[] {
-	return SEATS.flatMap((seat) => {
-		const trait = content.traits.get(state.run.recruits[seat]?.traitId ?? '');
-		return trait ? [atLevel(trait.modifier, 1)] : [];
-	});
-}
+export const traitModifiers = keepLatest(
+	({ run }, content) => [content, ...SEATS.map((seat) => run.recruits[seat]?.traitId)],
+	(state, content): ActiveModifier[] =>
+		SEATS.flatMap((seat) => {
+			const trait = content.traits.get(state.run.recruits[seat]?.traitId ?? '');
+			return trait ? [atLevel(trait.modifier, 1)] : [];
+		}),
+);
