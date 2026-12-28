@@ -74,6 +74,7 @@ describe('unusable saves', () => {
 		],
 		['an equipped copy that is not owned', equip(999)],
 		['a wear above 1', save.replace(/"wear":[\d.]+/, '"wear":1.5')],
+		['a later wear above 1', save.replace('"laterWears":[]', '"laterWears":[1.5]')],
 		['a negative tree level', save.replace('"treeLevels":{}', '"treeLevels":{"a":-1}')],
 		['a missing seat', save.replace('"recruits":{"entry":null,', '"recruits":{')],
 		['an unknown seat', save.replace('"seat":"leader"', '"seat":"coach"')],
@@ -85,7 +86,7 @@ describe('unusable saves', () => {
 	});
 
 	it.each([
-		['version', save.replace('"permanent":{"version":2', '"permanent":{"version":99')],
+		['version', save.replace('"permanent":{"version":3', '"permanent":{"version":99')],
 		['section', save.replace('"savedAt"', '"season":{},"savedAt"')],
 	])('refuses a newer %s and leaves the save in storage', async (_, newer) => {
 		expect(newer).not.toBe(save);

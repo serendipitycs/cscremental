@@ -1,5 +1,6 @@
 import { recruitName, type Content } from '@cscremental/content';
 import {
+	canAscend,
 	completedCircuit,
 	nextCup,
 	renownOnAscend,
@@ -81,9 +82,26 @@ export function ascensionSummary(
 	};
 }
 
+/**
+ * Whether to still ask the player to confirm. `askedAfter` is how many ascensions there had been
+ * when they opened the dialog, or null if they didn't. The run can also end by itself, and then the
+ * question must not come back in the next one.
+ */
+export function isConfirmingAscension(
+	askedAfter: number | null,
+	state: GameState,
+	content: Content,
+): boolean {
+	return askedAfter === state.permanent.ascensions && canAscend(state, content);
+}
+
 /** What still has to happen in this run before the player can ascend. */
 export function missingForAscension(state: GameState, content: Content): string {
 	const { circuit, cupsWon } = state.run;
+	// Where a later run starts, and so what it takes, is only known once the team is complete.
+	if (state.permanent.ascensions > 0 && recruitCount(state) < content.seats.size) {
+		return 'Sign your whole team first. Its strength decides where the run starts.';
+	}
 	// Later runs start above circuits that count as finished, so only the cup is missing.
 	if (completedCircuit(state, content) > 0) return 'Win one cup in this run to ascend.';
 	const cups = [...content.cups.values()];

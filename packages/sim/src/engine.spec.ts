@@ -12,7 +12,7 @@ describe('deliver', () => {
 			onEvent: (state, event, { emit }) => {
 				heard.push(`${name}: ${event.type}`);
 				if (reacts && event.type === 'cupWon') {
-					emit({ type: 'circuitWon', circuit: 1, isNewBest: true });
+					emit({ type: 'circuitWon', circuit: 1, isNewBest: true, newCircuits: 1 });
 				}
 				return { ...state, run: { ...state.run, tick: state.run.tick + 1 } };
 			},

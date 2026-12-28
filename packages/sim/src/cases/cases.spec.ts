@@ -28,7 +28,12 @@ const fresh = createGameState('cases');
 /** The Duo Cup is won, so the first case is on sale. */
 const firstRun = change(fresh, { run: { cupsWon: 1, money: num('1e12') } });
 const laterRun = change(fresh, {
-	run: { money: num('1e60'), startCircuit: 26, circuit: 30 },
+	run: {
+		money: num('1e60'),
+		startCircuit: 26,
+		circuit: 30,
+		recruits: samples.lateGame.run.recruits,
+	},
 	permanent: { ascensions: 5, bestCircuit: 31 },
 });
 
@@ -39,6 +44,14 @@ function mustApply(state: GameState, command: Command, using = content) {
 	const result = applyCommand(state, using, command);
 	if (!result.ok) throw new Error(result.reason);
 	return result;
+}
+
+/** Like `mustApply`, but before other features react, because items combine new copies at once. */
+function drop(state: GameState, count: number, using = content) {
+	const { rules, events } = createEngine(using);
+	const next = rules.apply(state, open(count));
+	if (typeof next === 'string') throw new Error(next);
+	return { state: next, events };
 }
 
 function reasonOf(state: GameState, command: Command) {
@@ -80,13 +93,16 @@ const withTree = (nodes: Record<string, unknown>) =>
 	});
 
 describe('case prices', () => {
-	it('go on sale with their cup in the first run, and from the start later', () => {
+	it('go on sale with their cup in the first run, and with a full team later', () => {
 		expect(casePrice(fresh, content, 'box')).toBeNull();
 		expect(reasonOf(change(fresh, { run: { money: num('1e12') } }), buy(1))).toBe('locked');
 		expect(casePrice(firstRun, content, 'box')).not.toBeNull();
-		expect(
-			casePrice(change(fresh, { permanent: { ascensions: 1 } }), content, 'box'),
-		).not.toBeNull();
+		const { recruits } = laterRun.run;
+		const later = change(fresh, { run: { recruits }, permanent: { ascensions: 1 } });
+		expect(casePrice(later, content, 'box')).not.toBeNull();
+		// Not placed yet, so the price would be far too low for what each hit pays.
+		const incomplete = change(later, { run: { recruits: { ...recruits, leader: null } } });
+		expect(casePrice(incomplete, content, 'box')).toBeNull();
 		expect(casePrice(firstRun, content, 'ghost')).toBeNull();
 	});
 
@@ -159,9 +175,9 @@ describe('opening cases', () => {
 
 	it('gives the same drops in bulk as one at a time, in one event', () => {
 		const start = samples.lateGame;
-		const bulk = mustApply(start, open(14));
+		const bulk = drop(start, 14);
 		let single = start;
-		for (let count = 0; count < 14; count++) single = mustApply(single, open(1)).state;
+		for (let count = 0; count < 14; count++) single = drop(single, 1).state;
 		expect(bulk.state.permanent).toEqual(single.permanent);
 		expect(bulk.events).toHaveLength(1);
 		expect(bulk.events[0]).toMatchObject({
@@ -208,7 +224,7 @@ describe('drops', () => {
 		let state = change(fresh, { permanent: { treeLevels: { 'bulk-opening': 1, ...treeLevels } } });
 		while (copies.length < total) {
 			state = change(state, { permanent: { inventory: [], unopenedCases: { box: batch } } });
-			state = mustApply(state, open(batch), using).state;
+			state = drop(state, batch, using).state;
 			copies.push(...state.permanent.inventory);
 		}
 		return copies;
@@ -318,11 +334,22 @@ describe('free cases', () => {
 			'cases/a-starter.json': { ...box, id: 'a-starter', opensAfterCupId: undefined },
 			'cases/late.json': { ...box, id: 'late', opensAfterCupId: 'championship' },
 		});
-		const won = (isNewBest: boolean): GameEvent => ({ type: 'circuitWon', circuit: 32, isNewBest });
-		expect(react(laterRun, won(true)).state.permanent.unopenedCases).toEqual({ box: 1 });
-		expect(react(laterRun, won(false)).events).toEqual([]);
-		expect(react(firstRun, won(true), more).state.permanent.unopenedCases).toEqual({ box: 1 });
-		expect(react(laterRun, won(true), more).state.permanent.unopenedCases).toEqual({ late: 1 });
+		const won = (newCircuits: number): GameEvent => ({
+			type: 'circuitWon',
+			circuit: 32,
+			isNewBest: newCircuits > 0,
+			newCircuits,
+		});
+		expect(react(laterRun, won(1)).state.permanent.unopenedCases).toEqual({ box: 1 });
+		expect(react(laterRun, won(0)).events).toEqual([]);
+		// The team skipped 12 circuits on the way to this one, and all are new.
+		const skipped = react(laterRun, won(13));
+		expect(skipped.state.permanent.unopenedCases).toEqual({ box: 13 });
+		expect(skipped.events).toEqual([
+			{ type: 'freeCase', caseId: 'box', count: 13, reason: 'newBestCircuit' },
+		]);
+		expect(react(firstRun, won(1), more).state.permanent.unopenedCases).toEqual({ box: 1 });
+		expect(react(laterRun, won(1), more).state.permanent.unopenedCases).toEqual({ late: 1 });
 	});
 });
 
@@ -363,7 +390,12 @@ describe('extra cases from aiming', () => {
 
 	it('count free cases too, but not themselves', () => {
 		const start = change(laterRun, { permanent: { rangeCaseProgress: 0.9 }, focus: 1 });
-		const { state, events } = react(start, { type: 'circuitWon', circuit: 32, isNewBest: true });
+		const { state, events } = react(start, {
+			type: 'circuitWon',
+			circuit: 32,
+			isNewBest: true,
+			newCircuits: 1,
+		});
 		expect(state.permanent.unopenedCases).toEqual({ box: 2 });
 		expect(state.permanent.rangeCaseProgress).toBeCloseTo(0.1);
 		expect(events).toEqual([
