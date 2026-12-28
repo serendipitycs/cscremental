@@ -249,14 +249,15 @@ function play(seed: string, steps: number, exchangesSpares: boolean) {
 			expect(itemPower(state, content).gte(itemPower(ready, content).mul(1 - 1e-9))).toBe(true);
 		}
 	}
-	return { state, done };
+	return done;
 }
 
 describe('the collection', () => {
-	it('never loses, duplicates or misuses a copy, whatever happens', () => {
+	// Split up, because a slow machine needs seconds for all of them.
+	it.each([0, 3, 6, 9])('never loses, duplicates or misuses a copy, from seed %i', (firstSeed) => {
 		const done = new Map<string, number>();
-		for (let seed = 0; seed < 12; seed++) {
-			for (const [what, times] of play(`safety-${seed}`, 250, seed % 2 === 0).done) {
+		for (let seed = firstSeed; seed < firstSeed + 3; seed++) {
+			for (const [what, times] of play(`safety-${seed}`, 250, seed % 2 === 0)) {
 				done.set(what, (done.get(what) ?? 0) + times);
 			}
 		}
@@ -272,7 +273,7 @@ describe('the collection', () => {
 			'several exchanges waiting',
 			'Coach exchanges',
 		]) {
-			expect(done.get(what) ?? 0, what).toBeGreaterThan(5);
+			expect(done.get(what) ?? 0, what).toBeGreaterThan(1);
 		}
 	});
 });
