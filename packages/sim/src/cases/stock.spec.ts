@@ -11,10 +11,18 @@ import { caseStock, ticksUntilRestock } from './stock.ts';
 
 const RESTOCK = RESTOCK_SECONDS * TICKS_PER_SECOND;
 
+/** A later run with a full team, because cases aren't on sale before that. */
 function shop(tick: number, casesBought = 0, ascensions = 5): GameState {
 	const { run, permanent, session } = createGameState('stock');
 	return {
-		run: { ...run, tick, casesBought, cupsWon: 1, money: num('1e60') },
+		run: {
+			...run,
+			recruits: samples.lateGame.run.recruits,
+			tick,
+			casesBought,
+			cupsWon: 1,
+			money: num('1e60'),
+		},
 		permanent: { ...permanent, ascensions },
 		session,
 	};
