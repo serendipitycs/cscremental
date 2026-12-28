@@ -8,5 +8,6 @@ export default {
 	/** Tours open at the first ascension, and never before the game has a season. */
 	isOpen: ({ permanent }) => permanent.tours !== null,
 	onEvent: (event) => tourNews.record(event),
+	onNewGame: () => tourNews.clear(),
 	Component: TourScreen,
 } satisfies ScreenDefinition;

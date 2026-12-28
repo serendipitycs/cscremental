@@ -33,6 +33,12 @@ describe('ascensionSummary', () => {
 		expect(lost).toHaveProperty('Case price');
 	});
 
+	it('names a running Tour cup', () => {
+		const tourCup = { seasonId: 'harbor', elapsedTicks: 900 };
+		expect(summaryOf(samples.lateGame).lost).not.toHaveProperty('Tour cup');
+		expect(summaryOf(withRun(samples.lateGame, { tourCup })).lost).toHaveProperty('Tour cup');
+	});
+
 	it('pays for the finished circuit on top of what the player has', () => {
 		const { renown, fullRenown, circuit, renownAfter } = summaryOf(
 			withRun(samples.lateGame, { tick: 26 * 60 * TICKS_PER_SECOND }),

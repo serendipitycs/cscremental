@@ -1,6 +1,10 @@
+import { exportSave, MemoryStorage, serializeGame } from '@cscremental/save';
 import type { GameEvent, OwnedCopy } from '@cscremental/sim';
+import { sampleContent, samples } from '@cscremental/sim/samples';
 import { describe, expect, it } from 'vitest';
-import { UnseenDrops } from './unseen-drops.ts';
+import { GameSession } from '../../game/session.ts';
+import screen from './screen.ts';
+import { UnseenDrops, unseenDrops } from './unseen-drops.ts';
 
 const copy = (id: number): OwnedCopy => ({
 	id,
@@ -54,5 +58,44 @@ describe('UnseenDrops', () => {
 		unseen.record(opened(50, 51));
 		unseen.record(opened(1));
 		expect(idsOf(unseen)).toEqual([1]);
+	});
+});
+
+describe('when another game replaces this one', () => {
+	const now = Date.parse('2027-01-01T12:00:00Z');
+	const otherGame = serializeGame(samples.fullTeam, now);
+
+	/** A game where the Coach just opened a case, connected to the screen as in the shell. */
+	async function openWithDrops(): Promise<GameSession> {
+		const session = await GameSession.open({
+			content: sampleContent,
+			storage: new MemoryStorage(),
+			now: () => now,
+			createSeed: () => 'new',
+			startFrom: samples.lateGame,
+		});
+		session.subscribeToNewGame(screen.onNewGame);
+		unseenDrops.clear();
+		screen.onEvent(opened(5));
+		expect(idsOf(unseenDrops)).toEqual([5]);
+		return session;
+	}
+
+	it('forgets the drops after an import', async () => {
+		const session = await openWithDrops();
+		await session.importText(exportSave(otherGame));
+		expect(idsOf(unseenDrops)).toEqual([]);
+	});
+
+	it('forgets the drops after restoring a backup', async () => {
+		const session = await openWithDrops();
+		await session.restoreBackup({ text: otherGame, savedAt: now, keptAt: now, versions: null });
+		expect(idsOf(unseenDrops)).toEqual([]);
+	});
+
+	it('forgets the drops after starting over', async () => {
+		const session = await openWithDrops();
+		await session.startOver();
+		expect(idsOf(unseenDrops)).toEqual([]);
 	});
 });
