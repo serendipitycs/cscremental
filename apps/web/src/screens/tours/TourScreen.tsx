@@ -2,10 +2,12 @@ import type { Content } from '@cscremental/content';
 import { currentSeason, type GameState, type TourState } from '@cscremental/sim';
 import { useRef } from 'react';
 import { flushSync } from 'react-dom';
+import { expectedIncome } from '../../game/recent-shooting.ts';
 import type { ScreenProps } from '../../ui/screens.ts';
 import { DailyContracts } from './DailyContracts.tsx';
 import { ItemChoicePanel } from './ItemChoicePanel.tsx';
 import { LastSeasonPanel } from './LastSeasonPanel.tsx';
+import { LooksPanel } from './LooksPanel.tsx';
 import { NewsPanel } from './NewsPanel.tsx';
 import { OffSeasonPanel } from './OffSeasonPanel.tsx';
 import { lastSeason } from './season.ts';
@@ -50,10 +52,16 @@ export function TourScreen({ snapshot, content, dispatch }: ScreenProps) {
 			<DailyContracts {...props} dispatch={dispatch} />
 			<div className="tours-side">
 				<WeeklyContract {...props} season={season} />
-				<TourCupPanel season={season} />
+				<TourCupPanel
+					{...props}
+					season={season}
+					perSecond={expectedIncome(snapshot, content)}
+					dispatch={dispatch}
+				/>
 			</div>
 			{season && <TrackPanel {...props} season={season} />}
 			{previous && <LastSeasonPanel {...props} season={previous} />}
+			<LooksPanel state={state} content={content} dispatch={dispatch} />
 		</div>
 	);
 }

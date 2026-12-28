@@ -314,6 +314,14 @@
 	background: var(--raised);
 }
 
+.cups-warning {
+	--mark: var(--danger);
+
+	padding: 0.875rem;
+	border-left: 3px solid var(--mark);
+	background: color-mix(in srgb, var(--mark) 12%, var(--panel));
+}
+
 .cups-dialog-lists {
 	display: grid;
 	grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));

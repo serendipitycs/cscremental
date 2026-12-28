@@ -24,6 +24,8 @@ export default {
 - **`isOpen`** hides a screen until the player has unlocked it.
 - **`onEvent`** gets every event, also while the screen is closed. Use it to remember what happened
   until the player comes back.
+- **`onNewGame`** runs when an import, a restored backup or a fresh start replaces the game. Forget
+  there what `onEvent` remembered.
 - **`fill`** stretches a screen to the space between the bars, for the range.
 - The component gets `ScreenProps`: the session's snapshot, the content, `dispatch` and
   `subscribeToEvents`.

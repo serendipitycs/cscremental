@@ -48,6 +48,8 @@ export class UnseenDrops {
 		});
 	}
 
+	readonly clear = (): void => this.#set(NONE);
+
 	#set(drops: Drops): void {
 		if (drops === this.#drops) return;
 		this.#drops = drops;

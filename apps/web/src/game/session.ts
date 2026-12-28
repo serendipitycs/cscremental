@@ -81,6 +81,7 @@ export class GameSession {
 	readonly #options: SessionOptions;
 	readonly #listeners = new Set<() => void>();
 	readonly #eventListeners = new Set<(event: GameEvent) => void>();
+	readonly #newGameListeners = new Set<() => void>();
 	readonly #shooting = new ShootingMeter();
 	#snapshot: Snapshot;
 	#unspentMilliseconds = 0;
@@ -130,6 +131,15 @@ export class GameSession {
 	readonly subscribeToEvents = (listener: (event: GameEvent) => void): (() => void) => {
 		this.#eventListeners.add(listener);
 		return () => this.#eventListeners.delete(listener);
+	};
+
+	/**
+	 * For whatever remembers events outside the state. Called when another game replaces this one: an
+	 * import, a restored backup or a fresh start. The events of the new game come after it.
+	 */
+	readonly subscribeToNewGame = (listener: () => void): (() => void) => {
+		this.#newGameListeners.add(listener);
+		return () => this.#newGameListeners.delete(listener);
 	};
 
 	/**
@@ -252,6 +262,7 @@ export class GameSession {
 		const now = this.#options.now();
 		this.#shooting.clear();
 		this.#update({ state, timeAway: null, recentShooting: null });
+		for (const listener of this.#newGameListeners) listener();
 		this.#paidUntil = payUntil(paidUntil, now);
 		this.#enterDay(now);
 		await this.save();
