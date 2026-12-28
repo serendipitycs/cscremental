@@ -70,20 +70,34 @@ export function sourceIncome(state: GameState, content: Content): Num {
 		: total.sub(atStart).add(modifiedAmount(state, content, 'startingIncome', atStart));
 }
 
-function incomeOfSources(content: Content) {
-	const cupBonus = [...content.cups.values()].reduce(
-		(product, { incomeMultiplier }) => product * incomeMultiplier,
-		1,
-	);
-	const first = circuitFee(content, 1)
-		?.mul(SOURCES.feeShare)
-		.div(SOURCES.paybackSeconds * cupBonus);
-	return (levels: readonly SourceLevel[]) =>
+const incomeOfSources =
+	(content: Content) =>
+	(levels: readonly SourceLevel[]): Num =>
 		levels.reduce((sum, [circuit, level]) => {
-			if (!first || level === 0) return sum;
-			const incomePerLevel = first.mul(num(CIRCUITS.incomeGrowth).pow(circuit - 1));
+			if (level === 0) return sum;
+			const incomePerLevel = sourceIncomePerLevel(content, circuit);
 			return sum.add(incomeAtLevel({ incomePerLevel, milestones: SOURCES.milestones }, level));
 		}, num(0));
+
+/** Only content and the circuit decide it, and every purchase the Coach considers needs all of them. */
+const incomesPerLevel = new WeakMap<Content, Map<number, Num>>();
+
+function sourceIncomePerLevel(content: Content, circuit: number): Num {
+	const known = incomesPerLevel.get(content) ?? new Map<number, Num>();
+	incomesPerLevel.set(content, known);
+	let income = known.get(circuit);
+	if (!income) {
+		const cupBonus = [...content.cups.values()].reduce(
+			(product, { incomeMultiplier }) => product * incomeMultiplier,
+			1,
+		);
+		const first = circuitFee(content, 1)
+			?.mul(SOURCES.feeShare)
+			.div(SOURCES.paybackSeconds * cupBonus);
+		income = first?.mul(num(CIRCUITS.incomeGrowth).pow(circuit - 1)) ?? num(0);
+		known.set(circuit, income);
+	}
+	return income;
 }
 
 /** A circuit and the level of its source. */
