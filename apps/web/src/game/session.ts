@@ -31,6 +31,8 @@ export interface TimeAway {
 	/** The part of it that was paid for. */
 	readonly paidSeconds: number;
 	readonly money: Num;
+	/** State right after the away pay, so the summary can name what the Coach bought since. */
+	readonly since: GameState;
 }
 
 export interface Snapshot {
@@ -253,6 +255,7 @@ export class GameSession {
 				awaySeconds: paid.awaySeconds + (timeAway?.awaySeconds ?? 0),
 				paidSeconds: paid.seconds + (timeAway?.paidSeconds ?? 0),
 				money: paid.money.add(timeAway?.money ?? 0),
+				since: timeAway?.since ?? this.#snapshot.state,
 			},
 		});
 	}

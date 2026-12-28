@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Backup } from '@cscremental/save';
 import type { GameSession } from './game/session.ts';
 
@@ -42,6 +42,14 @@ export function RestoreButtons({ listBackups, onRestore }: RestoreProps) {
 export function SavePanel({ session, savedAt, saveError }: Props) {
 	const [text, setText] = useState('');
 	const [message, setMessage] = useState('');
+	const [selectExport, setSelectExport] = useState(false);
+	const area = useRef<HTMLTextAreaElement>(null);
+
+	useLayoutEffect(() => {
+		if (!selectExport) return;
+		area.current?.focus();
+		area.current?.select();
+	}, [selectExport, text]);
 
 	const replaceSave = async (replace: () => Promise<void>, done: string) => {
 		try {
@@ -74,12 +82,16 @@ export function SavePanel({ session, savedAt, saveError }: Props) {
 			)}
 			<label htmlFor="save-text">Save text</label>
 			<textarea
+				ref={area}
 				id="save-text"
 				rows={4}
 				spellCheck={false}
 				placeholder="Export to fill this in, or paste a save to import"
 				value={text}
-				onChange={(event) => setText(event.target.value)}
+				onChange={(event) => {
+					setSelectExport(false);
+					setText(event.target.value);
+				}}
 			/>
 			<div className="row">
 				<button type="button" onClick={() => void session.save()}>
@@ -89,10 +101,25 @@ export function SavePanel({ session, savedAt, saveError }: Props) {
 					type="button"
 					onClick={() => {
 						setText(session.exportText());
+						setSelectExport(true);
 						setMessage('Copy the text to keep it.');
 					}}
 				>
 					Export
+				</button>
+				<button
+					type="button"
+					disabled={text.trim() === ''}
+					onClick={() => {
+						area.current?.focus();
+						area.current?.select();
+						void navigator.clipboard.writeText(text).then(
+							() => setMessage('Copied.'),
+							() => setMessage('Copy the selected text.'),
+						);
+					}}
+				>
+					Copy
 				</button>
 				<button type="button" disabled={text.trim() === ''} onClick={() => void importSave()}>
 					Import

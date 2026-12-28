@@ -10,7 +10,7 @@ import { casePrice, newestCase } from './price.ts';
 
 export { dropChances, type DropChance } from './drops.ts';
 export { RANGE_CASES } from './numbers.ts';
-export { casePrice } from './price.ts';
+export { casePrice, newestCase } from './price.ts';
 
 export type CaseCommand =
 	/** Adds to `unopenedCases`. */

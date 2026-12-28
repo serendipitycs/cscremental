@@ -30,6 +30,18 @@ describe('CupsScreen', () => {
 		expect(html).toContain('Opens when you win the trio-cup');
 		expect(html).toContain('2 of 5 signed');
 	});
+
+	it('shows what a circuit cup after the Championship brings', () => {
+		const html = show('readyToAscend');
+		expect(html).toContain('Circuit 2 cup');
+		expect(html).toContain('Opens the Circuit 2 source');
+	});
+
+	it('explains circuit sources where they first appear', () => {
+		expect(show('lateGame')).toContain(
+			'A circuit source is income that opens when you win that circuit',
+		);
+	});
 });
 
 describe('AscendDialog', () => {
