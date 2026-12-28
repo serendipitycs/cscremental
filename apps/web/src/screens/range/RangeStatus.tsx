@@ -56,7 +56,7 @@ export function RangeStatus({ state, content, dispatch, hasTeam }: Props) {
 			<Meter
 				label="Streak"
 				value={streak / RANGE.maxStreak}
-				text={`${streak} in a row, +${percent(streak * RANGE.streakBonus)} per hit`}
+				text={`${streak} ${streak === 1 ? 'hit' : 'hits'}, +${percent(streak * RANGE.streakBonus)} pay`}
 			/>
 			{hasTeam && state.run.player.isIn && (
 				<Meter
