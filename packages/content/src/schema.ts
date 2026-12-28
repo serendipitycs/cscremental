@@ -282,6 +282,84 @@ export const treeNodeSchema = z
 		'needs a modifier to repeat, because later levels would do nothing',
 	);
 
+const contractFields = {
+	id,
+	name,
+	description,
+	cadence: z.enum(['daily', 'weekly']),
+	/** The only season that uses it. Omit for a contract that can come at any time. */
+	seasonId: id.optional(),
+};
+const target = z.int().positive();
+
+/** The longest streak that the range counts. A test in `sim` fails when the two differ. */
+const MAX_STREAK = 20;
+
+/** A task of the day or week. Reaching the `target` of its goal finishes it. */
+export const contractSchema = z.discriminatedUnion('type', [
+	/** Needs aiming. At most one of a day's contracts is of this type. */
+	z.strictObject({
+		...contractFields,
+		type: z.literal('range'),
+		goal: z.discriminatedUnion('kind', [
+			z.strictObject({ kind: z.literal('headshots'), target }),
+			/** Hits in a row. */
+			z.strictObject({ kind: z.literal('streak'), target: target.max(MAX_STREAK) }),
+		]),
+	}),
+	z.strictObject({
+		...contractFields,
+		type: z.literal('team'),
+		goal: z.discriminatedUnion('kind', [
+			z.strictObject({ kind: z.literal('cups'), target }),
+			/** Wins of the season's own cup. */
+			z.strictObject({ kind: z.literal('tourCups'), target }),
+			/** The training level that one recruit must reach. */
+			z.strictObject({ kind: z.literal('trainingLevel'), target }),
+			/** Money, counted in seconds of what the team earns at that moment, so it always fits. */
+			z.strictObject({ kind: z.literal('income'), target }),
+		]),
+	}),
+	z.strictObject({
+		...contractFields,
+		type: z.literal('loadout'),
+		/** Cups won with the right items equipped: one from the current season, or only blue ones. */
+		goal: z.strictObject({
+			kind: z.literal('cupsWearing'),
+			wearing: z.enum(['tourItem', 'onlyBlue']),
+			target,
+		}),
+	}),
+]);
+
+const seasonRewardSchema = z.discriminatedUnion('kind', [
+	/** Cases of the season. */
+	z.strictObject({ kind: z.literal('cases'), count: z.int().positive() }),
+	/** Nothing checks the id yet, because cosmetics have no files. */
+	z.strictObject({ kind: z.literal('cosmetic'), cosmeticId: id }),
+	/** Renown, as a multiple of the full pay for a run that ends at the player's best circuit. */
+	z.strictObject({ kind: z.literal('renown'), bestRuns: z.number().positive() }),
+	/** An item of the season that the player chooses. */
+	z.strictObject({ kind: z.literal('itemChoice'), rarity: raritySchema }),
+]);
+
+export const SEASON_WEEKS = 6;
+const SEASON_TIERS = 30;
+
+export const seasonSchema = z.strictObject({
+	/** Saves and items keep it for good, so never delete the file of a season that has run. */
+	id,
+	name,
+	description,
+	/** The first day on the player's own calendar, such as "2027-01-11". */
+	startsOn: z.iso.date(),
+	caseId: id,
+	/** One weekly contract for each week, in order. */
+	weeklies: z.array(id).length(SEASON_WEEKS),
+	/** The reward of each tier, in order. */
+	track: z.array(seasonRewardSchema).length(SEASON_TIERS),
+});
+
 export const RARITIES = raritySchema.options;
 export const ROLES = roleSchema.options;
 export const SLOTS = slotSchema.options;
@@ -289,12 +367,15 @@ export const SLOTS = slotSchema.options;
 export type AimUpgrade = z.infer<typeof aimUpgradeSchema>;
 export type Alias = z.infer<typeof aliasSchema>;
 export type Case = z.infer<typeof caseSchema>;
+export type Contract = z.infer<typeof contractSchema>;
 export type Cup = z.infer<typeof cupSchema>;
 export type Item = z.infer<typeof itemSchema>;
 export type Modifier = z.infer<typeof modifierSchema>;
 export type Rarity = z.infer<typeof raritySchema>;
 export type Role = z.infer<typeof roleSchema>;
 export type Seat = z.infer<typeof seatSchema>;
+export type Season = z.infer<typeof seasonSchema>;
+export type SeasonReward = z.infer<typeof seasonRewardSchema>;
 export type Slot = z.infer<typeof slotSchema>;
 export type TargetType = z.infer<typeof targetTypeSchema>;
 export type Trait = z.infer<typeof traitSchema>;

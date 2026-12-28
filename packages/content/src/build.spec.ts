@@ -104,13 +104,9 @@ describe('content', () => {
 		expect(issues.join('\n')).toMatch(/skins\/c\.json[\s\S]*items\/a\.json[\s\S]*items\/b\.json/);
 	});
 
-	it('accepts an optional season and only the five rarities', () => {
-		const { items } = buildContent({
-			'items/a.json': { ...item('a'), rarity: 'gold', seasonId: 'season-one' },
-			'items/b.json': item('b'),
-		});
-		expect(items.get('a')).toMatchObject({ rarity: 'gold', seasonId: 'season-one' });
-		expect(items.get('b')?.seasonId).toBeUndefined();
+	it('accepts only the five rarities', () => {
+		const { items } = buildContent({ 'items/a.json': { ...item('a'), rarity: 'gold' } });
+		expect(items.get('a')).toMatchObject({ rarity: 'gold' });
 		expect(issuesOf({ 'items/a.json': { ...item('a'), rarity: 'green' } })).toHaveLength(1);
 		expect(issuesOf({ 'items/a.json': { ...item('a'), rarity: undefined } })).toHaveLength(1);
 	});
@@ -353,5 +349,133 @@ describe('recruit content', () => {
 		expect(issuesOfAliases(rest)).toEqual([
 			'recruits/aliases.json: role "entry" has 3 aliases and needs 4',
 		]);
+	});
+});
+
+describe('contract and season content', () => {
+	const contract = (id: string, change: object = {}) => ({
+		id,
+		name: id,
+		description: 'Test',
+		cadence: 'daily',
+		type: 'team',
+		goal: { kind: 'cups', target: 2 },
+		...change,
+	});
+	const weekly = (id: string, change: object = {}) =>
+		contract(id, { cadence: 'weekly', ...change });
+	const filesOf = (kind: string, entries: readonly { readonly id: string }[]): ContentFiles =>
+		Object.fromEntries(entries.map((entry) => [`${kind}/${entry.id}.json`, entry]));
+
+	const weeklies = [1, 2, 3, 4, 5, 6].map((week) => `week-${week}`);
+	const dailies = [1, 2, 3, 4, 5, 6, 7].map((number) => contract(`daily-${number}`));
+	const season = (id: string, startsOn: string, change: object = {}) => ({
+		id,
+		name: id,
+		description: 'Test',
+		startsOn,
+		caseId: 'box',
+		weeklies,
+		track: Array.from({ length: 30 }, () => ({ kind: 'cases', count: 1 })),
+		...change,
+	});
+	const base: ContentFiles = {
+		'items/a.json': item('a'),
+		'cases/box.json': lootCase([{ itemId: 'a', weight: 1 }]),
+		...filesOf('contracts', [...dailies, ...weeklies.map((id) => weekly(id))]),
+	};
+	const withSeasons = (...seasons: ReturnType<typeof season>[]) => ({
+		...base,
+		...filesOf('seasons', seasons),
+	});
+
+	it('orders seasons by their first day', () => {
+		const content = buildContent(
+			withSeasons(season('a-second', '2027-02-22'), season('b-first', '2027-01-11')),
+		);
+		expect([...content.seasons.keys()]).toEqual(['b-first', 'a-second']);
+	});
+
+	it('rejects seasons that overlap, also across a year and a leap day', () => {
+		const pair = (first: string, second: string) =>
+			issuesOf(withSeasons(season('one', first), season('two', second)));
+		expect(pair('2027-01-11', '2027-02-21')).toEqual([
+			'seasons/two.json: starts before "one" ends',
+		]);
+		expect(pair('2027-12-06', '2028-01-16')).toHaveLength(1);
+		expect(pair('2027-12-06', '2028-01-17')).toEqual([]);
+		expect(pair('2028-02-01', '2028-03-13')).toHaveLength(1);
+		expect(pair('2028-02-01', '2028-03-14')).toEqual([]);
+	});
+
+	it('rejects dates that do not exist, and seasons of another length', () => {
+		expect(issuesOf(withSeasons(season('one', '2027-02-29')))).toHaveLength(1);
+		const short = { weeklies: weeklies.slice(1), track: [] };
+		expect(issuesOf(withSeasons(season('one', '2027-01-11', short)))).toHaveLength(2);
+	});
+
+	it('rejects unknown seasons, cases and contracts', () => {
+		const [, ...others] = weeklies;
+		const broken = season('one', '2027-01-11', { caseId: 'ghost', weeklies: ['ghost', ...others] });
+		expect(
+			issuesOf({
+				...withSeasons(broken),
+				'items/a.json': { ...item('a'), seasonId: 'ghost' },
+				'contracts/daily-1.json': contract('daily-1', { seasonId: 'ghost' }),
+				'contracts/daily-8.json': contract('daily-8'),
+			}),
+		).toEqual([
+			'contracts/daily-1.json: unknown season "ghost"',
+			'items/a.json: unknown season "ghost"',
+			'seasons/one.json: unknown case "ghost"',
+			'seasons/one.json: unknown contract "ghost"',
+		]);
+	});
+
+	it('rejects weekly contracts that are repeated, daily or from another season', () => {
+		const list = ['week-1', 'week-1', 'daily-1', 'other', 'week-5', 'week-6'];
+		expect(
+			issuesOf({
+				...withSeasons(
+					season('one', '2027-01-11', { weeklies: list }),
+					season('two', '2027-02-22'),
+				),
+				'contracts/other.json': weekly('other', { seasonId: 'two' }),
+			}),
+		).toEqual([
+			'seasons/one.json: weekly contract "week-1" is listed twice',
+			'seasons/one.json: "daily-1" is not weekly',
+			'seasons/one.json: "other" belongs to another season',
+		]);
+	});
+
+	it('needs enough contracts that work without aiming and without a season', () => {
+		const aiming = { type: 'range', goal: { kind: 'headshots', target: 40 } };
+		const tourItem = {
+			type: 'loadout',
+			goal: { kind: 'cupsWearing', wearing: 'tourItem', target: 1 },
+		};
+		const count = (change: object) =>
+			issuesOf({ ...base, 'contracts/daily-1.json': contract('daily-1', change) });
+		const tooFew = [
+			'contracts: 6 daily ones work without aiming and without a season, and the game needs 7',
+		];
+		expect(count({})).toEqual([]);
+		expect(count(aiming)).toEqual(tooFew);
+		expect(count(tourItem)).toEqual(tooFew);
+
+		const tourCup = weekly('week-1', { goal: { kind: 'tourCups', target: 3 } });
+		expect(issuesOf(filesOf('contracts', [...dailies, tourCup]))).toEqual([
+			'contracts: no weekly one works without a season',
+		]);
+	});
+
+	it('rejects a goal that does not fit the type', () => {
+		const files = (change: object) => ({
+			...base,
+			'contracts/extra.json': contract('extra', change),
+		});
+		expect(issuesOf(files({ goal: { kind: 'headshots', target: 40 } }))).toHaveLength(1);
+		expect(issuesOf(files({ goal: { kind: 'cups', target: 0 } }))).toHaveLength(1);
 	});
 });
