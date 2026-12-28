@@ -124,7 +124,10 @@ Use original names, descriptions and art. Never use Valve's assets, skin names o
 
 - **Balance targets** are all in `tools/balance/src/targets.ts`. Test them against the real rules and
   content in a `*.balance.spec.ts` file in the same folder. These run on every pull request, so keep
-  the whole set to a few seconds.
+  the whole set to about a minute.
+- **Judge pace by the average of several runs**, because luck alone can put a single run outside its
+  limits after any change to the rolls. The daily check uses `describeMisses`, which also limits how
+  many runs may be unusual.
 - **Long simulations**, such as 100 ascensions, go in a `*.long.spec.ts` file there. They run once a
   day on `main`, not on pull requests.
 - **Later runs** are played by `playLongGame` in `long-game.ts`. Luck with drops can double the time to a
