@@ -1,7 +1,13 @@
 import { createGameState, SEATS } from '@cscremental/sim';
 import { sampleContent as content, samples } from '@cscremental/sim/samples';
 import { describe, expect, it } from 'vitest';
-import { howToOpen, offersToShow, rankProgress } from './recruit-view.ts';
+import {
+	howToOpen,
+	isSlotLocked,
+	offersToShow,
+	rankProgress,
+	starredFavouriteIsLocked,
+} from './recruit-view.ts';
 
 const recruit = samples.fullTeam.run.recruits.entry!;
 
@@ -28,6 +34,28 @@ it.each([
 	const progress = rankProgress(state, content, 'entry', entry);
 	expect(progress.value).toBeCloseTo(value);
 	expect(progress.text).toBe(text);
+});
+
+describe('locked favourite slots', () => {
+	it('treats only slots the tree has not opened as locked', () => {
+		expect(isSlotLocked(samples.newTeam, content, 'sidearm')).toBe(false);
+		expect(isSlotLocked(samples.newTeam, content, 'emblem')).toBe(true);
+		expect(isSlotLocked(samples.start, content, 'gloves')).toBe(true);
+	});
+
+	it('notices a starred recruit whose favourite is still locked', () => {
+		expect(starredFavouriteIsLocked(samples.newTeam, content)).toBe(false);
+		const { run } = samples.newTeam;
+		const offers = {
+			...run.offers,
+			sniper: run.offers.sniper.map((offer, index) =>
+				index === 0 ? { ...offer, favouriteSlot: 'emblem' as const } : offer,
+			),
+		};
+		expect(starredFavouriteIsLocked({ ...samples.newTeam, run: { ...run, offers } }, content)).toBe(
+			true,
+		);
+	});
 });
 
 describe('offersToShow', () => {

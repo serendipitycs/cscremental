@@ -163,6 +163,19 @@ export class GameSession {
 		this.#play(state, events);
 	}
 
+	/**
+	 * The player scrolled, tapped or pressed a key. Those aren't commands, but they still restart the
+	 * wait before the Coach signs. Idle time is never saved.
+	 */
+	readonly noteActivity = (): void => {
+		if (this.#snapshot.stopped) return;
+		const { state } = this.#snapshot;
+		if (state.session.idleTicks === 0) return;
+		this.#update({
+			state: { ...state, session: { ...state.session, idleTicks: 0 } },
+		});
+	};
+
 	/** The result says why nothing happened, or lists the events that the command caused. */
 	dispatch(command: Command): CommandResult {
 		if (this.#snapshot.stopped) return { ok: false, reason: 'unavailable' };

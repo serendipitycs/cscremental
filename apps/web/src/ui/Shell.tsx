@@ -2,6 +2,7 @@ import { incomePerSecond } from '@cscremental/sim';
 import { lazy, Suspense, useEffect, type ReactNode } from 'react';
 import type { GameSession, Snapshot } from '../game/session.ts';
 import { AwaySummary } from '../screens/away/AwaySummary.tsx';
+import { CoachWaitBanner, usePlayerActivity } from '../screens/recruits/CoachWait.tsx';
 import { AboutPage } from './AboutPage.tsx';
 import { Icon, Logo, type IconName } from './Icon.tsx';
 import { useRoute } from './route.ts';
@@ -38,6 +39,7 @@ export function Shell({ session, snapshot }: { session: GameSession; snapshot: S
 	const route = useRoute();
 	const { content } = session;
 	const { state, saveError, timeAway } = snapshot;
+	usePlayerActivity(session);
 
 	const places = SHOW_ALL_PLACES ? allPlaces(state) : openPlaces(SCREENS, state);
 	const links: Link[] = places.map(({ id, name }) => ({ id, name, icon: id }));
@@ -87,6 +89,7 @@ export function Shell({ session, snapshot }: { session: GameSession; snapshot: S
 						Your progress isn&apos;t being saved. <a href="#settings">Export it in Settings</a>
 					</p>
 				)}
+				{page.tabId !== 'recruits' && <CoachWaitBanner state={state} />}
 				<header className="screen-header">
 					{extraLinks.some(({ id }) => id === page.id) && (
 						<a className="back" href="#" aria-label="Back to the game">

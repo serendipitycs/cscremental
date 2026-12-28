@@ -98,7 +98,7 @@ export function GoalPanel(props: Props) {
 				return {
 					title: goal.seats.length > 1 ? 'Sign your team' : `Sign a recruit for ${seatName}`,
 					text: free
-						? `${goal.seats.length} seats are open, and signing is free.`
+						? `${goal.seats.length} seats are open, and signing is free. The Coach signs his picks if nobody chooses.`
 						: 'Recruits earn cash every second, also while you do nothing.',
 					meter: free ? undefined : saving(goal.price),
 					action: (
