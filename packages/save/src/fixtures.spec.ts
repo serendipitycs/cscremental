@@ -15,6 +15,26 @@ const emptySeats = { entry: null, support: null, rifler: null, sniper: null, lea
 const emptyLoadout = { sidearm: null, primary: null, gloves: null, blade: null, emblem: null };
 const noSpares = { count: 0, bestWear: 1, laterWears: [] };
 
+/** What the upgrades to run 3 and permanent 4 add. */
+const newRunFields = {
+	tourCup: null,
+	tourCupsWon: 0,
+	squad: null,
+	maps: { pairs: [], chosen: null },
+	rival: null,
+	graduateSeat: null,
+};
+const newPermanentFields = {
+	tours: null,
+	squadJob: null,
+	mapPoints: {},
+	mapChoice: 'coach',
+	rivalWins: {},
+	rivalSlot: null,
+	academy: { prospect: null, offers: [], graduates: 0, lastGraduates: [] },
+	invitationals: { medals: {}, attempts: 0, loadouts: {} },
+};
+
 /** What each stored version must become, oldest first. Update these when a migration is added. */
 const expected = {
 	run: [
@@ -32,8 +52,10 @@ const expected = {
 			recruits: emptySeats,
 			offers: { entry: [], support: [], rifler: [], sniper: [], leader: [] },
 			player: { seat: 'leader', isIn: true },
+			...newRunFields,
 		},
-		{ ...dataOf('run-v2.json'), money: num('1.2345678901234567e4321') },
+		{ ...dataOf('run-v2.json'), money: num('1.2345678901234567e4321'), ...newRunFields },
+		{ ...dataOf('run-v3.json'), money: num('1.2345678901234567e4321') },
 	],
 	permanent: [
 		{
@@ -76,6 +98,7 @@ const expected = {
 			starredAliases: emptySeats,
 			lastRunAliases: [],
 			latestDay: null,
+			...newPermanentFields,
 		},
 		{
 			...dataOf('permanent-v2.json'),
@@ -87,8 +110,10 @@ const expected = {
 				red: noSpares,
 				gold: noSpares,
 			},
+			...newPermanentFields,
 		},
-		{ ...dataOf('permanent-v3.json'), renown: num('1.23e45') },
+		{ ...dataOf('permanent-v3.json'), renown: num('1.23e45'), ...newPermanentFields },
+		{ ...dataOf('permanent-v4.json'), renown: num('1.23e45') },
 	],
 };
 

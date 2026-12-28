@@ -12,6 +12,8 @@ import {
 	type RunState,
 } from '../state.ts';
 import { TICKS_PER_SECOND } from '../time.ts';
+import { openTours } from '../tours/index.ts';
+import { tourContent } from '../tours/tours.fixture.ts';
 import { canAscend, fullRenownOnAscend, renownBuildUp, renownOnAscend } from './index.ts';
 
 const MINUTE = 60 * TICKS_PER_SECOND;
@@ -31,6 +33,12 @@ const RUN = {
 	recruits: 'left to recruits/',
 	offers: 'reset',
 	player: 'reset',
+	tourCup: 'reset',
+	tourCupsWon: 'reset',
+	squad: 'reset',
+	maps: 'reset',
+	rival: 'reset',
+	graduateSeat: 'reset',
 } satisfies Record<keyof RunState, 'reset' | 'left to recruits/'>;
 
 const PERMANENT = {
@@ -50,6 +58,14 @@ const PERMANENT = {
 	starredAliases: 'kept',
 	lastRunAliases: 'kept',
 	latestDay: 'kept',
+	tours: 'kept',
+	squadJob: 'kept',
+	mapPoints: 'kept',
+	mapChoice: 'kept',
+	rivalWins: 'kept',
+	rivalSlot: 'kept',
+	academy: 'kept',
+	invitationals: 'kept',
 } satisfies Record<keyof PermanentState, 'kept' | 'raised'>;
 
 function fieldsThatAre<K extends string>(fields: Record<K, string>, what: string): K[] {
@@ -64,8 +80,25 @@ const before: GameState = {
 		tick: 30 * MINUTE,
 		upgradeLevels: samples.aiming.run.upgradeLevels,
 		offers: samples.newTeam.run.offers,
+		tourCup: { seasonId: 'harbor', elapsedTicks: 40 },
+		tourCupsWon: 2,
+		squad: { recruits: samples.newTeam.run.offers.entry, job: 'scouting' },
+		maps: { pairs: [['depot', 'quarry']], chosen: 'depot' },
+		rival: { rivalId: 'foxes', faced: true },
+		graduateSeat: 'support',
 	},
-	permanent: { ...samples.lateGame.permanent, rng: [1, 2, 3, 4] },
+	permanent: {
+		...samples.lateGame.permanent,
+		rng: [1, 2, 3, 4],
+		tours: openTours(tourContent, { rng: [1, 2, 3, 4], day: '2027-01-20', inventory: [] }),
+		squadJob: 'prizeMoney',
+		mapPoints: { depot: 12 },
+		mapChoice: 'player',
+		rivalWins: { foxes: 3 },
+		rivalSlot: 'blade',
+		academy: { prospect: null, offers: ['alias-001'], graduates: 4, lastGraduates: ['alias-002'] },
+		invitationals: { medals: { 'odd-cup': 'silver' }, attempts: 2, loadouts: {} },
+	},
 };
 
 /** Without the other features reacting, so their rules can't hide a mistake in this one. */

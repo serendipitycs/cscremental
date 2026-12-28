@@ -1,8 +1,8 @@
 /**
  * Daily contracts and the seasons they feed. These are plain functions on a `TourState`.
  *
- * Missing: commands, events and rules for the engine, which need that state in the save first. Then
- * also handing out rewards, choosing items, the Tour cup and selling Tour cases.
+ * Missing: commands, events and rules for the engine, so nothing fills `PermanentState.tours` yet. Also
+ * handing out rewards, choosing items, the Tour cup and selling Tour cases.
  */
 export { enterDay, openTours, swapContract } from './days.ts';
 export { TOURS } from './numbers.ts';

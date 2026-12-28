@@ -27,6 +27,7 @@ export function openTours(
 		seasons: {},
 		offSeason: NEW_OFF_SEASON,
 		itemChoices: [],
+		looks: {},
 	};
 	return dealDay(dealOffSeasonWeekly(empty, situation), situation);
 }
