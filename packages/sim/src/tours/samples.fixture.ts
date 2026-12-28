@@ -107,7 +107,7 @@ export const tourSamples = {
 			offSeason: { marks: 0, weekly: { contractId: 'any-week', progress: 0 } },
 		},
 		{},
-		{ tourCup: { seasonId: 'harbor', elapsedTicks: 1700 } },
+		{ tourCup: { seasonId: 'harbor', elapsedTicks: 1524 } },
 	),
 
 	/** The last day of the season: all contracts are done, the track is finished and two looks are used. */
