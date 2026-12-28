@@ -1,4 +1,4 @@
-import { formatNum } from '@cscremental/format';
+import { formatNum, formatWhole } from '@cscremental/format';
 import { applyCommand, TICKS_PER_SECOND, type GameState, type RunState } from '@cscremental/sim';
 import { sampleContent as content, samples } from '@cscremental/sim/samples';
 import { describe, expect, it } from 'vitest';
@@ -10,7 +10,10 @@ import {
 } from './ascension.ts';
 
 const summaryOf = (state: GameState) => {
-	const { lost, kept, ...pays } = ascensionSummary(state, content, (value) => formatNum(value));
+	const { lost, kept, ...pays } = ascensionSummary(state, content, {
+		amount: (value) => formatNum(value),
+		whole: (value) => formatWhole(value),
+	});
 	const byLabel = (lines: typeof lost) =>
 		Object.fromEntries(lines.map(({ label, detail }) => [label, detail]));
 	return { lost: byLabel(lost), kept: byLabel(kept), ...pays };

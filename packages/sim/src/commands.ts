@@ -7,7 +7,6 @@ import type { CupCommand } from './cups/index.ts';
 import { createEngine } from './engine.ts';
 import type { GameEvent } from './events.ts';
 import type { ItemCommand } from './items/index.ts';
-import type { PlaceholderCommand } from './placeholder/index.ts';
 import type { RangeCommand } from './range/index.ts';
 import type { RecruitCommand } from './recruits/index.ts';
 import type { Refusal } from './rules.ts';
@@ -23,7 +22,6 @@ export type Command =
 	| CircuitCommand
 	| CupCommand
 	| ItemCommand
-	| PlaceholderCommand
 	| RangeCommand
 	| RecruitCommand
 	| TeamCommand

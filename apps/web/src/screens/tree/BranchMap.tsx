@@ -58,7 +58,7 @@ interface NodeCardProps {
 }
 
 function NodeCard({ placed, info, selected, onSelect, onConfirm }: NodeCardProps) {
-	const { amount } = useFormat();
+	const { whole } = useFormat();
 	const { node, level, maxLevel, price, status } = info;
 	const position: CSSProperties = {
 		top: `${placed.row * ROW_HEIGHT}rem`,
@@ -101,7 +101,7 @@ function NodeCard({ placed, info, selected, onSelect, onConfirm }: NodeCardProps
 					) : (
 						<>
 							<TreeIcon name={status === 'locked' ? 'lock' : 'renown'} />
-							{amount(price)}
+							{whole(price)}
 						</>
 					)}
 				</span>
@@ -114,11 +114,11 @@ function NodeCard({ placed, info, selected, onSelect, onConfirm }: NodeCardProps
 			case 'max-level':
 				return maxLevel === 1 ? 'owned' : 'highest level';
 			case 'locked':
-				return `locked, costs ${amount(price)} Renown`;
+				return `locked, costs ${whole(price)} Renown`;
 			case 'too-expensive':
-				return `costs ${amount(price)} Renown, not enough yet`;
+				return `costs ${whole(price)} Renown, not enough yet`;
 			case 'affordable':
-				return `costs ${amount(price)} Renown, you can buy it`;
+				return `costs ${whole(price)} Renown, you can buy it`;
 		}
 	}
 }

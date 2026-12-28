@@ -35,7 +35,7 @@ interface GoalView {
 
 /** The first thing on the screen: what to do next, what it brings and how far away it is. */
 export function GoalPanel({ state, content, headingRef, onEnterCup, onAscend }: Props) {
-	const { amount, multiplier } = useFormat();
+	const { amount, multiplier, whole } = useFormat();
 	const goal = nextGoal(state, content);
 	const { title, text, rewards = [], meter, action } = describe();
 
@@ -144,7 +144,7 @@ export function GoalPanel({ state, content, headingRef, onEnterCup, onAscend }: 
 				return {
 					title: 'Ascend',
 					text: 'This run is complete. Start over with a new team and Renown that you keep for good.',
-					rewards: [`+${amount(renownOnAscend(state, content))} Renown`],
+					rewards: [`+${whole(renownOnAscend(state, content))} Renown`],
 					action: (
 						<button type="button" className="primary" onClick={onAscend}>
 							See what changes
@@ -165,7 +165,7 @@ export function GoalPanel({ state, content, headingRef, onEnterCup, onAscend }: 
 		if (progress?.startsIn) return `Ascending pays Renown in ${progress.startsIn}.`;
 		if (renown.lte(0)) return '';
 		const full = progress ? ` It pays in full in ${progress.fullIn}.` : '';
-		return `Or ascend now for ${amount(renown)} Renown.${full}`;
+		return `Or ascend now for ${whole(renown)} Renown.${full}`;
 	}
 
 	function saving(price: Num): ReactNode {

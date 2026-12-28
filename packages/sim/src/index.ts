@@ -16,7 +16,6 @@ export * from './cases/index.ts';
 export * from './circuits/index.ts';
 export * from './cups/index.ts';
 export * from './items/index.ts';
-export * from './placeholder/index.ts';
 export * from './range/index.ts';
 export * from './recruits/index.ts';
 export * from './team/index.ts';

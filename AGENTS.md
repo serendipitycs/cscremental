@@ -93,7 +93,6 @@ never touch the same file. Only the recruits' aliases share one.
 | `targets`         | `standard`, `plate`, `pair` and `runner`, each with its own fields |
 | `items`, `cases`  | Items, and the cases that drop them                                |
 | `tree`            | Nodes of the ascension tree                                        |
-| `upgrades`        | Placeholders, which the first playable removes                     |
 
 1. Create `packages/content/data/<kind>/<id>.json`. The `id` in the file must match the file name.
    Copy a neighboring file for the fields, or read `packages/content/src/schema.ts`.

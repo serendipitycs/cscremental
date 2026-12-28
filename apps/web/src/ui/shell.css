@@ -182,15 +182,6 @@
 	stroke-width: 1;
 }
 
-.bench-action {
-	align-items: center;
-}
-
-.bench-action .primary {
-	min-height: 3.5rem;
-	font-size: 1.125rem;
-}
-
 /* Navigation: a bar at the bottom on phones */
 
 .rail {
@@ -335,10 +326,6 @@
 }
 
 @media (width >= 64rem) {
-	.bench-action {
-		grid-template-columns: 1fr 20rem;
-	}
-
 	.shell {
 		--bar-height: 4.5rem;
 

@@ -1,6 +1,4 @@
-import type { OwnedCopy } from '@cscremental/sim';
-
-const MOST_STARS = 5;
+import { MAX_STARS, type OwnedCopy } from '@cscremental/sim';
 
 /** The first copy gains the star, and the other two are used up. */
 export type Combine = readonly [OwnedCopy, OwnedCopy, OwnedCopy];
@@ -17,7 +15,7 @@ function usable(copies: readonly OwnedCopy[], places: Places): Usable {
 	const worn: OwnedCopy[] = [];
 	const loose: OwnedCopy[] = [];
 	for (const copy of copies) {
-		if (copy.locked || copy.stars === MOST_STARS) continue;
+		if (copy.locked || copy.stars === MAX_STARS) continue;
 		(places.has(copy.id) ? worn : loose).push(copy);
 	}
 	return { worn, loose };

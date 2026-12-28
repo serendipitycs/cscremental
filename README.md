@@ -1,7 +1,7 @@
 # CSCREMENTAL
 
-Simple incremental browser game themed around CS2, with original names and art. The core loop
-isn't built yet, so the app is a test bench with placeholder content.
+Simple incremental browser game themed around CS2, with original names and art. The first run can be
+played from the first shot to the first ascension, which takes about 80 minutes.
 
 ## Run it
 
@@ -16,6 +16,13 @@ Then start the game with hot reload at <http://localhost:5173>:
 ```bash
 npm run dev
 ```
+
+That version has test controls above the game, which production builds leave out:
+
+- **Speed** plays up to 100 times as fast.
+- **Skip** plays a minute, ten minutes or an hour at once.
+- **Auto-aim** shoots for you. Until the team is full, most income and the cups need someone who
+  shoots, so turn it on before you skip. It doesn't buy or sign anything.
 
 To try the production build instead, at <http://localhost:4173>:
 

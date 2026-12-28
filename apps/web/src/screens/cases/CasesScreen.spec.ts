@@ -18,7 +18,7 @@ vi.mock('react', async (importOriginal) => ({
 function show(state: GameState): string {
 	return renderToStaticMarkup(
 		createElement(CasesScreen, {
-			snapshot: { state, savedAt: null, saveError: null, stopped: false, lastDropId: null },
+			snapshot: { state, savedAt: null, saveError: null, stopped: false },
 			content,
 			dispatch: () => ({ ok: false as const, reason: 'unavailable' as const }),
 			subscribeToEvents: () => () => {},

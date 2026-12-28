@@ -18,7 +18,7 @@ interface Props {
 }
 
 export function AscendPanel({ state, content, onAscend }: Props) {
-	const { amount } = useFormat();
+	const { whole } = useFormat();
 	const { renown } = state.permanent;
 	const mayAscend = canAscend(state, content);
 	const pays = renownOnAscend(state, content);
@@ -27,7 +27,7 @@ export function AscendPanel({ state, content, onAscend }: Props) {
 		<>
 			<Meter label="Renown payout" value={progress.share} text={`full in ${progress.fullIn}`} />
 			<p className="muted">
-				{mayAscend && `${amount(fullRenownOnAscend(state, content))} Renown when full. `}
+				{mayAscend && `${whole(fullRenownOnAscend(state, content))} Renown when full. `}
 				{progress.startsIn
 					? `The payout starts to grow in ${progress.startsIn} and is full after ${RENOWN_BUILD_UP.fullSeconds / 60} minutes of play.`
 					: 'The payout grows while you play.'}
@@ -38,13 +38,13 @@ export function AscendPanel({ state, content, onAscend }: Props) {
 		<section className="panel" aria-labelledby="cups-ascend-title">
 			<header className="cups-heading">
 				<h2 id="cups-ascend-title">Ascension</h2>
-				{renown.gt(0) && <p className="muted number">{amount(renown)} Renown</p>}
+				{renown.gt(0) && <p className="muted number">{whole(renown)} Renown</p>}
 			</header>
 			{mayAscend ? (
 				<>
 					{pays.gt(0) ? (
 						<p>
-							Ascending now pays <strong className="number">{amount(pays)} Renown</strong>.
+							Ascending now pays <strong className="number">{whole(pays)} Renown</strong>.
 						</p>
 					) : (
 						<p>Ascending pays no Renown yet, because this run is too short.</p>

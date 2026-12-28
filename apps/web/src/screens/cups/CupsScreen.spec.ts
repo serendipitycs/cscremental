@@ -13,7 +13,7 @@ vi.mock('../../ui/settings.ts', () => ({ useSettings: () => ({ notation: 'standa
 const show = (name: SampleName): string => render(samples[name]);
 
 function render(state: GameState): string {
-	const snapshot = { savedAt: null, saveError: null, stopped: false, lastDropId: null };
+	const snapshot = { savedAt: null, saveError: null, stopped: false };
 	const props: ScreenProps = {
 		snapshot: { ...snapshot, state },
 		content,
@@ -74,7 +74,7 @@ describe('AscendDialog', () => {
 				onCancel: () => {},
 			}),
 		);
-		for (const text of ['+10.0 Renown', 'You lose', 'You keep', 'Not yet', 'Ascend for 10.0']) {
+		for (const text of ['+10 Renown', 'You lose', 'You keep', 'Not yet', 'Ascend for 10 Renown']) {
 			expect(html).toContain(text);
 		}
 	});

@@ -12,7 +12,7 @@ import './tree.css';
 
 export function TreeScreen({ snapshot, content, dispatch }: ScreenProps) {
 	const { state } = snapshot;
-	const { amount } = useFormat();
+	const { whole } = useFormat();
 	const branches = useMemo(() => layoutTree(content.tree), [content]);
 	const infos = new Map(
 		branches.flatMap(({ nodes }) =>
@@ -51,7 +51,14 @@ export function TreeScreen({ snapshot, content, dispatch }: ScreenProps) {
 		findCard(selectedId)?.scrollIntoView({ block: 'nearest' });
 	});
 
-	if (!selected) return <p className="muted">The tree has no nodes yet.</p>;
+	if (!selected) {
+		return (
+			<p>
+				You have {whole(state.permanent.renown)} Renown. There is nothing to spend it on yet, and it
+				stays with you for good.
+			</p>
+		);
+	}
 
 	const buy = () => {
 		const { node, level } = selected;
@@ -90,14 +97,14 @@ export function TreeScreen({ snapshot, content, dispatch }: ScreenProps) {
 					<p className="tree-renown">
 						<TreeIcon name="renown" />
 						<span className="amount" data-testid="renown">
-							{amount(state.permanent.renown)}
+							{whole(state.permanent.renown)}
 						</span>{' '}
 						<span className="label">Renown</span>
 					</p>
 					<p className="muted">
 						{gain.gt(0) ? (
 							<>
-								Ascending now pays <span className="number">+{amount(gain)}</span>
+								Ascending now pays <span className="number">+{whole(gain)}</span>
 							</>
 						) : (
 							'You earn Renown each time you ascend.'

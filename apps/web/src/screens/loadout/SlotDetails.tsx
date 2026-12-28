@@ -1,5 +1,5 @@
 import { recruitName } from '@cscremental/content';
-import { copyPower, num, type OwnedCopy } from '@cscremental/sim';
+import { num, seatPower, seatRarity, wearBand, type OwnedCopy } from '@cscremental/sim';
 import { useState } from 'react';
 import { ItemPlate } from '../../art/items/ItemPlate.tsx';
 import { StarRating } from '../../ui/ItemTile.tsx';
@@ -10,8 +10,8 @@ import { Glyph } from './Glyph.tsx';
 import { ItemHeading } from './ItemHeading.tsx';
 import type { PartProps, Selection } from './LoadoutScreen.tsx';
 import { seatName, SLOT_NAMES } from './names.ts';
-import { cupsText, heldBack, rarityLimit } from './strength.ts';
-import { wearBand, wearText } from './wear.ts';
+import { choicePower, cupsText, heldBack } from './strength.ts';
+import { wearText } from './wear.ts';
 
 interface Props extends PartProps {
 	readonly place: Place;
@@ -30,9 +30,8 @@ export function SlotDetails(props: Props) {
 	const equipped = state.permanent.loadouts[seat][slot];
 	const copy = equipped ? collection.worn.get(equipped.copyId) : undefined;
 	const item = copy && content.items.get(copy.itemId);
-	const held = item && heldBack(state, content, seat, item.rarity);
-	const limit = rarityLimit(state, seat);
-	const powerOf = (other: OwnedCopy) => copyPower(other, content, limit);
+	const held = item && heldBack(state, content, seat, copy);
+	const powerOf = (other: OwnedCopy) => choicePower(state, content, seat, other);
 	const choices = slotChoices(collection, place, powerOf);
 	const isPinned = equipped?.pinned === true;
 
@@ -63,7 +62,7 @@ export function SlotDetails(props: Props) {
 				<>
 					<ItemHeading item={item} stars={copy.stars}>
 						<p className="number">
-							{multiplier(num(powerOf(copy)))}{' '}
+							{multiplier(num(seatPower(state, content, seat, slot)))}{' '}
 							<span className="muted">
 								{wearText(copy.wear)} {wearBand(copy.wear)}
 							</span>
@@ -73,7 +72,13 @@ export function SlotDetails(props: Props) {
 						<p className="loadout-note">
 							Works as {held.worksAs} until {held.until.name}
 							{held.cups > 0 && `, ${cupsText(held.cups)}`}. Then it reaches{' '}
-							{multiplier(num(copyPower(copy, content)))}.
+							{multiplier(num(held.powerThen))}.
+						</p>
+					)}
+					{!seatRarity(state, seat) && (
+						<p className="loadout-note">
+							Counts once somebody plays here. At full strength, it gives{' '}
+							{multiplier(num(powerOf(copy)))}.
 						</p>
 					)}
 					<div className="row">
