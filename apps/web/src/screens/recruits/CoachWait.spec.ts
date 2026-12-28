@@ -11,6 +11,7 @@ describe('CoachWaitBanner', () => {
 	it('shows the countdown and a way to the offers while a new team is waiting', () => {
 		const html = show('newTeam');
 		expect(html).toContain('The Coach signs his picks in');
+		expect(html).toContain('role="status"');
 		expect(html).toMatch(/role="timer">10s</);
 		expect(html).toContain('href="#team/recruits"');
 		expect(html).toContain('See the offers');
