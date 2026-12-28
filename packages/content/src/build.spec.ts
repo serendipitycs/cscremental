@@ -470,6 +470,21 @@ describe('contract and season content', () => {
 		]);
 	});
 
+	it('rejects weekly contracts that need aiming', () => {
+		const aiming = { type: 'range', goal: { kind: 'streak', target: 20 } };
+		const files = { ...base, 'contracts/extra.json': weekly('extra', aiming) };
+		expect(issuesOf(files)).toEqual(["contracts/extra.json: a weekly contract can't need aiming"]);
+	});
+
+	it('says the target of every shipped contract in its text', () => {
+		const { contracts } = loadContent();
+		expect(contracts.size).toBeGreaterThan(0);
+		for (const { description, goal } of contracts.values()) {
+			const shown = goal.kind === 'income' ? `${goal.target / 60} minutes` : `${goal.target}`;
+			expect(description).toMatch(new RegExp(`\\b${shown}\\b`));
+		}
+	});
+
 	it('rejects a goal that does not fit the type', () => {
 		const files = (change: object) => ({
 			...base,

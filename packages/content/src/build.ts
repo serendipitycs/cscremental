@@ -290,9 +290,13 @@ function findAliasIssues(aliases: readonly Alias[]): string[] {
 /** Every day needs enough to deal, also between seasons and for players who don't aim. */
 function findContractIssues({ contracts, seasons }: Content): string[] {
 	const issues: string[] = [];
-	for (const { id, seasonId } of contracts.values()) {
+	for (const { id, cadence, type, seasonId } of contracts.values()) {
 		if (seasonId !== undefined && !seasons.has(seasonId)) {
 			issues.push(`contracts/${id}.json: unknown season "${seasonId}"`);
+		}
+		// A weekly one can't be swapped, so it would block players who don't aim.
+		if (cadence === 'weekly' && type === 'range') {
+			issues.push(`contracts/${id}.json: a weekly contract can't need aiming`);
 		}
 	}
 

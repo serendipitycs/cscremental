@@ -1,0 +1,11 @@
+{
+	"id": "cups-extra-large",
+	"name": "Trophy Shelf",
+	"description": "Win 5 cups.",
+	"cadence": "daily",
+	"type": "team",
+	"goal": {
+		"kind": "cups",
+		"target": 5
+	}
+}

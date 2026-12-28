@@ -1,0 +1,11 @@
+{
+	"id": "weekly-cups-large",
+	"name": "Cup Marathon",
+	"description": "Win 25 cups.",
+	"cadence": "weekly",
+	"type": "team",
+	"goal": {
+		"kind": "cups",
+		"target": 25
+	}
+}

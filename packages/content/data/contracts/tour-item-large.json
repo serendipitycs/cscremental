@@ -1,0 +1,12 @@
+{
+	"id": "tour-item-large",
+	"name": "Team Uniform",
+	"description": "Win 3 cups with an item from this Tour equipped.",
+	"cadence": "daily",
+	"type": "loadout",
+	"goal": {
+		"kind": "cupsWearing",
+		"wearing": "tourItem",
+		"target": 3
+	}
+}

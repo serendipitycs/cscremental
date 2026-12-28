@@ -1,0 +1,11 @@
+{
+	"id": "weekly-cups-small",
+	"name": "Long Bracket",
+	"description": "Win 15 cups.",
+	"cadence": "weekly",
+	"type": "team",
+	"goal": {
+		"kind": "cups",
+		"target": 15
+	}
+}

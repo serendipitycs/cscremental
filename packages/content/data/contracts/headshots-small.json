@@ -1,0 +1,11 @@
+{
+	"id": "headshots-small",
+	"name": "Head Start",
+	"description": "Land 40 headshots in the aim range. Five lanes has no headshots.",
+	"cadence": "daily",
+	"type": "range",
+	"goal": {
+		"kind": "headshots",
+		"target": 40
+	}
+}

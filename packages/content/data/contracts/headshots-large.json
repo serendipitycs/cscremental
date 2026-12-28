@@ -1,0 +1,11 @@
+{
+	"id": "headshots-large",
+	"name": "Sharp Eye",
+	"description": "Land 80 headshots in the aim range. Five lanes has no headshots.",
+	"cadence": "daily",
+	"type": "range",
+	"goal": {
+		"kind": "headshots",
+		"target": 80
+	}
+}

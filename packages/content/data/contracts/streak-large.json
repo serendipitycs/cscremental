@@ -1,0 +1,11 @@
+{
+	"id": "streak-large",
+	"name": "Locked In",
+	"description": "Reach a streak of 20 hits in the aim range.",
+	"cadence": "daily",
+	"type": "range",
+	"goal": {
+		"kind": "streak",
+		"target": 20
+	}
+}
