@@ -3,7 +3,7 @@ import { formatWait } from '@cscremental/format';
 import { serializeGame } from '@cscremental/save';
 import { createGameState, nextCup, num, TICKS_PER_SECOND, type GameState } from '@cscremental/sim';
 import { samples } from '@cscremental/sim/samples';
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './test.ts';
 
 const content = loadContent();
@@ -48,6 +48,24 @@ function rangeWithCup(elapsedTicks: number): GameState {
 			treeLevels,
 		},
 	};
+}
+
+/** Nothing in it is cut off, and the page doesn't scroll sideways. */
+async function expectToFit(element: Locator) {
+	const overflow = await element.evaluate((node) => {
+		const root = document.documentElement;
+		const parts = [node, ...node.querySelectorAll('*')];
+		return {
+			page: root.scrollWidth - root.clientWidth,
+			right:
+				Math.max(...parts.map((part) => part.getBoundingClientRect().right)) - root.clientWidth,
+			text: node.scrollWidth - node.clientWidth,
+			height: node.scrollHeight - node.clientHeight,
+		};
+	});
+	for (const [side, pixels] of Object.entries(overflow)) {
+		expect(pixels, side).toBeLessThanOrEqual(0);
+	}
 }
 
 /** Lets time pass until something like this stands fully inside the range. */
@@ -165,6 +183,46 @@ for (const { win, circuit, bestCircuit, freeCases } of [
 		await page.clock.runFor(1500);
 		await expect(page.locator('.range-cup-news')).toHaveText(news);
 	});
+}
+
+for (const width of [320, 390]) {
+	for (const { win, ascensions, bestCircuit, freeCases } of [
+		{ win: 'first', ascensions: 0, bestCircuit: 0, freeCases: ['Free Warmup Case'] },
+		{ win: 'later', ascensions: 1, bestCircuit: 1, freeCases: [] },
+	]) {
+		test(`fits the rewards of a ${win} Championship win at ${width} px`, async ({ page }) => {
+			await page.setViewportSize({ width, height: 844 });
+			const { run, permanent } = samples.fullTeam;
+			const started: GameState = {
+				...samples.fullTeam,
+				run: { ...run, startCircuit: 1, circuit: 1, cupsWon: 5, activeCup: { elapsedTicks: 0 } },
+				permanent: { ...permanent, ascensions, bestCircuit },
+			};
+			const elapsedTicks = nextCup(started, content)!.ticks - 10;
+			const nearWin = { ...started, run: { ...started.run, activeCup: { elapsedTicks } } };
+			const rewards = ['×1.5 team income', ...freeCases, 'Lets you ascend'];
+			const news = ['Championship won', ...rewards].join(' · ');
+
+			await openWith(page, nearWin, '/#team/cups');
+			const goal = page.getByRole('list', { name: 'What it brings' });
+			await expect(goal.getByRole('listitem')).toHaveText(rewards);
+			await expectToFit(goal);
+			const row = page.locator('.cups-ladder li').filter({ hasText: 'Championship' });
+			await expect(row).toContainText(rewards.join(' · '));
+			await expectToFit(row);
+			await page.clock.runFor(1500);
+			await expect(page.locator('.cups-news')).toHaveText(news);
+			await expectToFit(page.locator('.cups-news'));
+
+			await page.goto('/#range');
+			// Starts again from the save from before the win.
+			await page.reload();
+			await expect(page.getByRole('region', { name: 'Cup' })).toContainText('1s left');
+			await page.clock.runFor(1500);
+			await expect(page.locator('.range-cup-news')).toHaveText(news);
+			await expectToFit(page.locator('.range-cup-news'));
+		});
+	}
 }
 
 test('says that Hold to Fire opens the first seat, then points to the team', async ({ page }) => {

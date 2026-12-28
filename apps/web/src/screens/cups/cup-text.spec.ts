@@ -75,3 +75,39 @@ describe('the free cases of a circuit cup', () => {
 		}
 	});
 });
+
+describe('the free case of the Championship', () => {
+	/** One tick before the win. */
+	const aboutToWin = (ascensions: number, bestCircuit: number): GameState => ({
+		...samples.fullTeam,
+		run: {
+			...samples.fullTeam.run,
+			startCircuit: 1,
+			circuit: 1,
+			cupsWon: content.cups.size - 1,
+			activeCup: { elapsedTicks: 1e6 },
+		},
+		permanent: { ...samples.fullTeam.permanent, ascensions, bestCircuit },
+	});
+
+	it.each([
+		['the first win', 0, 0, 1, ' · Free box'],
+		['a win in a later run', 1, 1, 0, ''],
+	])('matches the rules for %s', (_, ascensions, best, given, text) => {
+		const before = aboutToWin(ascensions, best);
+		const { state: after, events } = advance(before, content, 1);
+		const paid = events.filter((event) => event.type === 'freeCase');
+		expect(paid).toMatchObject(given > 0 ? [{ caseId: 'box', count: given }] : []);
+
+		const rewards = `×1.5 team income${text} · Lets you ascend`;
+		expect(cupRewards(before, content, 'championship', multiplier).join(' · ')).toBe(rewards);
+		for (const state of [before, after]) {
+			const news = events.map((event) => cupWonNews(event, { state, content, multiplier }));
+			expect(news.filter((line) => line !== null)).toEqual([`championship won · ${rewards}`]);
+		}
+	});
+
+	it('is already named before the cup that puts the case on sale', () => {
+		expect(cupRewards(samples.start, content, 'championship', multiplier)).toContain('Free box');
+	});
+});

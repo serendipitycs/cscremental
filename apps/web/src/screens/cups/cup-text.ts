@@ -40,7 +40,9 @@ export function cupRewards(
 	}
 	const reward = content.cases.get(cup.rewardCaseId ?? '');
 	if (reward) rewards.push(`Free ${reward.name}`);
-	if ([...content.cups.keys()].at(-1) === cup.id) rewards.push('Lets you ascend');
+	if (cup.id === lastCupId(content)) {
+		rewards.push(...bestCircuitCases(state, content, newCircuits, multiplier), 'Lets you ascend');
+	}
 	return rewards;
 }
 
@@ -57,13 +59,29 @@ function circuitRewards(
 	const gained = circuitMultiplier(after, content).div(circuitMultiplier(before, content));
 	if (gained.gt(1)) rewards.push(`${multiplier(gained)} team income`);
 	rewards.push(`Opens the Circuit ${circuit} source`);
-	// Only a new best pays cases: one for each circuit above the old one, skipped ones included.
-	const lootCase = newCircuits > 0 ? newestCase(after, content) : null;
-	if (lootCase) {
-		const count = newCircuits > 1 ? ` ${multiplier(num(newCircuits))}` : '';
-		rewards.push(`Free ${lootCase.name}${count}`);
-	}
+	rewards.push(...bestCircuitCases(state, content, newCircuits, multiplier));
 	return rewards;
+}
+
+/** Only a new best pays cases: one for each circuit above the old one, skipped ones included. */
+function bestCircuitCases(
+	state: GameState,
+	content: Content,
+	newCircuits: number,
+	multiplier: (value: Num) => string,
+): string[] {
+	if (newCircuits <= 0) return [];
+	// Cups put cases on sale, and by the end of a circuit all of them are won.
+	const cupsWon = Math.max(state.run.cupsWon, content.cups.size);
+	const lootCase = newestCase({ ...state, run: { ...state.run, cupsWon } }, content);
+	if (!lootCase) return [];
+	const count = newCircuits > 1 ? ` ${multiplier(num(newCircuits))}` : '';
+	return [`Free ${lootCase.name}${count}`];
+}
+
+/** The cup that finishes the first circuit. */
+function lastCupId(content: Content): string | null {
+	return [...content.cups.keys()].at(-1) ?? null;
 }
 
 function withCircuit(state: GameState, circuit: number): GameState {
@@ -79,15 +97,19 @@ export function cupWonNews(
 		multiplier,
 	}: { state: GameState; content: Content; multiplier: (value: Num) => string },
 ): string | null {
-	if (event.type === 'cupWon' && event.cupId !== null) {
-		const rewards = cupRewards(state, content, event.cupId, multiplier, event.circuit);
-		return [`${cupName(event, content)} won`, ...rewards].join(' · ');
+	const last = lastCupId(content);
+	if (event.type === 'cupWon' && event.cupId !== null && event.cupId !== last) {
+		return message(event.cupId, event.circuit);
 	}
-	// Circuit cups wait for this event, which follows at once and knows how many cases the win pays.
-	if (event.type === 'circuitWon' && event.circuit > 1) {
-		const { circuit, newCircuits } = event;
-		const rewards = cupRewards(state, content, null, multiplier, circuit, newCircuits);
-		return [`${cupName({ cupId: null, circuit }, content)} won`, ...rewards].join(' · ');
+	// The last cup of a circuit waits for this event, which follows at once and knows how many cases
+	// the win pays.
+	if (event.type === 'circuitWon') {
+		return message(event.circuit === 1 ? last : null, event.circuit, event.newCircuits);
 	}
 	return null;
+
+	function message(cupId: string | null, circuit: number, newCircuits?: number): string {
+		const rewards = cupRewards(state, content, cupId, multiplier, circuit, newCircuits);
+		return [`${cupName({ cupId, circuit }, content)} won`, ...rewards].join(' · ');
+	}
 }
