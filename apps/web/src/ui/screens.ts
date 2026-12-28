@@ -36,6 +36,8 @@ export interface ScreenDefinition {
 	readonly isOpen?: (state: GameState) => boolean;
 	/** Called for every event, also while the screen is closed. */
 	readonly onEvent?: (event: GameEvent) => void;
+	/** Called when an import, a backup or a fresh start replaces the game. Forget its events here. */
+	readonly onNewGame?: () => void;
 	readonly Component: ComponentType<ScreenProps>;
 }
 

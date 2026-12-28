@@ -64,6 +64,24 @@ test('chooses an item with the keyboard and tells what came', async ({ page }) =
 	await expect(heading(page, 'harbor')).toBeFocused();
 });
 
+test('forgets the news of a game that an import replaced', async ({ page }) => {
+	await openSample(page, 'tourItemChoice', 'settings');
+	await page.getByRole('button', { name: 'Export' }).click();
+	const save = await page.getByLabel('Save text').inputValue();
+	await page.getByRole('link', { name: 'Tour' }).click();
+	await page.getByRole('button', { name: 'Take harbor-gloves' }).click();
+	await expect(page.getByText('harbor-gloves is yours')).toBeVisible();
+
+	await page.getByRole('link', { name: 'Settings' }).first().click();
+	await page.getByLabel('Save text').fill(save);
+	page.once('dialog', (dialog) => void dialog.accept());
+	await page.getByRole('button', { name: 'Import' }).click();
+	await expect(page.getByText('Save imported.')).toBeVisible();
+	await page.getByRole('link', { name: 'Tour' }).click();
+	await expect(panel(page, 'Choose an item')).toBeVisible();
+	await expect(page.getByText('is yours')).toHaveCount(0);
+});
+
 test('tells which contract finished on another screen', async ({ page }) => {
 	await openSample(page, 'tourItemChoice', 'team/cups');
 	const training = panel(page, 'Training');

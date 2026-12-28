@@ -1,5 +1,9 @@
-import { expect, it, vi } from 'vitest';
-import { TourNews } from './tour-news.ts';
+import { exportSave, MemoryStorage, serializeGame } from '@cscremental/save';
+import { tourContent, tourSamples } from '@cscremental/sim/tour-samples';
+import { describe, expect, it, vi } from 'vitest';
+import { GameSession } from '../../game/session.ts';
+import screen from './screen.ts';
+import { tourNews, TourNews } from './tour-news.ts';
 
 it('keeps what Tours brought until the player has read it', () => {
 	const news = new TourNews();
@@ -33,4 +37,50 @@ it('tells only once that Tour cups were won', () => {
 	news.record(finished);
 	news.record(won);
 	expect(news.get()).toEqual([finished, won]);
+});
+
+describe('when another game replaces this one', () => {
+	const now = Date.parse('2027-02-22T12:00:00Z');
+	const otherGame = serializeGame(tourSamples.tourStart, now);
+
+	/** A game that just told about an item, connected to the screen as in the shell. */
+	async function openWithNews(): Promise<GameSession> {
+		tourNews.clear();
+		const session = await GameSession.open({
+			content: tourContent,
+			storage: new MemoryStorage(),
+			now: () => now,
+			createSeed: () => 'new',
+			startFrom: tourSamples.tourItemChoice,
+		});
+		session.subscribeToEvents(screen.onEvent);
+		session.subscribeToNewGame(screen.onNewGame);
+		session.dispatch({ type: 'chooseTourItem', itemId: 'harbor-gloves' });
+		expect(tourNews.get()).toMatchObject([{ type: 'tourItemChosen' }]);
+		return session;
+	}
+
+	it('forgets the news after an import', async () => {
+		const session = await openWithNews();
+		await session.importText(exportSave(otherGame));
+		expect(tourNews.get()).toEqual([]);
+	});
+
+	it('keeps the news when an import fails', async () => {
+		const session = await openWithNews();
+		await expect(session.importText('nonsense')).rejects.toThrow();
+		expect(tourNews.get()).toHaveLength(1);
+	});
+
+	it('forgets the news after restoring a backup', async () => {
+		const session = await openWithNews();
+		await session.restoreBackup({ text: otherGame, savedAt: now, keptAt: now, versions: 'old' });
+		expect(tourNews.get()).toEqual([]);
+	});
+
+	it('forgets the news after starting over', async () => {
+		const session = await openWithNews();
+		await session.startOver();
+		expect(tourNews.get()).toEqual([]);
+	});
 });
