@@ -41,7 +41,7 @@ export interface TourState {
 	readonly swapUsed: boolean;
 	/** By season id, and kept for good. Seasons without an entry were never played. */
 	readonly seasons: Readonly<Record<string, SeasonProgress>>;
-	/** Starts again whenever a season starts or ends. */
+	/** Waits during a season and goes on after it, so a clock that is briefly wrong loses nothing. */
 	readonly offSeason: OffSeasonProgress;
 	readonly itemChoices: readonly ItemChoice[];
 	/** Kind of cosmetic to the id of the one in use. Those owned follow from the Marks. */

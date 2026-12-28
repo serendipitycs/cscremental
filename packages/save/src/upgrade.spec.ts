@@ -26,7 +26,7 @@ const saveOf = (run: number, permanent: number) =>
 		permanent: JSON.parse(read(`permanent-v${permanent}.json`)) as unknown,
 	});
 
-/** Late in the game, exported by the last version of the game before run 3 and permanent 4. */
+/** Late in the game, exported by a version of the game that saved run 2 and permanent 3. */
 const lateExport = read('export-run-v2-permanent-v3.txt');
 
 /** Exports had no checksum at first. */
