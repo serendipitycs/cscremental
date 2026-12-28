@@ -5,6 +5,7 @@ import { ItemIcon } from '../../art/items/ItemIcon.tsx';
 import { ItemTile } from '../../ui/ItemTile.tsx';
 import type { ScreenProps } from '../../ui/screens.ts';
 import { viewStacks, type Show, type Sort, type Stack, type View } from './collection.ts';
+import { copiesOfItems } from './count.ts';
 import { Glyph } from './Glyph.tsx';
 import { SLOT_NAMES } from './names.ts';
 import { wearText } from './wear.ts';
@@ -42,8 +43,7 @@ export function Inventory({ stacks, content, selectedKey, onSelect }: Props) {
 			<header>
 				<h2>Inventory</h2>
 				<p className="muted">
-					{total === 1 ? '1 copy' : `${total.toLocaleString('en')} copies`} of{' '}
-					{new Set(stacks.map(({ item }) => item.id)).size} items
+					{copiesOfItems(total, new Set(stacks.map(({ item }) => item.id)).size)}
 				</p>
 			</header>
 			<div className="loadout-filters">
@@ -104,7 +104,8 @@ interface TileProps {
 }
 
 const StackTile = memo(function StackTile({ stack, isSelected, onSelect }: TileProps) {
-	const { key, item, stars, copies, best, worn, locked, combines } = stack;
+	const { key, item, stars, copies, best, worn, slotLocked, locked, combines } = stack;
+	const inUse = worn - slotLocked;
 	return (
 		<li className="loadout-stack" data-selected={isSelected}>
 			<ItemTile
@@ -117,7 +118,10 @@ const StackTile = memo(function StackTile({ stack, isSelected, onSelect }: TileP
 			/>
 			<p className="loadout-stack-signs">
 				{combines > 0 && <span className="loadout-ready">Combine</span>}
-				{worn > 0 && <span>{worn} in use</span>}
+				{inUse > 0 && <span>{inUse} in use</span>}
+				{slotLocked > 0 && (
+					<span>{slotLocked === 1 ? 'Slot locked' : `${slotLocked} slot locked`}</span>
+				)}
 				{locked > 0 && (
 					<span>
 						<Glyph name="locked" /> {locked}

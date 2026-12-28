@@ -1,6 +1,7 @@
 import { num } from '@cscremental/sim';
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
+import { expectedIncome } from '../../game/recent-shooting.ts';
 import type { ScreenProps } from '../../ui/screens.ts';
 import { useFormat } from '../../ui/use-format.ts';
 import { AscendDialog } from './AscendDialog.tsx';
@@ -19,6 +20,7 @@ const NEWS_MILLISECONDS = 10_000;
 export function CupsScreen(props: ScreenProps) {
 	const { snapshot, content, dispatch } = props;
 	const { state } = snapshot;
+	const perSecond = expectedIncome(snapshot, content);
 	const [askedAfter, setAskedAfter] = useState<number | null>(null);
 	const goal = useRef<HTMLHeadingElement>(null);
 	const news = useNews(props);
@@ -32,13 +34,14 @@ export function CupsScreen(props: ScreenProps) {
 			<GoalPanel
 				state={state}
 				content={content}
+				perSecond={perSecond}
 				headingRef={goal}
 				onEnterCup={() => dispatch({ type: 'enterCup' })}
 				onAscend={askToAscend}
 			/>
 			<div className="cups-main">
 				<IncomePanel state={state} content={content} />
-				<TrainingPanel state={state} content={content} dispatch={dispatch} />
+				<TrainingPanel {...{ state, content, perSecond, dispatch }} />
 			</div>
 			<div className="cups-side">
 				<CupsPanel state={state} content={content} />

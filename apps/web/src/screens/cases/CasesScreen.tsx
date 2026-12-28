@@ -6,7 +6,6 @@ import {
 	countOf,
 	dropChances,
 	hasTreeUnlock,
-	incomePerSecond,
 	RESTOCK_SECONDS,
 	SEATS,
 	ticksUntilRestock,
@@ -15,6 +14,7 @@ import {
 	type OwnedCopy,
 } from '@cscremental/sim';
 import { useState, useSyncExternalStore } from 'react';
+import { expectedIncome } from '../../game/recent-shooting.ts';
 import { Choice } from '../../ui/Choice.tsx';
 import { Icon } from '../../ui/Icon.tsx';
 import { PriceButton } from '../../ui/PriceButton.tsx';
@@ -53,7 +53,7 @@ export function CasesScreen({ snapshot, content, dispatch }: ScreenProps) {
 	// After the first ascension, this is the only thing that keeps cases off sale.
 	const needsTeam = permanent.ascensions > 0 && SEATS.some((seat) => run.recruits[seat] === null);
 	const canBulk = hasTreeUnlock(state, content, 'bulkOpening');
-	const income = incomePerSecond(state, content);
+	const perSecond = expectedIncome(snapshot, content);
 	const stock = caseStock(state);
 	const restock = ticksUntilRestock(state);
 	const bulkCount = Math.min(BULK_BUY, stock ?? Infinity);
@@ -134,7 +134,6 @@ export function CasesScreen({ snapshot, content, dispatch }: ScreenProps) {
 							)}
 							{buyCounts.map((count) => {
 								const price = casePrice(state, content, chosen.id, count);
-								const perSecond = income.team.add(income.focus);
 								return (
 									price && (
 										<PriceButton
