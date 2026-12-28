@@ -18,16 +18,10 @@ interface Props {
 	range: RangeState;
 	impacts: readonly ShownImpact[];
 	shooting: Pick<ReturnType<typeof useShooting>, 'shoot' | 'stageHandlers'>;
-	isNew: boolean;
 	/** Set while the player is out of the team, because nobody can shoot then. */
 	onSubIn: (() => void) | null;
 }
 
-const HOW_TO = {
-	mouse: 'Click the targets. Heads pay double.',
-	touch: 'Tap the targets. Heads pay double.',
-	lanes: 'When a lane lights up, press its number or tap it.',
-};
 const HOW_TO_RELOAD = {
 	mouse: 'Empty. Click or press R to reload.',
 	touch: 'Empty. Tap to reload.',
@@ -36,11 +30,11 @@ const HOW_TO_RELOAD = {
 /** A target dims for this long before it leaves. */
 const LEAVING_TICKS = 4;
 
-export function Stage({ range, impacts, shooting, isNew, onSubIn }: Props) {
+export function Stage({ range, impacts, shooting, onSubIn }: Props) {
 	const { mode, targets, ammo, reloadTicksLeft } = range;
 	const isReloading = reloadTicksLeft !== null;
 	const lit = new Set(targets.map(({ lane }) => lane));
-	const message = onSubIn ? null : messageFor(range, isNew);
+	const message = onSubIn ? null : messageFor(range);
 
 	return (
 		<div
@@ -129,8 +123,8 @@ function laneLabel(lane: number, targets: readonly Target[]): string {
 	return `Lane ${lane + 1}, target up${hits > 1 ? `, ${hits} hits` : ''}`;
 }
 
-function messageFor({ mode, ammo, reloadTicksLeft }: RangeState, isNew: boolean): string | null {
+function messageFor({ mode, ammo, reloadTicksLeft }: RangeState): string | null {
 	if (reloadTicksLeft !== null) return 'Reloading';
 	if (ammo === 0) return HOW_TO_RELOAD[mode];
-	return isNew ? HOW_TO[mode] : null;
+	return null;
 }

@@ -1,5 +1,5 @@
+import { createGameState, num, type GameState } from '@cscremental/sim';
 import { sampleContent as content, samples } from '@cscremental/sim/samples';
-import { num, type GameState } from '@cscremental/sim';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
@@ -20,6 +20,22 @@ function show(state: GameState, hasTeam: boolean): string {
 }
 
 describe('AimUpgrades', () => {
+	it('says that Hold to Fire opens the first seat', () => {
+		const html = show(createGameState('seed'), false);
+		expect(html).toContain('Opens the entry seat, which starts the team.');
+	});
+
+	it('points to the team once that seat is open and empty', () => {
+		const html = show(samples.aiming, false);
+		expect(html).toContain('The entry seat is open.');
+		expect(html).toContain('href="#team/recruits"');
+		expect(html).toContain('Sign a recruit on Team');
+	});
+
+	it('stops pointing once a recruit is signed', () => {
+		expect(show(samples.twoRecruits, true)).not.toContain('Sign a recruit on Team');
+	});
+
 	it('promises more pay per hit while hits still add money', () => {
 		expect(show(samples.aiming, true)).toMatch(/→ .+ a hit/);
 		expect(show(samples.aiming, true)).not.toContain('doesn’t raise income');
