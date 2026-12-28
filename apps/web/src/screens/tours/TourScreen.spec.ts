@@ -116,7 +116,9 @@ describe('the Tour cup', () => {
 	});
 
 	it('needs a full team', () => {
-		const html = show(withRun(tourSamples.tourStart, { recruits: {} }));
+		const html = show(
+			withRun(tourSamples.tourStart, { recruits: createGameState('new').run.recruits }),
+		);
 		expect(html).toContain('Sign all five recruits');
 		expect(html).not.toContain('Enter for');
 	});

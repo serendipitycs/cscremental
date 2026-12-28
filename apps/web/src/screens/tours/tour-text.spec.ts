@@ -30,8 +30,14 @@ it('names every kind of reward', () => {
 	expect(text({ kind: 'cases', count: 2 })).toBe('harbor-box ×2');
 	expect(text({ kind: 'cosmetic', cosmeticId: 'harbor-look-1' })).toBe('harbor-look-1');
 	expect(text({ kind: 'cosmetic', cosmeticId: 'gone' })).toBe('Cosmetic');
+	expect(text(content.seasons.get('harbor')!.track.at(-1)!)).toBe('Signature look');
 	expect(text({ kind: 'renown', bestRuns: 1 })).toBe('+950 Renown');
 	expect(text({ kind: 'itemChoice', rarity: 'pink' })).toBe('Pink item of your choice');
+});
+
+it('tells that the signature look came', () => {
+	const reward = { kind: 'signatureLook', cosmeticIds: ['harbor-signature-badgeframe'] } as const;
+	expect(newsText({ type: 'tourReward', reward }, content)).toBe('New signature look');
 });
 
 it('tells what a contract paid, also when content no longer has it', () => {
