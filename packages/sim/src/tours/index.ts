@@ -102,22 +102,16 @@ function open(state: GameState, content: Content): GameState {
 
 /** Closed-game income has no fact, because it would finish a contract without playing. */
 function factsOf(state: GameState, event: GameEvent, content: Content): ContractFact[] {
-	switch (event.type) {
-		case 'targetHit': {
-			const facts: ContractFact[] = [{ kind: 'streak', hits: event.streak }];
-			if (event.zone === 'head') facts.push({ kind: 'headshot' });
-			if (event.pay.gt(0) && wantsIncome(state, content)) {
-				facts.push({ kind: 'incomeEarned', seconds: secondsOfIncome(state, content, event.pay) });
-			}
-			return facts;
-		}
-		case 'cupWon':
-			return [{ kind: 'cupWon', itemIds: wornItemIds(state, content) }];
-		case 'recruitTrained':
-			return [{ kind: 'recruitTrained', level: event.level }];
-		default:
-			return [];
+	if (event.type === 'cupWon') return [{ kind: 'cupWon', itemIds: wornItemIds(state, content) }];
+	if (event.type === 'recruitTrained') return [{ kind: 'recruitTrained', level: event.level }];
+	if (event.type !== 'targetHit') return [];
+
+	const facts: ContractFact[] = [{ kind: 'streak', hits: event.streak }];
+	if (event.zone === 'head') facts.push({ kind: 'headshot' });
+	if (event.pay.gt(0) && wantsIncome(state, content)) {
+		facts.push({ kind: 'incomeEarned', seconds: secondsOfIncome(state, content, event.pay) });
 	}
+	return facts;
 }
 
 /** Without a recruit there is no income to measure money in. */
