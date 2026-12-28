@@ -3,7 +3,6 @@ import { formatReadyIn, formatWait } from '@cscremental/format';
 import {
 	canAscend,
 	cupBlocker,
-	incomePerSecond,
 	renownOnAscend,
 	TICKS_PER_SECOND,
 	type GameState,
@@ -20,6 +19,8 @@ import { savedShare } from './training.ts';
 interface Props {
 	state: GameState;
 	content: Content;
+	/** The income to expect, for the time until something is affordable. */
+	perSecond: Num;
 	headingRef: Ref<HTMLHeadingElement>;
 	onEnterCup: () => void;
 	onAscend: () => void;
@@ -34,7 +35,8 @@ interface GoalView {
 }
 
 /** The first thing on the screen: what to do next, what it brings and how far away it is. */
-export function GoalPanel({ state, content, headingRef, onEnterCup, onAscend }: Props) {
+export function GoalPanel(props: Props) {
+	const { state, content, perSecond, headingRef, onEnterCup, onAscend } = props;
 	const { amount, multiplier, whole } = useFormat();
 	const goal = nextGoal(state, content);
 	const { title, text, rewards = [], meter, action } = describe();
@@ -169,13 +171,12 @@ export function GoalPanel({ state, content, headingRef, onEnterCup, onAscend }: 
 	}
 
 	function saving(price: Num): ReactNode {
-		const { team, focus } = incomePerSecond(state, content);
 		const { money } = state.run;
 		return (
 			<Meter
 				label={`${amount(money)} of ${amount(price)}`}
 				value={savedShare(money, price)}
-				text={formatReadyIn({ price, money, perSecond: team.add(focus) }) ?? 'earn it by aiming'}
+				text={formatReadyIn({ price, money, perSecond }) ?? 'earn it by aiming'}
 			/>
 		);
 	}
