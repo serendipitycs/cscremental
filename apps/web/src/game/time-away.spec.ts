@@ -6,7 +6,7 @@ import {
 	type KeyValueStore,
 	type SaveStorage,
 } from '@cscremental/save';
-import { awayShare, createGameState, num, teamIncome } from '@cscremental/sim';
+import { awayShare, createGameState, num, teamIncome, type GameState } from '@cscremental/sim';
 import { sampleContent, samples } from '@cscremental/sim/samples';
 import { describe, expect, it } from 'vitest';
 import { GameSession } from './session.ts';
@@ -17,7 +17,11 @@ const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 const NOON = new Date(2026, 11, 27, 12).getTime();
 
-const saved = samples.fullTeam;
+/** Without the Coach, who would spend the money that these tests count. */
+const saved: GameState = {
+	...samples.fullTeam,
+	permanent: { ...samples.fullTeam.permanent, coachUnlocked: false },
+};
 const income = teamIncome(saved, sampleContent);
 const awayIncome = income.mul(awayShare(saved, sampleContent));
 
