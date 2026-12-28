@@ -78,6 +78,7 @@ public, also for screens. A comment that starts with "Missing" says what isn't b
 For tests, `content.fixture.ts` has content of every kind and `samples.fixture.ts` has states from
 the first minute to ascension 100. Screens import them from `@cscremental/sim/samples`. With
 `npm run dev`, `/?sample=fullTeam` opens the app in one of those states, without touching the save.
+States with a season are in `@cscremental/sim/tour-samples`, such as `/?sample=tourItemChoice`.
 Screens get the result and events of a command from `dispatch` in their `ScreenProps`, and every
 event, also those that happen by themselves, from `subscribeToEvents`.
 

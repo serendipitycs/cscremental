@@ -6,7 +6,7 @@ import { countOf, type GameState, type OwnedCopy } from '../state.ts';
 import { hasTreeUnlock } from '../tree/index.ts';
 import { dropCopies } from './drops.ts';
 import { RANGE_CASES } from './numbers.ts';
-import { casePrice, newestCase } from './price.ts';
+import { casePrice, newestCase, newestNormalCase } from './price.ts';
 import { caseStock } from './stock.ts';
 
 export { dropChances, type DropChance } from './drops.ts';
@@ -32,7 +32,7 @@ export type CaseEvent =
 			readonly type: 'freeCase';
 			readonly caseId: string;
 			readonly count: number;
-			readonly reason: 'cup' | 'newBestCircuit' | 'range';
+			readonly reason: 'cup' | 'newBestCircuit' | 'range' | 'tour';
 	  };
 
 export const caseRules: FeatureRules<CaseCommand> = {
@@ -72,6 +72,10 @@ export const caseRules: FeatureRules<CaseCommand> = {
 			if (!lootCase) return state;
 			// Circuits that the team skipped count too, once it wins one above them.
 			return giveCases(state, lootCase.id, event.newCircuits, 'newBestCircuit', rules);
+		}
+		if (event.type === 'tourReward' && event.reward.kind === 'cases') {
+			const caseId = event.reward.caseId ?? newestNormalCase(rules.content)?.id;
+			return caseId ? giveCases(state, caseId, event.reward.count, 'tour', rules) : state;
 		}
 		return event.type === 'autoAscended' ? openWaitingCases(state, rules) : state;
 	},
@@ -115,7 +119,7 @@ function giveCases(
 	state: GameState,
 	caseId: string,
 	count: number,
-	reason: 'cup' | 'newBestCircuit',
+	reason: 'cup' | 'newBestCircuit' | 'tour',
 	rules: Rules,
 ): GameState {
 	rules.emit({ type: 'freeCase', caseId, count, reason });

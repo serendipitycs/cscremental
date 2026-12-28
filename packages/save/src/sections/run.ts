@@ -1,7 +1,7 @@
 import { serializeNum, type RunState } from '@cscremental/sim';
 import { z } from 'zod';
 import type { Migration, Section } from '../section.ts';
-import { amount, count, perSeat, seat, slot } from './fields.ts';
+import { amount, count, offer, perSeat, seat, squadJob } from './fields.ts';
 
 /** Adds circuits, cups and the team, all as at the start of a run. Money and upgrades stay. */
 const addTeamAndCups: Migration = (data) => ({
@@ -18,7 +18,17 @@ const addTeamAndCups: Migration = (data) => ({
 	player: { seat: 'leader', isIn: true },
 });
 
-const offer = z.object({ aliasId: z.string(), favouriteSlot: slot, traitId: z.string() });
+/** Adds the Tour cup and what the later unlocks keep for one run, all unused. */
+const addTourCupAndUnlocks: Migration = (data) => ({
+	...(data as object),
+	tourCup: null,
+	tourCupsWon: 0,
+	squad: null,
+	maps: { pairs: [], chosen: null },
+	rival: null,
+	graduateSeat: null,
+});
+
 const recruit = offer.extend({
 	caliber: z.number().nonnegative(),
 	trainingLevel: z.int().positive(),
@@ -26,7 +36,7 @@ const recruit = offer.extend({
 
 export const runSection: Section<RunState> = {
 	name: 'run',
-	migrations: [addTeamAndCups],
+	migrations: [addTeamAndCups, addTourCupAndUnlocks],
 	schema: z.object({
 		tick: count,
 		money: amount,
@@ -41,6 +51,15 @@ export const runSection: Section<RunState> = {
 		recruits: perSeat(recruit.nullable()),
 		offers: perSeat(z.array(offer)),
 		player: z.object({ seat, isIn: z.boolean() }),
+		tourCup: z.object({ seasonId: z.string(), elapsedTicks: count }).nullable(),
+		tourCupsWon: count,
+		squad: z.object({ recruits: z.array(offer), job: squadJob }).nullable(),
+		maps: z.object({
+			pairs: z.array(z.tuple([z.string(), z.string()])),
+			chosen: z.string().nullable(),
+		}),
+		rival: z.object({ rivalId: z.string(), faced: z.boolean() }).nullable(),
+		graduateSeat: seat.nullable(),
 	}),
 	encode: (run) => ({ ...run, money: serializeNum(run.money) }),
 };

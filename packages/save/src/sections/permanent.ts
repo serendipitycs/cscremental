@@ -1,7 +1,7 @@
-import { nextUint32, serializeNum, type PermanentState } from '@cscremental/sim';
+import { nextUint32, RARITIES, serializeNum, type PermanentState } from '@cscremental/sim';
 import { z } from 'zod';
 import type { Migration, Section } from '../section.ts';
-import { amount, count, perSeat } from './fields.ts';
+import { amount, count, offer, perSeat, seat, slot, squadJob } from './fields.ts';
 
 const uint32 = z
 	.int()
@@ -76,6 +76,19 @@ const addWearsOfWaitingSpares: Migration = (data) => {
 	return { ...old, spares: Object.fromEntries(spares) as unknown };
 };
 
+/** Adds Tours and what the later unlocks keep, all unused. The rules open Tours when it's time. */
+const addToursAndUnlocks: Migration = (data) => ({
+	...(data as object),
+	tours: null,
+	squadJob: null,
+	mapPoints: {},
+	mapChoice: 'coach',
+	rivalWins: {},
+	rivalSlot: null,
+	academy: { prospect: null, offers: [], graduates: 0, lastGraduates: [] },
+	invitationals: { medals: {}, attempts: 0, loadouts: {} },
+});
+
 const wear = z.number().min(0).max(1);
 
 const copy = z.object({
@@ -86,6 +99,8 @@ const copy = z.object({
 	origin: z.discriminatedUnion('kind', [
 		z.object({ kind: z.literal('case'), caseId: z.string() }),
 		z.object({ kind: z.literal('spares') }),
+		z.object({ kind: z.literal('tour'), seasonId: z.string() }),
+		z.object({ kind: z.literal('rival'), rivalId: z.string() }),
 	]),
 	locked: z.boolean(),
 });
@@ -100,6 +115,39 @@ const loadout = z.object({
 });
 const spares = z.object({ count, bestWear: wear, laterWears: z.array(wear) });
 
+const contract = z.object({ contractId: z.string(), progress: z.number().nonnegative() });
+const tours = z.object({
+	rng: rngState,
+	contracts: z.array(contract),
+	swapUsed: z.boolean(),
+	seasons: z.record(
+		z.string(),
+		z.object({
+			marks: count,
+			finishedWeeklies: z.array(z.string()),
+			weeklyProgress: z.number().nonnegative(),
+		}),
+	),
+	offSeason: z.object({ marks: count, weekly: contract.nullable() }),
+	itemChoices: z.array(z.object({ seasonId: z.string(), rarity: z.enum(RARITIES) })),
+	looks: z.record(z.string(), z.string()),
+});
+
+const academy = z.object({
+	prospect: offer.extend({ seat }).nullable(),
+	offers: z.array(z.string()),
+	graduates: count,
+	lastGraduates: z.array(z.string()),
+});
+
+/** Doesn't check that the copies are still owned, because combining may have used them up. */
+const copyIds = perSeat(z.record(slot, z.int().positive().nullable()));
+const invitationals = z.object({
+	medals: z.record(z.string(), z.enum(['bronze', 'silver', 'gold'])),
+	attempts: count,
+	loadouts: z.record(z.string(), copyIds),
+});
+
 const isUnique = (values: readonly unknown[]) => new Set(values).size === values.length;
 
 const equippedIds = ({ loadouts }: Pick<PermanentState, 'loadouts'>) =>
@@ -109,7 +157,7 @@ const equippedIds = ({ loadouts }: Pick<PermanentState, 'loadouts'>) =>
 
 export const permanentSection: Section<PermanentState> = {
 	name: 'permanent',
-	migrations: [addWearAndLoadouts, addWearsOfWaitingSpares],
+	migrations: [addWearAndLoadouts, addWearsOfWaitingSpares, addToursAndUnlocks],
 	schema: z
 		.object({
 			rng: rngState,
@@ -128,6 +176,14 @@ export const permanentSection: Section<PermanentState> = {
 			starredAliases: perSeat(z.string().nullable()),
 			lastRunAliases: z.array(z.string()),
 			latestDay: z.iso.date().nullable(),
+			tours: tours.nullable(),
+			squadJob: squadJob.nullable(),
+			mapPoints: z.record(z.string(), z.number().nonnegative()),
+			mapChoice: z.enum(['coach', 'player']),
+			rivalWins: z.record(z.string(), count),
+			rivalSlot: slot.nullable(),
+			academy,
+			invitationals,
 		})
 		.refine(({ inventory }) => isUnique(inventory.map(({ id }) => id)), 'two copies share an id')
 		.refine(

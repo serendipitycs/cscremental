@@ -5,7 +5,8 @@
 	"type": "module",
 	"exports": {
 		".": "./src/index.ts",
-		"./samples": "./src/samples.fixture.ts"
+		"./samples": "./src/samples.fixture.ts",
+		"./tour-samples": "./src/tours/samples.fixture.ts"
 	},
 	"scripts": {
 		"typecheck": "tsc -p tsconfig.pure.json && tsc -p tsconfig.json"

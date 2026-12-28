@@ -1,0 +1,12 @@
+{
+	"id": "tour-item-small",
+	"name": "Tour Colors",
+	"description": "Win 1 cup with an item from this Tour equipped.",
+	"cadence": "daily",
+	"type": "loadout",
+	"goal": {
+		"kind": "cupsWearing",
+		"wearing": "tourItem",
+		"target": 1
+	}
+}

@@ -290,9 +290,15 @@ function findAliasIssues(aliases: readonly Alias[]): string[] {
 /** Every day needs enough to deal, also between seasons and for players who don't aim. */
 function findContractIssues({ contracts, seasons }: Content): string[] {
 	const issues: string[] = [];
-	for (const { id, seasonId } of contracts.values()) {
+	for (const { id, cadence, type, goal, seasonId } of contracts.values()) {
 		if (seasonId !== undefined && !seasons.has(seasonId)) {
 			issues.push(`contracts/${id}.json: unknown season "${seasonId}"`);
+		}
+		// Weekly ones come in order and can't be swapped, so one that a player can't do blocks the rest.
+		if (cadence !== 'weekly') continue;
+		if (type === 'range') issues.push(`contracts/${id}.json: a weekly one can't need aiming`);
+		if (needsTourItem(goal)) {
+			issues.push(`contracts/${id}.json: a weekly one can't need an item from the Tour`);
 		}
 	}
 
@@ -312,9 +318,11 @@ function findContractIssues({ contracts, seasons }: Content): string[] {
 }
 
 function needsSeason({ seasonId, goal }: Contract): boolean {
-	const usesTour =
-		goal.kind === 'tourCups' || (goal.kind === 'cupsWearing' && goal.wearing === 'tourItem');
-	return seasonId !== undefined || usesTour;
+	return seasonId !== undefined || goal.kind === 'tourCups' || needsTourItem(goal);
+}
+
+function needsTourItem(goal: Contract['goal']): boolean {
+	return goal.kind === 'cupsWearing' && goal.wearing === 'tourItem';
 }
 
 function findSeasonIssues({ seasons, contracts, cases, items }: Content): string[] {
@@ -333,7 +341,12 @@ function findSeasonIssues({ seasons, contracts, cases, items }: Content): string
 		}
 		previous = season;
 
-		if (!cases.has(season.caseId)) issues.push(`${file}: unknown case "${season.caseId}"`);
+		const lootCase = cases.get(season.caseId);
+		if (!lootCase) issues.push(`${file}: unknown case "${season.caseId}"`);
+		else if (!lootCase.laterRuns) {
+			// Tours open at the first ascension, where the first-run price is next to nothing.
+			issues.push(`cases/${season.caseId}.json: needs laterRuns, because a season sells it`);
+		}
 		for (const id of findRepeated(season.weeklies)) {
 			issues.push(`${file}: weekly contract "${id}" is listed twice`);
 		}
@@ -343,6 +356,16 @@ function findSeasonIssues({ seasons, contracts, cases, items }: Content): string
 			else if (contract.cadence !== 'weekly') issues.push(`${file}: "${id}" is not weekly`);
 			else if (contract.seasonId !== undefined && contract.seasonId !== season.id) {
 				issues.push(`${file}: "${id}" belongs to another season`);
+			}
+		}
+
+		const ownItems = [...items.values()].filter(({ seasonId }) => seasonId === season.id);
+		const choices = season.track.flatMap((reward) =>
+			reward.kind === 'itemChoice' ? [reward.rarity] : [],
+		);
+		for (const rarity of new Set(choices)) {
+			if (!ownItems.some((item) => item.rarity === rarity)) {
+				issues.push(`${file}: offers a choice of ${rarity} items, but has none`);
 			}
 		}
 	}

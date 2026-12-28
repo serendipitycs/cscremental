@@ -1,0 +1,11 @@
+{
+	"id": "tour-cup-large",
+	"name": "Headliners",
+	"description": "Win the Tour cup 3 times.",
+	"cadence": "daily",
+	"type": "team",
+	"goal": {
+		"kind": "tourCups",
+		"target": 3
+	}
+}

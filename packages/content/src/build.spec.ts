@@ -379,9 +379,10 @@ describe('contract and season content', () => {
 		track: Array.from({ length: 30 }, () => ({ kind: 'cases', count: 1 })),
 		...change,
 	});
+	const box = lootCase([{ itemId: 'a', weight: 1 }]);
 	const base: ContentFiles = {
 		'items/a.json': item('a'),
-		'cases/box.json': lootCase([{ itemId: 'a', weight: 1 }]),
+		'cases/box.json': { ...box, laterRuns: { feeShare: 0.0005, priceGrowth: 1.6 } },
 		...filesOf('contracts', [...dailies, ...weeklies.map((id) => weekly(id))]),
 	};
 	const withSeasons = (...seasons: ReturnType<typeof season>[]) => ({
@@ -432,6 +433,12 @@ describe('contract and season content', () => {
 		]);
 	});
 
+	it('rejects a case for a season that has no price for later runs', () => {
+		expect(
+			issuesOf({ ...withSeasons(season('one', '2027-01-11')), 'cases/box.json': box }),
+		).toEqual(['cases/box.json: needs laterRuns, because a season sells it']);
+	});
+
 	it('rejects weekly contracts that are repeated, daily or from another season', () => {
 		const list = ['week-1', 'week-1', 'daily-1', 'other', 'week-5', 'week-6'];
 		expect(
@@ -447,6 +454,20 @@ describe('contract and season content', () => {
 			'seasons/one.json: "daily-1" is not weekly',
 			'seasons/one.json: "other" belongs to another season',
 		]);
+	});
+
+	it('rejects a choice between items of a rarity that the season lacks', () => {
+		const cases = Array.from({ length: 28 }, () => ({ kind: 'cases', count: 1 }));
+		const choice = (rarity: string) => ({ kind: 'itemChoice', rarity });
+		const track = [...cases, choice('pink'), choice('red')];
+		expect(
+			issuesOf({
+				...withSeasons(season('one', '2027-01-11', { track }), season('two', '2027-02-22')),
+				'items/always.json': { ...item('always'), rarity: 'red' },
+				'items/other.json': { ...item('other'), rarity: 'red', seasonId: 'two' },
+				'items/own.json': { ...item('own'), rarity: 'pink', seasonId: 'one' },
+			}),
+		).toEqual(['seasons/one.json: offers a choice of red items, but has none']);
 	});
 
 	it('needs enough contracts that work without aiming and without a season', () => {
@@ -468,6 +489,35 @@ describe('contract and season content', () => {
 		expect(issuesOf(filesOf('contracts', [...dailies, tourCup]))).toEqual([
 			'contracts: no weekly one works without a season',
 		]);
+	});
+
+	it('rejects weekly contracts that need aiming or a Tour item, in a season and between them', () => {
+		const aiming = { type: 'range', goal: { kind: 'streak', target: 20 } };
+		const tourItem = {
+			type: 'loadout',
+			goal: { kind: 'cupsWearing', wearing: 'tourItem', target: 1 },
+		};
+		for (const seasonId of [undefined, 'one']) {
+			expect(
+				issuesOf({
+					...withSeasons(season('one', '2027-01-11')),
+					'contracts/week-1.json': weekly('week-1', { ...aiming, seasonId }),
+					'contracts/week-2.json': weekly('week-2', { ...tourItem, seasonId }),
+				}),
+			).toEqual([
+				"contracts/week-1.json: a weekly one can't need aiming",
+				"contracts/week-2.json: a weekly one can't need an item from the Tour",
+			]);
+		}
+	});
+
+	it('says the target of every shipped contract in its text', () => {
+		const { contracts } = loadContent();
+		expect(contracts.size).toBeGreaterThan(0);
+		for (const { description, goal } of contracts.values()) {
+			const shown = goal.kind === 'income' ? `${goal.target / 60} minutes` : `${goal.target}`;
+			expect(description).toMatch(new RegExp(`\\b${shown}\\b`));
+		}
 	});
 
 	it('rejects a goal that does not fit the type', () => {
