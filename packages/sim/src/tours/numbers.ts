@@ -5,6 +5,8 @@ export const TOURS = {
 	aimingPerDay: 1,
 	/** Daily contracts that can wait at once. More days away add nothing. */
 	maxWaiting: 6,
+	/** Before anything that shortens cups. */
+	cupSeconds: 3 * 60,
 	marksPerContract: 1,
 	marksPerWeekly: 5,
 	marksPerTier: 3,

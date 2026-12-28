@@ -1,11 +1,13 @@
 export { recruitName } from './alias.ts';
 export { buildContent, ContentError, type Content, type ContentFiles } from './build.ts';
-export { RARITIES, ROLES, SLOTS } from './schema.ts';
+export { COSMETIC_KINDS, RARITIES, ROLES, SLOTS } from './schema.ts';
 export type {
 	AimUpgrade,
 	Alias,
 	Case,
 	Contract,
+	Cosmetic,
+	CosmeticKind,
 	Cup,
 	Item,
 	Modifier,

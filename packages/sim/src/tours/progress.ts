@@ -10,7 +10,12 @@ export type ContractFact =
 	| { readonly kind: 'streak'; readonly hits: number }
 	/** `itemIds` is everything the team had equipped. */
 	| { readonly kind: 'cupWon'; readonly itemIds: readonly string[] }
-	| { readonly kind: 'tourCupWon' }
+	/** Counts as a cup too, always for its own season, even when that ended while the cup ran. */
+	| {
+			readonly kind: 'tourCupWon';
+			readonly seasonId: string;
+			readonly itemIds: readonly string[];
+	  }
 	| { readonly kind: 'recruitTrained'; readonly level: number }
 	/** Money earned, divided by the team's income per second at that moment. */
 	| { readonly kind: 'incomeEarned'; readonly seconds: number };
@@ -20,6 +25,8 @@ export type TourReward =
 	/** Null stands for the newest normal case. */
 	| { readonly kind: 'cases'; readonly caseId: string | null; readonly count: number }
 	| { readonly kind: 'cosmetic'; readonly cosmeticId: string }
+	/** A matching set with one cosmetic of each kind. */
+	| { readonly kind: 'signatureLook'; readonly cosmeticIds: readonly string[] }
 	| { readonly kind: 'renown'; readonly bestRuns: number }
 	/** Already waits in `itemChoices`. */
 	| { readonly kind: 'itemChoice'; readonly seasonId: string; readonly rarity: Rarity };
@@ -33,8 +40,8 @@ export interface FactResult {
 
 /**
  * Counts a fact towards every waiting contract and the weekly one, and adds the Marks of those that
- * it finishes. `day` is the latest day seen, which decides whether a season gets the Marks. Returns
- * the same state when nothing changed, because most facts don't matter.
+ * it finishes. `day` is the latest day seen, which decides whether a season gets the Marks, except for
+ * a Tour cup. Returns the same state when nothing changed, because most facts don't matter.
  */
 export function recordFact(
 	tours: TourState,
@@ -42,7 +49,10 @@ export function recordFact(
 	day: string,
 	fact: ContractFact,
 ): FactResult {
-	const season = seasonOn(content, day);
+	const season =
+		fact.kind === 'tourCupWon'
+			? (content.seasons.get(fact.seasonId) ?? null)
+			: seasonOn(content, day);
 	const finished: string[] = [];
 	const advance = (waiting: WaitingContract): WaitingContract | null => {
 		const contract = content.contracts.get(waiting.contractId);
@@ -59,7 +69,7 @@ export function recordFact(
 	const dailyMarks = finished.length * TOURS.marksPerContract;
 	let next = isSameList(contracts, tours.contracts) ? tours : { ...tours, contracts };
 
-	const weekly = openWeekly(tours, content, day);
+	const weekly = openWeekly(tours, content, day, season);
 	const weeklyAfter = weekly && advance(weekly);
 	if (weekly !== weeklyAfter) next = withWeekly(next, season, weekly!.contractId, weeklyAfter);
 	const marks = dailyMarks + (weekly && !weeklyAfter ? TOURS.marksPerWeekly : 0);
@@ -74,8 +84,8 @@ export function openWeekly(
 	tours: TourState,
 	content: Content,
 	day: string,
+	season = seasonOn(content, day),
 ): WaitingContract | null {
-	const season = seasonOn(content, day);
 	if (!season) return tours.offSeason.weekly;
 	const { finishedWeeklies, weeklyProgress } = seasonProgress(tours, season.id);
 	const contractId = openedWeeklies(season, day).find((id) => !finishedWeeklies.includes(id));
@@ -169,7 +179,7 @@ function progressAfter(
 		case 'streak':
 			return fact.kind === 'streak' ? Math.max(progress, fact.hits) : progress;
 		case 'cups':
-			return fact.kind === 'cupWon' ? progress + 1 : progress;
+			return isCup(fact) ? progress + 1 : progress;
 		case 'tourCups':
 			return fact.kind === 'tourCupWon' ? progress + 1 : progress;
 		case 'trainingLevel':
@@ -177,7 +187,7 @@ function progressAfter(
 		case 'income':
 			return fact.kind === 'incomeEarned' ? progress + fact.seconds : progress;
 		case 'cupsWearing': {
-			if (fact.kind !== 'cupWon') return progress;
+			if (!isCup(fact)) return progress;
 			const items = fact.itemIds.map((itemId) => content.items.get(itemId));
 			const counts =
 				goal.wearing === 'tourItem'
@@ -187,6 +197,8 @@ function progressAfter(
 		}
 	}
 }
+
+const isCup = (fact: ContractFact) => fact.kind === 'cupWon' || fact.kind === 'tourCupWon';
 
 function isSameList<T>(a: readonly T[], b: readonly T[]): boolean {
 	return a.length === b.length && a.every((value, index) => value === b[index]);

@@ -64,7 +64,11 @@ function winCup(state: GameState) {
 
 const quiet = (state: GameState, ticks: number): GameState => ({
 	...state,
-	session: { idleTicks: ticks, range: { ...state.session.range, ticksSinceShot: ticks } },
+	session: {
+		...state.session,
+		idleTicks: ticks,
+		range: { ...state.session.range, ticksSinceShot: ticks },
+	},
 });
 
 const aliasIds = (state: GameState, seat: SeatId) =>
@@ -164,7 +168,10 @@ describe('the Coach', () => {
 		const holding = (ticksSinceShot: number): GameState => {
 			const { session } = samples.newTeam;
 			const range = { ...session.range, heldAim: { x: 80, y: 50 }, ticksSinceShot };
-			return { ...samples.newTeam, session: { idleTicks: MINUTE, range } };
+			return {
+				...samples.newTeam,
+				session: { ...samples.newTeam.session, idleTicks: MINUTE, range },
+			};
 		};
 		expect(ticksUntilCoachSigns(holding(5))).toBe(10 * TICKS_PER_SECOND - 5);
 		expect(ticksUntilCoachSigns(holding(MINUTE))).toBe(0);
@@ -246,7 +253,10 @@ describe('subbing', () => {
 	it('leaves a player in who only holds to fire', () => {
 		const { session } = samples.readyToAscend;
 		const range = { ...session.range, heldAim: { x: 80, y: 50 }, ticksSinceShot: 5 };
-		const holding = { ...samples.readyToAscend, session: { idleTicks: 2 * MINUTE, range } };
+		const holding = {
+			...samples.readyToAscend,
+			session: { ...samples.readyToAscend.session, idleTicks: 2 * MINUTE, range },
+		};
 		expect(advance(holding, content, 1).state.run.player.isIn).toBe(true);
 	});
 

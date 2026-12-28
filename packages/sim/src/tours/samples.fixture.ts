@@ -1,5 +1,5 @@
 import { samples } from '../samples.fixture.ts';
-import type { GameState, PermanentState } from '../state.ts';
+import type { GameState, PermanentState, RunState } from '../state.ts';
 import type { TourState } from './state.ts';
 
 export { tourContent } from './tours.fixture.ts';
@@ -24,9 +24,11 @@ function build(
 	latestDay: string,
 	change: Partial<TourState> = {},
 	permanent: Partial<PermanentState> = {},
+	run: Partial<RunState> = {},
 ): GameState {
 	return {
 		...lateGame,
+		run: { ...lateGame.run, ...run },
 		permanent: {
 			...lateGame.permanent,
 			...permanent,
@@ -73,9 +75,45 @@ export const tourSamples = {
 		{ unopenedCases: { ...unopenedCases, 'harbor-box': 4 } },
 	),
 
-	/** The last day of the season: all contracts are done and the track is finished. */
+	/** A Tour cup is halfway, so ascending by hand would need a warning. */
+	tourCupRunning: build(
+		'2027-01-13',
+		{
+			contracts: [
+				{ contractId: 'two-cups', progress: 1 },
+				{ contractId: 'harbor-cups', progress: 2 },
+				{ contractId: 'streak', progress: 14 },
+			],
+		},
+		{},
+		{ tourCup: { seasonId: 'harbor', elapsedTicks: 900 }, tourCupsWon: 1 },
+	),
+
+	/** Ten seconds before a Tour cup finishes, on the day after its season ended. */
+	tourCupAfterSeason: build(
+		'2027-02-22',
+		{
+			contracts: [
+				{ contractId: 'harbor-cups', progress: 2 },
+				{ contractId: 'income-300', progress: 0 },
+			],
+			seasons: {
+				harbor: {
+					marks: 84,
+					finishedWeeklies: [1, 2, 3, 4, 5].map((week) => `harbor-week-${week}`),
+					weeklyProgress: 0,
+				},
+			},
+			offSeason: { marks: 0, weekly: { contractId: 'any-week', progress: 0 } },
+		},
+		{},
+		{ tourCup: { seasonId: 'harbor', elapsedTicks: 1700 } },
+	),
+
+	/** The last day of the season: all contracts are done, the track is finished and two looks are used. */
 	tourFinished: build('2027-02-21', {
 		contracts: [],
+		looks: { badgeFrame: 'harbor-signature-badgeframe', hitEffect: 'harbor-look-7' },
 		seasons: {
 			harbor: {
 				marks: 97,
