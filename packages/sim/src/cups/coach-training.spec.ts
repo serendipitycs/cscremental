@@ -43,7 +43,9 @@ function untrained(state: GameState): GameState {
 
 describe('almost free training late in the game', () => {
 	it('comes after everything that raises income, and takes nothing from the cash', () => {
-		const done = playOnce(late({ money: lateGame.run.money.mul(1000) }));
+		// By then he has spent the money that the sample starts with.
+		const { state } = advance(lateGame, content, 20 * TICKS_PER_SECOND);
+		const done = playOnce({ ...state, run: { ...state.run, money: state.run.money.mul(3) } });
 		const first = done.findIndex(isTraining);
 		expect(first).toBeGreaterThan(0);
 		expect(done.slice(first).map(({ command }) => command)).toEqual(
@@ -54,7 +56,7 @@ describe('almost free training late in the game', () => {
 		}
 	});
 
-	it('gives every recruit a level per second, and never delays a cup or another purchase', () => {
+	it('trains all five, and never delays a cup or another purchase', () => {
 		let trained = lateGame;
 		let without = lateGame;
 		for (let second = 0; second < 60; second++) {
@@ -64,7 +66,8 @@ describe('almost free training late in the game', () => {
 		}
 		expect(without.run.cupsWon).toBeGreaterThan(lateGame.run.cupsWon);
 		expect(without.run.casesBought).toBeGreaterThan(lateGame.run.casesBought);
-		expect(levelsOf(trained)).toEqual([61, 61, 61, 61, 61]);
+		// The first seconds go to spending the money that the sample starts with.
+		expect(Math.min(...levelsOf(trained))).toBeGreaterThan(40);
 		// Two full minutes of play can be slow on a busy machine.
 	}, 20_000);
 
@@ -78,9 +81,10 @@ describe('almost free training late in the game', () => {
 		expect(trainedWith('1.5e20')).toEqual([{ type: 'train', seat: 'entry', levels: 1 }]);
 	});
 
-	it('stays at one level per second, however rich the team is', () => {
-		const done = playOnce(late({ money: num('1e5000') })).filter(isTraining);
-		expect(done).toHaveLength(SEATS.length);
+	it('waits while there is more to buy than fits in a second', () => {
+		const rich = playOnce(late({ money: num('1e130') }));
+		expect(rich).toHaveLength(100);
+		expect(rich.some(isTraining)).toBe(false);
 	});
 });
 

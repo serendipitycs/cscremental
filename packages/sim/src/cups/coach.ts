@@ -25,7 +25,8 @@ export const coachRules: FeatureRules<never> = {
 		if (!state.permanent.coachUnlocked) return state;
 		// Comparing every purchase takes a while, so he does it once per second.
 		if (state.run.tick % TICKS_PER_SECOND !== 0) return state;
-		return trainAlmostFree(spendMoney(state, rules), rules, 1);
+		const { state: next, isDone } = spendMoney(state, rules);
+		return isDone ? trainAlmostFree(next, rules, 1) : next;
 	},
 
 	// Recruits keep training while the game is closed. The event comes after the pay.
@@ -55,18 +56,25 @@ function trainAlmostFree(state: GameState, { content, apply }: Rules, levels: nu
 	return next;
 }
 
-function spendMoney(state: GameState, { content, apply }: Rules): GameState {
+/**
+ * `isDone` is false when more purchases wait for the next second. Training in between could change
+ * what he picks then.
+ */
+function spendMoney(
+	state: GameState,
+	{ content, apply }: Rules,
+): { readonly state: GameState; readonly isDone: boolean } {
 	const refused = new Set<string>();
 	let next = state;
 	for (let count = 0; count < COACH.purchasesPerSecond; count++) {
 		const command = choosePurchase(next, content, (option) => !refused.has(JSON.stringify(option)));
-		if (!command) break;
+		if (!command) return { state: next, isDone: true };
 		const result = apply(next, command);
 		// Without this, one refusal would keep him from buying anything else.
 		if (typeof result === 'string') refused.add(JSON.stringify(command));
 		else next = result;
 	}
-	return next;
+	return { state: next, isDone: false };
 }
 
 interface Purchase {
