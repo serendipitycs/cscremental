@@ -44,6 +44,7 @@ const season = (id: string, startsOn: string): ContentFiles => {
 		...files('items', [
 			{ id: `${id}-sidearm`, rarity: 'blue', slot: 'sidearm', seasonId: id },
 			{ id: `${id}-blade`, rarity: 'purple', slot: 'blade', seasonId: id },
+			{ id: `${id}-gloves`, rarity: 'pink', slot: 'gloves', seasonId: id },
 		]),
 		...files('cases', [
 			{ id: `${id}-box`, price: '6e4', drops: [{ itemId: `${id}-sidearm`, weight: 1 }] },
