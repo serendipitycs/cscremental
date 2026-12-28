@@ -27,13 +27,13 @@ export const coachRules: FeatureRules<never> = {
 		// Comparing every purchase takes a while, so he does it once per second.
 		if (state.run.tick % TICKS_PER_SECOND !== 0) return state;
 		const { state: next, isDone } = spendMoney(state, rules);
-		return isDone ? trainAlmostFree(next, rules, 1) : next;
+		return isDone ? trainAlmostFree(next, rules, { levels: 1 }) : next;
 	},
 
 	// Recruits keep training while the game is closed. The event comes after the pay.
 	onEvent: (state, event, rules) => {
 		if (event.type !== 'awayIncomePaid' || !state.permanent.coachUnlocked) return state;
-		return trainAlmostFree(state, rules, Math.floor(event.seconds));
+		return trainAlmostFree(state, rules, { levels: Math.floor(event.seconds), whileAway: true });
 	},
 };
 
@@ -43,7 +43,11 @@ export const coachRules: FeatureRules<never> = {
  * them. The price disappears from the cash in the same way, so this practically never delays another
  * purchase.
  */
-function trainAlmostFree(state: GameState, { content, apply }: Rules, levels: number): GameState {
+function trainAlmostFree(
+	state: GameState,
+	{ content, apply }: Rules,
+	{ levels, ...away }: { readonly levels: number; readonly whileAway?: true },
+): GameState {
 	let next = state;
 	for (const seat of SEATS) {
 		const money = next.run.money.mul(COACH.almostFreeShare);
@@ -52,7 +56,7 @@ function trainAlmostFree(state: GameState, { content, apply }: Rules, levels: nu
 			affordableTraining({ ...next, run: { ...next.run, money } }, content, seat),
 		);
 		if (count < 1) continue;
-		const result = apply(next, { type: 'train', seat, levels: count });
+		const result = apply(next, { type: 'train', seat, levels: count, ...away });
 		if (typeof result !== 'string') next = result;
 	}
 	return next;

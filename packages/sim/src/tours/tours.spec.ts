@@ -197,6 +197,54 @@ describe('counting what happens', () => {
 		);
 	});
 
+	describe('training for time away', () => {
+		const levelOf = ({ run }: GameState) => run.recruits.entry!.trainingLevel;
+		const train: Command = { type: 'train', seat: 'entry', levels: 1 };
+
+		it('counts nothing, however long the player was away', () => {
+			for (const seconds of [5, 60, 2 * 60 * 60]) {
+				const { state, events } = visit(waitingFor('level-10', 3), IN_SEASON, tourContent, seconds);
+				expect(levelOf(state)).toBeGreaterThan(5);
+				expect(progressOf(state)).toBe(3);
+				expect(typesOf(events)).not.toContain('contractFinished');
+			}
+		});
+
+		it('leaves those levels out of what the recruit gains after that', () => {
+			const { state } = visit(waitingFor('level-10'), IN_SEASON, tourContent, 60);
+			expect(levelOf(state)).toBe(61);
+			const once = apply(state, train).state;
+			expect(levelOf(once)).toBe(62);
+			expect(progressOf(once)).toBe(2);
+			const { events } = apply(once, { type: 'train', seat: 'entry', levels: 8 });
+			expect(typesOf(events)).toContain('contractFinished');
+		});
+
+		it('adds up short absences, and keeps what was trained before them', () => {
+			const played = apply(waitingFor('level-30'), { type: 'train', seat: 'entry', levels: 19 });
+			expect(progressOf(played.state)).toBe(20);
+			let next = played.state;
+			for (let time = 0; time < 3; time++) next = visit(next, IN_SEASON, tourContent, 10).state;
+			expect(levelOf(next)).toBe(50);
+			expect(progressOf(next)).toBe(20);
+			expect(progressOf(apply(next, train).state)).toBe(21);
+		});
+
+		it('starts over with the next team', () => {
+			const { state } = visit(waitingFor('level-10'), IN_SEASON, tourContent, 60);
+			const later = change(state, { run: { tick: 60 * 60 * TICKS_PER_SECOND } });
+			const next = apply(later, { type: 'ascend' }).state;
+			const { recruits } = later.run;
+			const signed = change(next, {
+				run: {
+					money: num('1e100'),
+					recruits: { ...recruits, entry: { ...recruits.entry!, trainingLevel: 1 } },
+				},
+			});
+			expect(progressOf(apply(signed, train).state)).toBe(2);
+		});
+	});
+
 	describe('cups', () => {
 		it('counts one that is won', () => {
 			const { state, events } = react(waitingFor('two-cups', 1), cupWon);

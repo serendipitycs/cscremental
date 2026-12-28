@@ -238,6 +238,8 @@ export type InvitationalLoadouts = Readonly<
 
 /** Lost when the game closes. Never saved, so nothing here may matter for long. */
 export interface SessionState {
+	/** Levels that recruits of this run gained while the game was closed. Contracts leave them out. */
+	readonly awayLevels?: Readonly<Partial<Record<SeatId, number>>>;
 	readonly range: RangeState;
 	/** Ticks since the player last did anything, or since the game opened. */
 	readonly idleTicks: number;
