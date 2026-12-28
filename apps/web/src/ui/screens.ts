@@ -34,6 +34,8 @@ export interface ScreenDefinition {
 	readonly fill?: boolean;
 	/** Hides the screen until the player has unlocked it. Leave it out to always show the screen. */
 	readonly isOpen?: (state: GameState) => boolean;
+	/** Called for every event, also while the screen is closed. */
+	readonly onEvent?: (event: GameEvent) => void;
 	readonly Component: ComponentType<ScreenProps>;
 }
 
