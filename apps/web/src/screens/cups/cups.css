@@ -1,0 +1,417 @@
+.cups-screen {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 1rem;
+}
+
+.cups-screen :is(dl, dd, ol) {
+	margin: 0;
+	padding: 0;
+}
+
+.cups-main,
+.cups-side {
+	display: grid;
+	align-content: start;
+	gap: 1rem;
+	min-width: 0;
+}
+
+/* Always in the page, because screen readers only announce changes to an element they know. */
+.cups-news:empty {
+	position: absolute;
+}
+
+.cups-news:not(:empty) {
+	padding: 0.625rem 1rem;
+	border-left: 3px solid var(--team);
+	background: color-mix(in srgb, var(--team) 14%, var(--panel));
+	font-weight: 600;
+}
+
+.cups-heading {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	align-items: baseline;
+	gap: 0.25rem 1rem;
+}
+
+.cups-link {
+	display: grid;
+	place-items: center;
+	min-height: 2.75rem;
+	padding: 0.4rem 1rem;
+	border: 1px solid var(--line-strong);
+	border-radius: var(--radius);
+	font-stretch: 75%;
+	font-weight: 600;
+	text-decoration: none;
+}
+
+.cups-link.primary {
+	border: 0;
+	font-weight: 700;
+}
+
+/* Next goal */
+
+/* Two classes, because the shared styles load after these. */
+.panel.cups-goal {
+	border-left: 3px solid var(--accent);
+}
+
+.cups-goal-text {
+	display: grid;
+	gap: 0.375rem;
+}
+
+.cups-goal h2 {
+	font-size: 1.625rem;
+	letter-spacing: 0.03em;
+}
+
+.cups-goal h2:focus {
+	outline: none;
+}
+
+.cups-tags {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.375rem;
+	margin-top: 0.25rem;
+}
+
+.cups-goal-action {
+	display: grid;
+	align-content: center;
+	gap: 0.75rem;
+}
+
+.cups-goal-action .primary {
+	min-height: 3.25rem;
+	font-size: 1.125rem;
+}
+
+/* Keeps its outline, so the goal's button is still there while the price is out of reach. */
+.cups-goal-action .primary:disabled {
+	border: 1px solid var(--line-strong);
+}
+
+/* Income */
+
+.cups-income .amount small {
+	color: var(--muted);
+	font-size: 0.9375rem;
+	font-weight: 500;
+}
+
+.cups-income h2 {
+	margin-bottom: 0.5rem;
+}
+
+.cups-income dl {
+	display: grid;
+	grid-template-columns: repeat(2, 1fr);
+	gap: 0.625rem 1.5rem;
+}
+
+.cups-income dd {
+	font-size: 1.125rem;
+}
+
+/* Training */
+
+.cups-training > header {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	align-items: center;
+	gap: 0.75rem 1.5rem;
+}
+
+.cups-training .choice {
+	flex: 0 1 15rem;
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+}
+
+.cups-training .choice legend {
+	float: left;
+	color: var(--muted);
+	font-size: 0.875rem;
+	font-weight: 500;
+	white-space: nowrap;
+}
+
+.cups-training .choice-options {
+	flex: 1;
+	margin-top: 0;
+}
+
+.cups-training li {
+	padding-top: 0.75rem;
+	border-top: 1px solid var(--line);
+}
+
+.cups-recruit {
+	flex: 1;
+	display: grid;
+	gap: 0.2rem;
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+.cups-recruit h3 .muted {
+	margin-left: 0.25rem;
+	font-weight: 500;
+}
+
+.cups-gain {
+	margin-left: 0.5rem;
+	color: var(--accent);
+}
+
+.cups-milestone {
+	display: grid;
+	gap: 0.25rem;
+	max-width: 22rem;
+}
+
+.cups-milestone > div {
+	height: 0.25rem;
+	overflow: hidden;
+	background: var(--control);
+}
+
+.cups-milestone > div > div {
+	height: 100%;
+	background: var(--team);
+	transform-origin: left;
+}
+
+.cups-milestone small {
+	font-size: 0.8125rem;
+}
+
+.cups-locked h3 {
+	color: var(--muted);
+}
+
+/* Cups */
+
+.cups-ladder {
+	display: grid;
+	list-style: none;
+}
+
+.cups-ladder li {
+	position: relative;
+	padding: 0.5rem 0 0.5rem 1.75rem;
+}
+
+/* The line and the points on it */
+.cups-ladder li::before,
+.cups-ladder li::after {
+	content: '';
+	position: absolute;
+	left: 0.4375rem;
+}
+
+.cups-ladder li::before {
+	inset-block: 0;
+	width: 2px;
+	background: var(--line-strong);
+}
+
+.cups-ladder li:first-child::before {
+	top: 50%;
+}
+
+.cups-ladder li:last-child::before {
+	bottom: 50%;
+}
+
+.cups-ladder li::after {
+	top: calc(50% - 0.375rem);
+	left: 0.125rem;
+	width: 0.75rem;
+	height: 0.75rem;
+	border: 2px solid var(--line-strong);
+	background: var(--panel);
+	transform: rotate(45deg);
+}
+
+.cups-ladder .cups-won::before {
+	background: var(--team);
+}
+
+.cups-ladder .cups-won::after {
+	border-color: var(--team);
+	background: var(--team);
+}
+
+.cups-ladder :is(.cups-next, .cups-playing)::after {
+	border-color: var(--accent);
+	background: var(--accent);
+}
+
+.cups-ladder :is(.cups-next, .cups-playing) .label {
+	color: var(--accent);
+}
+
+.cups-ladder .cups-later h3 {
+	color: var(--muted);
+}
+
+/* Ascending */
+
+.cups-dialog {
+	width: min(44rem, 100%);
+	max-width: none;
+	max-height: 100dvh;
+	margin: auto auto 0;
+	padding: 0;
+	border: 1px solid var(--line-strong);
+	border-top: 3px solid var(--accent);
+	background: var(--panel);
+	color: inherit;
+}
+
+.cups-dialog[open] {
+	display: flex;
+	flex-direction: column;
+}
+
+.cups-dialog::backdrop {
+	background: rgb(5 8 10 / 78%);
+}
+
+.cups-dialog-body {
+	display: grid;
+	gap: 1rem;
+	padding: 1.125rem;
+	overflow-y: auto;
+}
+
+.cups-dialog section {
+	display: grid;
+	align-content: start;
+	gap: 0.5rem;
+}
+
+.cups-dialog h3 {
+	color: var(--mark);
+	letter-spacing: 0.05em;
+	text-transform: uppercase;
+}
+
+.cups-pays {
+	--mark: var(--accent);
+
+	padding: 0.875rem;
+	background: var(--raised);
+}
+
+.cups-dialog-lists {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
+	gap: 1rem 1.5rem;
+}
+
+.cups-lost {
+	--mark: var(--danger);
+}
+
+.cups-kept {
+	--mark: var(--team);
+}
+
+.cups-dialog dl {
+	display: grid;
+	gap: 0.5rem;
+}
+
+.cups-dialog dl > div {
+	display: grid;
+	grid-template-columns: 7rem minmax(0, 1fr);
+	align-items: baseline;
+	gap: 0 0.75rem;
+	padding-left: 0.75rem;
+	border-left: 2px solid var(--mark);
+}
+
+.cups-dialog dt {
+	font-weight: 600;
+}
+
+.cups-dialog dd {
+	overflow-wrap: anywhere;
+}
+
+/* Stays in view while the lists scroll, so the way out is never hidden. */
+.cups-dialog footer {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+	padding: 0.75rem 1.125rem calc(0.75rem + env(safe-area-inset-bottom));
+	border-top: 1px solid var(--line);
+}
+
+.cups-dialog footer p {
+	flex: 1 0 100%;
+}
+
+.cups-dialog footer button {
+	flex: 1;
+	min-height: 3rem;
+}
+
+.cups-dialog footer .primary {
+	flex: 2;
+}
+
+@media (width >= 40rem) {
+	.cups-dialog {
+		max-height: calc(100dvh - 2rem);
+		margin: auto;
+	}
+
+	.cups-dialog footer p {
+		flex: 1;
+	}
+
+	.cups-dialog footer button,
+	.cups-dialog footer .primary {
+		flex: none;
+	}
+
+	.cups-dialog dl > div {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.cups-income dl {
+		display: flex;
+		flex-wrap: wrap;
+	}
+}
+
+@media (width >= 48rem) {
+	.cups-goal {
+		grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem);
+		gap: 2rem;
+	}
+}
+
+@media (width >= 64rem) {
+	.cups-screen {
+		grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+	}
+
+	.cups-news,
+	.cups-goal {
+		grid-column: 1 / -1;
+	}
+}
