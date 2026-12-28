@@ -14,7 +14,7 @@ export function startClock(
 	let previous = performance.now();
 	const ticking = setInterval(() => {
 		const now = performance.now();
-		passTime(now - previous);
+		passTime(session.takeRealTime(now - previous));
 		previous = now;
 	}, 1000 / TICKS_PER_SECOND);
 

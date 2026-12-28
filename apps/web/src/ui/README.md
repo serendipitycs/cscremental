@@ -22,6 +22,8 @@ export default {
 - **`place`** is `range`, `team`, `cases`, `loadout`, `tree` or `tour`. A place stays out of the
   navigation until it has a screen. Several screens in one place become tabs, sorted by `order`.
 - **`isOpen`** hides a screen until the player has unlocked it.
+- **`onEvent`** gets every event, also while the screen is closed. Use it to remember what happened
+  until the player comes back.
 - **`fill`** stretches a screen to the space between the bars, for the range.
 - The component gets `ScreenProps`: the session's snapshot, the content, `dispatch` and
   `subscribeToEvents`.
@@ -37,8 +39,9 @@ not. Both exist only in development.
 
 - **Colors** are variables in `styles.css`. Lime (`--accent`) marks what the player can do. The five
   rarity colors are only for rarity: put `rarity-<name>` on an element and use `var(--rarity)`.
-- **Amounts** go through `useFormat()`, which applies the notation the player chose. Give them the
-  `number` or `amount` class, so digits keep their width.
+- **Amounts** go through `useFormat()`, which applies the notation the player chose. Use `whole` for
+  things that only come whole, such as Renown. Give them the `number` or `amount` class, so digits
+  keep their width.
 - **Parts:** `ItemTile`, `StarRating`, `PriceButton`, `Meter`, `Choice` and `Icon`, plus the classes
   `panel`, `columns`, `row`, `muted`, `label` and `tag`.
 - **Touch:** controls are at least 2.75rem high, and nothing needs hover.

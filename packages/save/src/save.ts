@@ -11,12 +11,15 @@ const OFFER_MILLISECONDS = 7 * 24 * 60 * 60 * 1000;
 
 export interface LoadedGame {
 	readonly state: GameState;
-	/** Unix time in milliseconds. */
+	/**
+	 * Unix time in milliseconds up to which the state was paid, not when it was written. It can be up
+	 * to a day ahead of the clock after that was set back. Closed-game income continues from here.
+	 */
 	readonly savedAt: number;
 }
 
 const saveSchema = z.looseObject({
-	/** Unix time in milliseconds. */
+	/** The time up to which the state was paid. See `LoadedGame`. */
 	savedAt: z.number().nonnegative(),
 	run: z.unknown(),
 	permanent: z.unknown(),
