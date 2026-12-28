@@ -138,7 +138,7 @@ Use original names, descriptions and art. Never use Valve's assets, skin names o
   day on `main`, not on pull requests.
 - **Later runs** are played by `playLongGame` in `long-game.ts`. Luck with drops can double the time to a
   circuit, so compare players with many seeds. The pacing study in [README.md](README.md)
-  does that.
+  does that, and the daily tests play a smaller one with `playStudy`.
 - **Browser tests** are `*.spec.ts` files in `apps/web/e2e`. Import `test` from `./test.ts`, which
   stops the page's clock and fails on page errors. Move time with `page.clock.runFor`, never with a
   real wait. Write expected amounts with `formatNum`. There are no retries, so fix a test that fails
