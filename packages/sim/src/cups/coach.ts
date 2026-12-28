@@ -10,6 +10,7 @@ import type { FeatureRules, Rules } from '../rules.ts';
 import { countOf, SEATS, type GameState } from '../state.ts';
 import { affordableTraining, trainingPrice } from '../team/index.ts';
 import { TICKS_PER_SECOND } from '../time.ts';
+import { isTourCase } from '../tours/index.ts';
 import { cupBlocker, nextCup } from './index.ts';
 import { COACH } from './numbers.ts';
 
@@ -125,6 +126,7 @@ function choosePurchase(
 	return best?.purchase.price.lte(money) ? best.purchase.command : null;
 }
 
+/** Leaves the cases of a Tour to the player, because their few items fill fewer slots. */
 function cheapestCase(
 	state: GameState,
 	content: Content,
@@ -133,6 +135,7 @@ function cheapestCase(
 	if (caseStock(state) === 0) return null;
 	let cheapest: { readonly command: Command; readonly price: Num } | null = null;
 	for (const caseId of content.cases.keys()) {
+		if (isTourCase(content, caseId)) continue;
 		const command: Command = { type: 'buyCases', caseId, count: 1 };
 		const price = casePrice(state, content, caseId);
 		if (!price || !isAllowed(command)) continue;

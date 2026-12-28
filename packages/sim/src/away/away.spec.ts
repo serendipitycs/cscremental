@@ -9,6 +9,7 @@ import { dayNumber } from './calendar.ts';
 
 const HOUR = 60 * 60;
 const TODAY = '2026-12-27';
+const DAY_SEEN = { type: 'daySeen', previousDay: null, day: TODAY };
 
 function comeBack(seconds: number, state: GameState = samples.fullTeam, content = sampleContent) {
 	const result = applyCommand(state, content, { type: 'returnFromAway', seconds, today: TODAY });
@@ -26,23 +27,26 @@ describe('closed-game income', () => {
 	it('pays half the team income', () => {
 		const { gained, events } = comeBack(HOUR);
 		expect(gained / (perSecond * HOUR)).toBeCloseTo(0.5);
-		expect(events).toMatchObject([{ type: 'awayIncomePaid', awaySeconds: HOUR, seconds: HOUR }]);
+		expect(events).toMatchObject([
+			DAY_SEEN,
+			{ type: 'awayIncomePaid', awaySeconds: HOUR, seconds: HOUR },
+		]);
 	});
 
 	it('stops after two hours', () => {
 		const { gained, events } = comeBack(9 * HOUR);
 		expect(gained / (perSecond * 2 * HOUR)).toBeCloseTo(0.5);
-		expect(events).toMatchObject([{ awaySeconds: 9 * HOUR, seconds: 2 * HOUR }]);
+		expect(events).toMatchObject([DAY_SEEN, { awaySeconds: 9 * HOUR, seconds: 2 * HOUR }]);
 	});
 
 	it.each([0, -1, -9 * HOUR])('pays nothing for %s seconds', (seconds) => {
-		expect(comeBack(seconds)).toMatchObject({ gained: 0, events: [] });
+		expect(comeBack(seconds)).toMatchObject({ gained: 0, events: [DAY_SEEN] });
 	});
 
 	it('pays nothing without a team', () => {
 		const { state, events } = comeBack(HOUR, createGameState('seed'));
 		expect(state.run.money.eq(0)).toBe(true);
-		expect(events).toEqual([]);
+		expect(events).toEqual([DAY_SEEN]);
 	});
 
 	it('counts the tree in both the share and the limit', () => {
@@ -72,7 +76,7 @@ describe('closed-game income', () => {
 			permanent: { ...permanent, treeLevels: { longer: 1, more: 1 } },
 		};
 		const { gained, events } = comeBack(9 * HOUR, state, content);
-		expect(events).toMatchObject([{ seconds: 8 * HOUR }]);
+		expect(events).toMatchObject([DAY_SEEN, { seconds: 8 * HOUR }]);
 		expect(gained / (perSecond * 8 * HOUR)).toBeCloseTo(0.6);
 	});
 });
@@ -87,11 +91,12 @@ describe('the latest day seen', () => {
 		['a clock that was years ahead', '2031-01-01', TODAY],
 	])('handles %s', (_, latestDay, expected) => {
 		const { permanent } = samples.fullTeam;
-		const { state } = comeBack(0, {
+		const { state, events } = comeBack(0, {
 			...samples.fullTeam,
 			permanent: { ...permanent, latestDay },
 		});
 		expect(state.permanent.latestDay).toBe(expected);
+		expect(events).toEqual([{ type: 'daySeen', previousDay: latestDay, day: expected }]);
 	});
 
 	it('numbers every calendar day in a row, also across leap years', () => {

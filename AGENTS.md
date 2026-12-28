@@ -76,6 +76,7 @@ public, also for screens. A comment that starts with "Missing" says what isn't b
 For tests, `content.fixture.ts` has content of every kind and `samples.fixture.ts` has states from
 the first minute to ascension 100. Screens import them from `@cscremental/sim/samples`. With
 `npm run dev`, `/?sample=fullTeam` opens the app in one of those states, without touching the save.
+States with a season are in `@cscremental/sim/tour-samples`, such as `/?sample=tourItemChoice`.
 Screens get the result and events of a command from `dispatch` in their `ScreenProps`, and every
 event, also those that happen by themselves, from `subscribeToEvents`.
 
@@ -122,7 +123,10 @@ Use original names, descriptions and art. Never use Valve's assets, skin names o
 
 - **Balance targets** are all in `tools/balance/src/targets.ts`. Test them against the real rules and
   content in a `*.balance.spec.ts` file in the same folder. These run on every pull request, so keep
-  the whole set to a few seconds.
+  the whole set to about a minute.
+- **Judge pace by the average of several runs**, because luck alone can put a single run outside its
+  limits after any change to the rolls. The daily check uses `describeMisses`, which also limits how
+  many runs may be unusual.
 - **Long simulations**, such as 100 ascensions, go in a `*.long.spec.ts` file there. They run once a
   day on `main`, not on pull requests.
 - **Browser tests** are `*.spec.ts` files in `apps/web/e2e`. Import `test` from `./test.ts`, which

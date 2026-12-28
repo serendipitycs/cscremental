@@ -15,9 +15,16 @@ export type TeamCommand = {
 	readonly levels: number | 'max';
 };
 
+export type TeamEvent = {
+	readonly type: 'recruitTrained';
+	readonly seat: SeatId;
+	/** After the training. */
+	readonly level: number;
+};
+
 export const teamRules: FeatureRules<TeamCommand> = {
 	commands: {
-		train: (state, { seat, levels }, { content }) => {
+		train: (state, { seat, levels }, { content, emit }) => {
 			const { run } = state;
 			if (!content.seats.has(seat)) return 'unknown-id';
 			const recruit = run.recruits[seat];
@@ -32,6 +39,7 @@ export const teamRules: FeatureRules<TeamCommand> = {
 			}
 			const price = trainingPrice(state, content, seat, count);
 			if (!price || run.money.lt(price)) return 'too-expensive';
+			emit({ type: 'recruitTrained', seat, level: trainingLevel });
 			return {
 				...state,
 				run: {

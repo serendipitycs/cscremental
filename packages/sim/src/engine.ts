@@ -13,6 +13,7 @@ import { recruitRules } from './recruits/index.ts';
 import type { FeatureRules, Refusal, Rules } from './rules.ts';
 import type { GameState } from './state.ts';
 import { teamRules } from './team/index.ts';
+import { tourRules } from './tours/index.ts';
 import { treeRules } from './tree/index.ts';
 
 /**
@@ -30,6 +31,7 @@ export const FEATURES: readonly FeatureRules<never>[] = [
 	circuitRules,
 	ascendRules,
 	awayRules,
+	tourRules,
 	coachRules,
 	treeRules,
 ];
@@ -46,6 +48,7 @@ const handlers: FeatureRules<Command>['commands'] = {
 	...itemRules.commands,
 	...ascendRules.commands,
 	...awayRules.commands,
+	...tourRules.commands,
 	...treeRules.commands,
 };
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { laterDay } from '../away/calendar.ts';
 import { seedRng } from '../rng.ts';
-import type { OwnedCopy } from '../state.ts';
+import { SLOTS, type OwnedCopy, type SlotId } from '../state.ts';
 import { enterDay, openTours, swapContract } from './days.ts';
 import { TOURS } from './numbers.ts';
 import { openWeekly, recordFact } from './progress.ts';
@@ -29,15 +29,16 @@ interface Game {
 }
 
 const open = (day: string, seed = 'seed', inventory: readonly OwnedCopy[] = []): Game => ({
-	tours: openTours(tourContent, { rng: seedRng(seed), day, inventory }),
+	tours: openTours(tourContent, { rng: seedRng(seed), day, inventory, openSlots: SLOTS }),
 	latestDay: day,
 });
 const enter = (
 	{ tours, latestDay }: Game,
 	today: string,
 	inventory: readonly OwnedCopy[] = [],
+	openSlots: readonly SlotId[] = SLOTS,
 ): Game => ({
-	tours: enterDay(tours, tourContent, { latestDay, today, inventory }),
+	tours: enterDay(tours, tourContent, { latestDay, today, inventory, openSlots }),
 	latestDay: laterDay(latestDay, today),
 });
 const withoutContracts = ({ tours, latestDay }: Game): Game => ({
@@ -113,9 +114,29 @@ describe('daily contracts', () => {
 	});
 });
 
+describe('a contract for an item from the Tour', () => {
+	it('only comes up with one that fits an open slot', () => {
+		const comesUp = (inventory: readonly OwnedCopy[], openSlots: readonly SlotId[]) =>
+			SEEDS.some((seed) => {
+				const start = withoutContracts(open('2027-01-20', seed));
+				return idsOf(enter(start, '2027-01-22', inventory, openSlots)).includes('tour-cup-item');
+			});
+		const blade = [owned('harbor-blade')];
+		expect(comesUp(blade, ['sidearm', 'blade'])).toBe(true);
+		expect(comesUp(blade, ['sidearm', 'primary'])).toBe(false);
+		expect(comesUp([...blade, owned('harbor-sidearm')], ['sidearm'])).toBe(true);
+		expect(comesUp([owned('summit-sidearm')], ['sidearm'])).toBe(false);
+	});
+});
+
 describe('swapping', () => {
 	const swap = ({ tours, latestDay }: Game, contractId: string) =>
-		swapContract(tours, tourContent, { contractId, day: latestDay, inventory: [] });
+		swapContract(tours, tourContent, {
+			contractId,
+			day: latestDay,
+			inventory: [],
+			openSlots: SLOTS,
+		});
 
 	it('puts a new one that needs no aiming in the same place, once a day', () => {
 		for (const seed of SEEDS) {
@@ -179,7 +200,28 @@ describe('a changed clock', () => {
 		const back = enter(ahead, '2027-01-20');
 		expect(back.tours.seasons).toEqual({ harbor });
 		expect(openWeekly(back.tours, tourContent, back.latestDay)?.contractId).toBe('harbor-week-2');
-		expect(back.tours.offSeason).toEqual({ marks: 0, weekly: null });
+	});
+
+	it('keeps the progress between seasons when a season seemed to start', () => {
+		const weekly = { contractId: 'any-week', progress: 19 };
+		const start = open('2027-02-23');
+		const between = { ...start, tours: { ...start.tours, offSeason: { marks: 5, weekly } } };
+
+		const ahead = enter(between, '2027-03-02');
+		const { tours, finished } = recordFact(ahead.tours, tourContent, ahead.latestDay, {
+			kind: 'tourCupWon',
+		});
+		expect(finished).toEqual(['summit-week-1']);
+		const back = enter({ ...ahead, tours }, '2027-02-23');
+		expect(back.tours.offSeason).toEqual({ marks: 5, weekly });
+		expect(openWeekly(back.tours, tourContent, back.latestDay)).toEqual(weekly);
+	});
+
+	it('brings no second weekly contract when a season only seemed to start', () => {
+		const start = open('2027-02-23');
+		const done = { ...start, tours: { ...start.tours, offSeason: { marks: 5, weekly: null } } };
+		const back = enter(enter(done, '2027-03-02'), '2027-02-23');
+		expect(back.tours.offSeason).toEqual({ marks: 5, weekly: null });
 	});
 });
 
@@ -309,7 +351,7 @@ describe('a season that starts or ends while the game is closed', () => {
 		expect(result.tours.offSeason.marks).toBe(result.finished.length);
 	});
 
-	it('goes straight into the next season without the leftover Marks', () => {
+	it('goes straight into the next season, and keeps the leftover Marks for after it', () => {
 		const between = open('2027-02-24');
 		const offSeason = { ...between.tours.offSeason, marks: 5 };
 		expect(offSeason.weekly).toEqual({ contractId: 'any-week', progress: 0 });
@@ -317,9 +359,9 @@ describe('a season that starts or ends while the game is closed', () => {
 			{ ...between, tours: { ...between.tours, offSeason } },
 			'2027-03-09',
 		);
-		expect(tours.offSeason).toEqual({ marks: 0, weekly: null });
 		expect(tours.seasons).toEqual({});
 		expect(openWeekly(tours, tourContent, latestDay)?.contractId).toBe('summit-week-1');
+		expect(enter({ tours, latestDay }, '2027-04-12').tours.offSeason).toEqual(offSeason);
 	});
 
 	it('skips a whole season that was missed', () => {

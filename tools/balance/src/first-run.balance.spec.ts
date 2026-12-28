@@ -1,12 +1,63 @@
 import { loadContent } from '@cscremental/content/node';
 import { createGameState, cupsUntilRank } from '@cscremental/sim';
 import { describe, expect, it } from 'vitest';
-import { averageAimingShare, play } from './play.ts';
-import { PLAYERS } from './players.ts';
-import { describeMiss, TARGETS } from './targets.ts';
+import { averageAimingShare, play, type PlayReport } from './play.ts';
+import { PLAYERS, type Player } from './players.ts';
+import { average, describeMiss, TARGETS, within, type Target } from './targets.ts';
 
 const content = loadContent();
+/** In milliseconds, for a test that plays many games. Slow machines take over 30 seconds. */
+const MANY_GAMES = 120_000;
 const options = { minutes: 240, seed: 'balance' };
+
+describe('a first run, on average', () => {
+	/** Drops and traits are luck, so one run says little. Any change to the rolls makes these new runs. */
+	const seeds = Array.from({ length: 8 }, (_, index) => `balance-${index}`);
+	const playAll = (player: Player) => {
+		const reports = seeds.map((seed) => play(content, player, { ...options, seed }));
+		expect(reports.flatMap(({ notBuilt }) => notBuilt)).toEqual([]);
+		return reports;
+	};
+	const expectOnTarget = (target: Target, values: readonly (number | null)[]) => {
+		const reached = values.map((value) => value ?? Infinity);
+		expect(describeMiss(target, average(reached))).toBeNull();
+	};
+	const ascensions = (reports: readonly PlayReport[]) =>
+		reports.map(({ ascendedAt }) => ascendedAt);
+
+	it(
+		'is on target for a typical player',
+		() => {
+			const reports = playAll(PLAYERS.typical);
+			const teams = reports.map(({ teamCompletedAt }) => teamCompletedAt);
+			expectOnTarget(TARGETS.typicalSubOut, teams);
+			expectOnTarget(TARGETS.typicalAscension, ascensions(reports));
+			const aimingShares = reports.map((report) => averageAimingShare(report, 28, 32));
+			expectOnTarget(TARGETS.aimingShare, aimingShares);
+		},
+		MANY_GAMES,
+	);
+
+	it(
+		'is on target for an idle player',
+		() => {
+			expectOnTarget(TARGETS.idleAscension, ascensions(playAll(PLAYERS.idle)));
+		},
+		MANY_GAMES,
+	);
+
+	it.each([
+		{ name: 'beginner', model: 121 },
+		{ name: 'expert', model: 54 },
+	] as const)(
+		'is on target for the $name',
+		({ name, model }) => {
+			const target = within(15, { name: `First ascension of the ${name}, in minutes`, model });
+			expectOnTarget(target, ascensions(playAll(PLAYERS[name])));
+		},
+		MANY_GAMES,
+	);
+});
 
 describe('first run of a typical player', () => {
 	const report = play(content, PLAYERS.typical, options);
@@ -21,48 +72,21 @@ describe('first run of a typical player', () => {
 		expect(opened).toBeGreaterThan(5);
 	});
 
-	it('fills the team and ascends on time', () => {
-		expect(describeMiss(TARGETS.typicalSubOut, report.teamCompletedAt)).toBeNull();
-		expect(describeMiss(TARGETS.typicalAscension, report.ascendedAt)).toBeNull();
-	});
-
 	it('never waits more than 8 minutes without a purchase', () => {
 		const wait = report.longestWait.to - report.longestWait.from;
 		expect(wait).toBeLessThanOrEqual(8);
 	});
 
-	it('earns mostly from aiming at first, and less and less after that', () => {
-		expect(describeMiss(TARGETS.aimingShare, averageAimingShare(report, 28, 32))).toBeNull();
-
+	it('earns less and less of its income from aiming after minute 30', () => {
 		const shares = [31, 41, 51, 61].map((from) => averageAimingShare(report, from, from + 9)!);
 		expect(shares).toEqual(shares.toSorted((a, b) => b - a));
 	});
 });
 
-describe('first run of a beginner and of an expert', () => {
-	it('ascends on time as a beginner', () => {
-		const report = play(content, PLAYERS.beginner, options);
-		expect(report.notBuilt).toEqual([]);
-		expect(report.ascendedAt).not.toBeNull();
-		expect(report.ascendedAt!).toBeGreaterThanOrEqual(121 * 0.85);
-		expect(report.ascendedAt!).toBeLessThanOrEqual(121 * 1.15);
-	});
-
-	it('ascends on time as an expert', () => {
-		const report = play(content, PLAYERS.expert, options);
-		expect(report.notBuilt).toEqual([]);
-		expect(report.ascendedAt).not.toBeNull();
-		expect(report.ascendedAt!).toBeGreaterThanOrEqual(54 * 0.85);
-		expect(report.ascendedAt!).toBeLessThanOrEqual(54 * 1.15);
-	});
-});
-
 describe('first run of an idle player', () => {
-	it('ascends on time once the full team plays alone', () => {
+	it('leaves buying cases to the Coach once the full team plays alone', () => {
 		const report = play(content, PLAYERS.idle, options);
-		expect(report.notBuilt).toEqual([]);
-		expect(describeMiss(TARGETS.idleAscension, report.ascendedAt)).toBeNull();
-
+		expect(report.teamCompletedAt).not.toBeNull();
 		// Nobody else buys cases by then, and only the first circuit still gives one for free.
 		const byCoach = report.moments.filter(
 			({ event, minute }) => event.type === 'casesOpened' && minute > report.teamCompletedAt!,

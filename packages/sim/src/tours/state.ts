@@ -29,10 +29,8 @@ export interface ItemChoice {
 }
 
 /**
- * Everything that Tours remember.
- *
- * Missing: it isn't part of `PermanentState` yet, because that changes the save format. It holds no
- * date either. The latest day seen is already in `PermanentState.latestDay`.
+ * Everything that Tours remember. It holds no date, because the latest day seen is already in
+ * `PermanentState.latestDay`.
  */
 export interface TourState {
 	/** Its own generator, so that contracts never change what cases drop. */
@@ -43,9 +41,11 @@ export interface TourState {
 	readonly swapUsed: boolean;
 	/** By season id, and kept for good. Seasons without an entry were never played. */
 	readonly seasons: Readonly<Record<string, SeasonProgress>>;
-	/** Starts again whenever a season starts or ends. */
+	/** Waits during a season and goes on after it, so a clock that is briefly wrong loses nothing. */
 	readonly offSeason: OffSeasonProgress;
 	readonly itemChoices: readonly ItemChoice[];
+	/** Kind of cosmetic to the id of the one in use. Those owned follow from the Marks. */
+	readonly looks: Readonly<Record<string, string>>;
 }
 
 export const NEW_SEASON: SeasonProgress = { marks: 0, finishedWeeklies: [], weeklyProgress: 0 };
