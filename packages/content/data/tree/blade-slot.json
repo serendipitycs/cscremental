@@ -1,0 +1,9 @@
+{
+	"id": "blade-slot",
+	"name": "Knife Drawer",
+	"description": "Opens the Blade slot for all five seats.",
+	"branch": "vault",
+	"cost": "15",
+	"requires": ["gloves-slot"],
+	"opensSlot": "blade"
+}

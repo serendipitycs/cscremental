@@ -50,6 +50,7 @@ export function Impacts({ impacts }: { impacts: readonly ShownImpact[] }) {
 					x={textX(at.x)}
 					y={textY(at.y, 8)}
 				>
+					{impact.isPair && 'Pair '}
 					{rewardText(reward, amount)}
 				</text>
 			</g>
@@ -68,7 +69,7 @@ function rewardText(reward: Reward, amount: ReturnType<typeof useFormat>['amount
 	}
 }
 
-const HALF_TEXT = 20;
+const HALF_TEXT = 24;
 /** Moves the text inwards near the left and right edges, where it would be cut off. */
 const textX = (x: number) => Math.min(Math.max(x, HALF_TEXT), RANGE_WIDTH - HALF_TEXT) - x;
 

@@ -1,0 +1,121 @@
+import { loadContent } from '@cscremental/content/node';
+import { serializeGame } from '@cscremental/save';
+import { createGameState } from '@cscremental/sim';
+import type { Page } from '@playwright/test';
+import { expect, test } from './test.ts';
+
+// Real time moves CSS animations, even though the page's clock stands still.
+test.use({ contextOptions: { reducedMotion: 'reduce' } });
+
+const nodes = [...loadContent().tree.values()].filter(({ unlocks }) =>
+	unlocks.some((unlock) => ['plateTargets', 'pairTargets', 'runnerTargets'].includes(unlock)),
+);
+
+/** Opens the range with every target type. The seed decides what appears, so it's always the same. */
+async function openRange(page: Page, upgradeLevels: Record<string, number> = {}) {
+	const fresh = createGameState('targets');
+	const treeLevels = Object.fromEntries(nodes.map(({ id }) => [id, 1]));
+	const permanent = { ...fresh.permanent, ascensions: 1, bestCircuit: 1, treeLevels };
+	const run = { ...fresh.run, upgradeLevels };
+	const save = serializeGame({ ...fresh, run, permanent }, Date.parse('2027-01-01T11:59:59Z'));
+	await page.addInitScript((text) => localStorage.setItem('cscremental/save', text), save);
+	await page.goto('/');
+	await page.getByRole('button', { name: 'Play' }).click();
+	await expect(page.getByTestId('range-stage')).toBeVisible();
+}
+
+/** Lets time pass until something like this stands fully inside the range. */
+async function waitForTarget(page: Page, selector: string) {
+	const found = page.locator(`[data-target] ${selector}`).first();
+	const stage = (await page.getByTestId('range-stage').boundingBox())!;
+	for (let tick = 0; tick < 600; tick++) {
+		await page.clock.runFor(100);
+		if ((await found.count()) === 0) continue;
+		const { x, width } = (await found.boundingBox())!;
+		if (x > stage.x && x + width < stage.x + stage.width) return;
+	}
+	throw new Error(`No ${selector} appeared`);
+}
+
+async function centersOf(page: Page, selector: string) {
+	const boxes = await page.locator(`[data-target] ${selector}`).all();
+	const centers = boxes.map(async (box) => {
+		const { x, y, width, height } = (await box.boundingBox())!;
+		return { x: x + width / 2, y: y + height / 2 };
+	});
+	return Promise.all(centers);
+}
+
+test('completes a pair by mouse', async ({ page }) => {
+	await openRange(page);
+	await waitForTarget(page, '.target-pair');
+	const [first, second] = await centersOf(page, '.target-pair .target-body');
+	await page.mouse.click(first!.x, first!.y);
+	await expect(page.locator('.target-ring')).toHaveCount(1);
+	await expect(page.getByTestId('range-stage')).not.toContainText('Pair');
+	await page.mouse.click(second!.x, second!.y);
+	await expect(page.getByTestId('range-stage')).toContainText('Pair');
+	await expect(page.locator('[data-target] .target-pair')).toHaveCount(0);
+});
+
+test('hits the head of a runner while holding to fire', async ({ page }) => {
+	await openRange(page, { 'auto-reload': 1, 'hold-to-fire': 1 });
+	await waitForTarget(page, '.target-runner .target-head');
+	const runner = page.locator('[data-target]').filter({ has: page.locator('.target-runner') });
+	const stage = (await page.getByTestId('range-stage').boundingBox())!;
+	// The press itself is a shot too, and it goes to an empty corner.
+	await page.mouse.move(stage.x + 2, stage.y + 2);
+	await page.mouse.down();
+	// A held shot comes every 5 ticks or less.
+	for (let tick = 0; tick < 5 && (await runner.count()) > 0; tick++) {
+		const [head] = await centersOf(page, '.target-runner .target-head');
+		await page.mouse.move(head!.x, head!.y);
+		await page.clock.runFor(100);
+	}
+	await expect(runner).toHaveCount(0);
+	await expect(page.locator('.impact-head')).toHaveCount(1);
+});
+
+test('fells a plate with three presses of its lane key', async ({ page }) => {
+	await openRange(page);
+	await page.getByRole('radio', { name: 'Five lanes' }).check();
+	await waitForTarget(page, '.target-steel');
+	const lane = page.getByRole('button', { name: '3 hits' });
+	const key = /Lane (\d)/.exec((await lane.getAttribute('aria-label'))!)![1]!;
+	const plate = page.locator('[data-target] .target-steel');
+	await page.keyboard.press(key);
+	await expect(page.getByRole('button', { name: `Lane ${key}, target up, 2 hits` })).toBeVisible();
+	await page.keyboard.press(key);
+	await expect(plate).toHaveCount(1);
+	await page.keyboard.press(key);
+	await expect(plate).toHaveCount(0);
+});
+
+test.describe('on a phone', () => {
+	test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+	test('hits a runner with a tap on it', async ({ page }) => {
+		await openRange(page);
+		await waitForTarget(page, '.target-runner .target-body');
+		const [runner] = await centersOf(page, '.target-runner .target-body');
+		await page.clock.runFor(100);
+		const [moved] = await centersOf(page, '.target-runner .target-body');
+		expect(Math.abs(moved!.x - runner!.x)).toBeGreaterThan(1);
+		await page.touchscreen.tap(moved!.x, moved!.y);
+		await expect(page.locator('[data-target] .target-runner')).toHaveCount(0);
+		await expect(page.getByTestId('range-stage')).toContainText('+');
+	});
+
+	test('has 1.5 seconds for a pair in five lanes too', async ({ page }) => {
+		await openRange(page);
+		await page.getByRole('radio', { name: 'Five lanes' }).check();
+		// The choice is below the range, so the page has scrolled.
+		await page.getByRole('heading', { name: 'Aim range' }).scrollIntoViewIfNeeded();
+		await waitForTarget(page, '.target-pair');
+		const [first, second] = await centersOf(page, '.target-pair .target-body');
+		await page.touchscreen.tap(first!.x, first!.y);
+		await page.clock.runFor(1400);
+		await page.touchscreen.tap(second!.x, second!.y);
+		await expect(page.getByTestId('range-stage')).toContainText('Pair');
+	});
+});
