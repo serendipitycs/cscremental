@@ -1,18 +1,11 @@
 import type { Content } from '@cscremental/content';
 import { formatWait } from '@cscremental/format';
-import {
-	isShooting,
-	nextCup,
-	TICKS_PER_SECOND,
-	type GameEvent,
-	type GameState,
-	type Num,
-} from '@cscremental/sim';
+import { isShooting, nextCup, TICKS_PER_SECOND, type GameState, type Num } from '@cscremental/sim';
 import { useEffect, useRef, useState } from 'react';
 import { Meter } from '../../ui/Meter.tsx';
 import type { ScreenProps } from '../../ui/screens.ts';
 import { useFormat } from '../../ui/use-format.ts';
-import { cupName, cupRewards } from '../cups/cup-text.ts';
+import { cupName, cupWonNews } from '../cups/cup-text.ts';
 
 const NEWS_MILLISECONDS = 10_000;
 
@@ -97,17 +90,4 @@ function useCupNews(
 	}, [news]);
 
 	return news;
-}
-
-export function cupWonNews(
-	event: GameEvent,
-	{
-		state,
-		content,
-		multiplier,
-	}: { state: GameState; content: Content; multiplier: (value: Num) => string },
-): string | null {
-	if (event.type !== 'cupWon') return null;
-	const rewards = cupRewards(state, content, event.cupId, multiplier, event.circuit);
-	return [`${cupName(event, content)} won`, ...rewards].join(' · ');
 }
