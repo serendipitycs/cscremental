@@ -13,7 +13,7 @@ import {
 	type SeatId,
 } from '../state.ts';
 import { copyPower, itemPower, spareItems, type ItemCommand } from './index.ts';
-import { after, copy, owning, recruit } from './items.fixture.ts';
+import { after, CASES_OPENED, copy, owning, recruit } from './items.fixture.ts';
 
 const byId = ({ permanent }: GameState) => new Map(permanent.inventory.map((c) => [c.id, c]));
 const equipped = ({ permanent }: GameState) =>
@@ -97,6 +97,12 @@ function checkStep(
 			bestFive(before, slot) * (1 - 1e-12),
 		);
 	}
+}
+
+function checkSettled(state: GameState) {
+	const again = after(state, CASES_OPENED);
+	expect(again.events, 'nothing is left to combine').toEqual([]);
+	expect(again.state.permanent, 'nothing is left to equip or spare').toEqual(state.permanent);
 }
 
 const bestFive = ({ permanent }: GameState, slot: string) =>
@@ -187,6 +193,7 @@ function play(seed: string, steps: number, exchangesSpares: boolean) {
 			);
 			checkStep(before, state, result.events, drops);
 			expect(waiting(), 'the Coach leaves no exchange waiting').toBe(0);
+			checkSettled(state);
 		} else if (what < 6) {
 			run(randomCommand());
 		} else if (what < 9) {
@@ -204,6 +211,7 @@ function play(seed: string, steps: number, exchangesSpares: boolean) {
 			result.events.forEach(({ type }) => count(type));
 			expect(result.events.some(({ type }) => type === 'sparesExchanged')).toBe(false);
 			if (waiting() > 1) count('several exchanges waiting');
+			checkSettled(state);
 			checkStep(before, state, result.events, copies);
 			expect(
 				itemPower(state, content).gte(itemPower(before, content).mul(1 - 1e-9)),
