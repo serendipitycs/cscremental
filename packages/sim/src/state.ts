@@ -44,7 +44,7 @@ export interface RunState {
 	readonly upgradeLevels: Readonly<Record<string, number>>;
 	/** Circuit number to the level of the income source which that circuit opened. */
 	readonly sourceLevels: Readonly<Record<string, number>>;
-	/** Where the run started, which sets its case prices. */
+	/** Where the team was last placed, which sets the case prices. 1 until then. */
 	readonly startCircuit: number;
 	/** The circuit being played, from 1. */
 	readonly circuit: number;

@@ -26,7 +26,7 @@ export function teamIncome(state: GameState, content: Content): Num {
 	return seatIncome(state, content)
 		.add(sourceIncome(state, content))
 		.mul(cupMultiplier(state, content))
-		.mul(circuitMultiplier(state, content))
+		.mul(circuitMultiplier(state))
 		.mul(incomeMultiplier(state, content));
 }
 

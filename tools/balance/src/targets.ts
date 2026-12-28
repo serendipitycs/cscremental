@@ -11,7 +11,7 @@ export interface Target {
 /**
  * Every pacing target. Changing one is a major balance change, so it needs Sylvie's approval.
  *
- * These describe the placeholder content. The first playable replaces them.
+ * The first three describe the placeholder content. The first playable replaces them.
  */
 export const TARGETS = {
 	firstHourUpgrades: within(15, { name: 'Upgrades bought in the first hour', model: 55 }),
@@ -27,6 +27,22 @@ export const TARGETS = {
 		min: 0,
 		max: 24,
 	},
+	laterRunMinutes: {
+		name: 'Length of a later run, in minutes',
+		model: 35,
+		min: 25,
+		max: 45,
+	},
+	thousandfoldCircuits: {
+		name: 'Circuits further with 1,000 times the power',
+		model: 24,
+		min: 21,
+		max: 27,
+	},
+	thousandfoldLength: within(15, {
+		name: 'Run length with 1,000 times the power, compared with before',
+		model: 1,
+	}),
 } satisfies Record<string, Target>;
 
 /** Allows a value to be this many percent below or above the model. */

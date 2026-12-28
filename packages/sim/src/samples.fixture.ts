@@ -224,6 +224,8 @@ export const samples = {
 			tick: 51_000,
 			money: num('3.4e9'),
 			upgradeLevels: { ...FIRST_AIM_UPGRADES, 'hit-pay': 46 },
+			circuit: 2,
+			circuitStartTick: 50_400,
 			cupsWon: 6,
 			casesBought: 9,
 			recruits: team(1360, [110, 102, 88, 76, 55]),
@@ -232,11 +234,9 @@ export const samples = {
 		{ ...firstTeamDone, bestCircuit: 1 },
 	),
 
-	/** A new run: all five seats are open and nobody is signed. */
+	/** A new run: all five seats are open and nobody is signed, so the team isn't placed yet. */
 	newTeam: build(
 		{
-			startCircuit: 26,
-			circuit: 26,
 			offers: {
 				entry: threeOffers('entry'),
 				support: threeOffers('support'),
@@ -253,8 +253,8 @@ export const samples = {
 		{
 			tick: 4800,
 			money: num('2.7e108'),
-			sourceLevels: { '71': 25, '72': 25, '73': 12 },
-			startCircuit: 26,
+			sourceLevels: { '69': 25, '70': 25, '71': 25, '72': 25, '73': 12 },
+			startCircuit: 73,
 			circuit: 74,
 			circuitStartTick: 4300,
 			cupsWon: 7,

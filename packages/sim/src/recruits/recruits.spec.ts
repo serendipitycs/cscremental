@@ -134,7 +134,8 @@ describe('signing', () => {
 		expect(state.run.player.isIn).toBe(true);
 
 		const later = mustApply(samples.newTeam, { type: 'signCoachPicks' });
-		expect(later.events.map(({ type }) => type)).toEqual(SEATS.map(() => 'recruitSigned'));
+		expect(later.events.filter(({ type }) => type === 'recruitSigned')).toHaveLength(5);
+		expect(later.events.some(({ type }) => type === 'firstTeamCompleted')).toBe(false);
 	});
 
 	it('lets a late recruit join at the level of the team', () => {

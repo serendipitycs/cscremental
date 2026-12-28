@@ -52,7 +52,10 @@ describe('entering a cup', () => {
 		expect(refusal({ cupsWon: 2, money: num('1e9') })).toEqual({ ok: false, reason: 'locked' });
 		expect(refusal({ money: num('9.3e5') })).toEqual({ ok: false, reason: 'too-expensive' });
 		expect(cupBlocker(ready, content)).toBeNull();
-		expect(enter(samples.readyToAscend)).toEqual({ ok: false, reason: 'unavailable' });
+		expect(enter(withRun(samples.readyToAscend, { circuit: 1 }))).toEqual({
+			ok: false,
+			reason: 'unavailable',
+		});
 	});
 
 	it('uses every discount on the fee and the time', () => {
@@ -115,7 +118,7 @@ describe('winning the last cup', () => {
 		const { state, events } = play(final, 1);
 		expect(events).toEqual([
 			{ type: 'cupWon', cupId: 'championship', circuit: 1 },
-			{ type: 'circuitWon', circuit: 1, isNewBest: true },
+			{ type: 'circuitWon', circuit: 1, isNewBest: true, newCircuits: 1 },
 		]);
 		expect(state.permanent.bestCircuit).toBe(1);
 		expect(nextCup(state, content)).toBeNull();
@@ -141,9 +144,24 @@ describe('winning the last cup', () => {
 		]);
 	});
 
+	it('says how many circuits are new, with those that placement skipped', () => {
+		const run = { circuit: 40, startCircuit: 40, activeCup: { elapsedTicks: 1e6 } };
+		const { state, events } = play(
+			withPermanent(withRun(samples.lateGame, run), { bestCircuit: 28 }),
+			1,
+		);
+		expect(events.at(-1)).toMatchObject({ circuit: 40, isNewBest: true, newCircuits: 12 });
+		expect(state.permanent.bestCircuit).toBe(40);
+	});
+
 	it('never lowers the best circuit', () => {
 		const { state, events } = play(withPermanent(final, { bestCircuit: 18 }), 1);
-		expect(events.at(-1)).toEqual({ type: 'circuitWon', circuit: 1, isNewBest: false });
+		expect(events.at(-1)).toEqual({
+			type: 'circuitWon',
+			circuit: 1,
+			isNewBest: false,
+			newCircuits: 0,
+		});
 		expect(state.permanent.bestCircuit).toBe(18);
 	});
 });
@@ -156,6 +174,6 @@ it('multiplies team income by what the won cups give', () => {
 	expect(cupMultiplier(samples.start, custom).toNumber()).toBe(1);
 	expect(cupMultiplier(samples.twoRecruits, custom).toNumber()).toBe(3);
 	expect(cupMultiplier(samples.fullTeam, custom).toNumber()).toBeCloseTo(3 * 1.5 ** 3);
-	// Placed in Circuit 26 without having won a cup yet.
-	expect(cupMultiplier(samples.newTeam, custom).toNumber()).toBeCloseTo(3 * 1.5 ** 5);
+	const placed = withRun(samples.newTeam, { startCircuit: 26, circuit: 26 });
+	expect(cupMultiplier(placed, custom).toNumber()).toBeCloseTo(3 * 1.5 ** 5);
 });
