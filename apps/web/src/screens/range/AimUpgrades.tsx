@@ -5,8 +5,10 @@ import {
 	bodyHitPay,
 	countOf,
 	incomePerSecond,
+	isSeatOpen,
 	num,
 	type GameState,
+	type SeatId,
 } from '@cscremental/sim';
 import { PriceButton } from '../../ui/PriceButton.tsx';
 import type { ScreenProps } from '../../ui/screens.ts';
@@ -53,6 +55,10 @@ export function AimUpgrades({ state, content, dispatch, hasTeam }: Props) {
 						missing !== undefined
 							? `needs ${content.aimUpgrades.get(missing)?.name ?? missing}`
 							: (readyIn ?? `${amount(price.sub(money))} to go`);
+					const opened = seatsOpenedBy(content, id);
+					const waiting = opened.filter(
+						(seat) => isSeatOpen(state, content, seat) && state.run.recruits[seat] === null,
+					);
 					return (
 						<li key={id}>
 							<div>
@@ -60,6 +66,17 @@ export function AimUpgrades({ state, content, dispatch, hasTeam }: Props) {
 									{name} {maxLevel !== 1 && <span className="muted number">level {level}</span>}
 								</h3>
 								<p className="muted">{description}</p>
+								{opened.length > 0 && state.permanent.ascensions === 0 && !isMax && (
+									<p className="muted">
+										Opens the {seatNames(content, opened)} seat, which starts the team.
+									</p>
+								)}
+								{isMax && state.permanent.ascensions === 0 && waiting.length > 0 && (
+									<p>
+										The {seatNames(content, waiting)} seat is open.{' '}
+										<a href="#team/recruits">Sign a recruit on Team</a>.
+									</p>
+								)}
 								{nextPay.gt(pay) && (
 									<p className="range-gain number">
 										{amount(pay)} → {amount(nextPay)} a hit
@@ -83,4 +100,17 @@ export function AimUpgrades({ state, content, dispatch, hasTeam }: Props) {
 			</ul>
 		</section>
 	);
+}
+
+function seatsOpenedBy(content: Content, upgradeId: string): SeatId[] {
+	return [...content.seats.values()]
+		.filter(
+			({ opensAfter }) =>
+				opensAfter?.kind === 'aimUpgrade' && opensAfter.aimUpgradeId === upgradeId,
+		)
+		.map(({ id }) => id);
+}
+
+function seatNames(content: Content, seats: readonly SeatId[]): string {
+	return seats.map((seat) => content.seats.get(seat)?.name ?? seat).join(', ');
 }
