@@ -31,11 +31,56 @@ describe('RecruitsScreen', () => {
 		expect(html).not.toContain('Coach');
 	});
 
+	it('gives every offer the rank it would join at', () => {
+		const { run } = samples.twoRecruits;
+		const recruits = Object.fromEntries(
+			Object.entries(run.recruits).map(([seat, recruit]) => [
+				seat,
+				recruit && { ...recruit, caliber: 1107 },
+			]),
+		) as typeof run.recruits;
+		const offers = { ...run.offers, rifler: samples.newTeam.run.offers.rifler };
+		const html = show({ ...samples.twoRecruits, run: { ...run, recruits, offers } });
+		const start = html.indexOf('class="recruit-offers"');
+		const rifler = html.slice(start, html.indexOf('</section>', start));
+		expect(count(rifler, 'badge-regular')).toBe(3);
+		expect(count(rifler, 'Uses purple items at full strength')).toBe(3);
+		expect(rifler).toContain('Stronger ones count as purple for now');
+		expect(rifler).not.toContain('blue');
+	});
+
 	it('marks one pick per seat and signs all five with one button in later runs', () => {
 		const html = show(samples.newTeam);
 		expect(count(html, 'Coach&#x27;s pick')).toBe(SEATS.length);
 		expect(html).toContain('Sign all 5');
 		expect(html).toContain('aria-pressed="true" aria-label="Star Sample_19"');
+	});
+
+	it('says when a favourite slot is still locked', () => {
+		expect(show(samples.newTeam)).toContain(', still locked');
+		expect(show(samples.lateGame)).toContain(', still locked');
+		const opened = {
+			...samples.newTeam,
+			permanent: {
+				...samples.newTeam.permanent,
+				treeLevels: { ...samples.newTeam.permanent.treeLevels, emblem: 1 },
+			},
+		};
+		expect(show(opened)).not.toContain(', still locked');
+	});
+
+	it('says so in the star hint when a starred recruit favours a locked slot', () => {
+		const { run, permanent } = samples.newTeam;
+		const offers = {
+			...run.offers,
+			sniper: run.offers.sniper.map((offer, index) =>
+				index === 0 ? { ...offer, favouriteSlot: 'emblem' as const } : offer,
+			),
+		};
+		const html = show({ ...samples.newTeam, run: { ...run, offers } });
+		expect(html).toContain('favourite slot does nothing until that slot opens');
+		expect(show(samples.newTeam)).not.toContain('favourite slot does nothing');
+		expect(permanent.starredAliases.sniper).toBe('alias-019');
 	});
 
 	it('counts down until the Coach signs by himself', () => {
@@ -46,6 +91,7 @@ describe('RecruitsScreen', () => {
 			session: { ...session, idleTicks: 3 * TICKS_PER_SECOND },
 		};
 		expect(show(waiting)).toMatch(/role="timer">7s</);
+		expect(show(waiting)).toContain('Scroll, tap, press a key, sign or star anyone');
 		expect(show(samples.aiming)).not.toContain('role="timer"');
 	});
 

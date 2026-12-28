@@ -95,6 +95,8 @@ never touch the same file. Only the recruits' aliases share one.
 | `targets`         | `standard`, `plate`, `pair` and `runner`, each with its own fields |
 | `items`, `cases`  | Items, and the cases that drop them                                |
 | `tree`            | Nodes of the ascension tree                                        |
+| `contracts`       | Daily and weekly contracts                                         |
+| `seasons`         | Six-week seasons: first day, case, weekly contracts and track      |
 
 1. Create `packages/content/data/<kind>/<id>.json`. The `id` in the file must match the file name.
    Copy a neighboring file for the fields, or read `packages/content/src/schema.ts`.
@@ -102,7 +104,7 @@ never touch the same file. Only the recruits' aliases share one.
 
 Amounts and modifier values are strings, such as `"1.5e400"`, because JSON numbers stop at about
 1e308. Items have a `rarity` of `blue`, `purple`, `pink`, `red` or `gold`, a `slot` and an optional
-`seasonId`. Seasons have no data files yet, so nothing checks that a `seasonId` exists.
+`seasonId`. Never delete the file of a season that has run, because items and saves keep its id.
 
 To avoid conflicts:
 

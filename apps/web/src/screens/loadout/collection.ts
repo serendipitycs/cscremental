@@ -24,8 +24,10 @@ export interface Stack {
 	readonly best: OwnedCopy;
 	/** Not sorted. A stack can hold thousands, so only the open one is worth sorting. */
 	readonly copies: readonly OwnedCopy[];
-	/** How many of them a seat uses. */
+	/** How many of them a seat uses, including those in a slot the tree hasn't opened. */
 	readonly worn: number;
+	/** How many of those sit in a slot that is still locked, so they don't multiply income yet. */
+	readonly slotLocked: number;
 	readonly locked: number;
 	/** How many times three of them can be combined. */
 	readonly combines: number;
@@ -48,6 +50,7 @@ export const stackKey = (itemId: string, stars: Stars) => `${itemId}/${stars}`;
 export function buildCollection(
 	{ inventory, loadouts }: Pick<PermanentState, 'inventory' | 'loadouts'>,
 	content: Content,
+	open: readonly SlotId[],
 ): Collection {
 	const places = new Map<number, Place>();
 	const pinned = new Set<number>();
@@ -82,6 +85,10 @@ export function buildCollection(
 				best: copies.reduce((best, copy) => (copy.wear < best.wear ? copy : best)),
 				copies,
 				worn: copies.filter(({ id }) => places.has(id)).length,
+				slotLocked: copies.filter(({ id }) => {
+					const place = places.get(id);
+					return place !== undefined && !open.includes(place.slot);
+				}).length,
 				locked: copies.filter(({ locked }) => locked).length,
 				combines: countCombines(copies, places),
 			},

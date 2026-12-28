@@ -1,6 +1,7 @@
 import type { Content, Seat } from '@cscremental/content';
 import {
 	cupsUntilRank,
+	openSlots,
 	RANKS,
 	rankOf,
 	SEATS,
@@ -8,6 +9,7 @@ import {
 	type Recruit,
 	type RunState,
 	type SeatId,
+	type SlotId,
 } from '@cscremental/sim';
 import type { ScreenProps } from '../../ui/screens.ts';
 
@@ -19,6 +21,27 @@ export interface PartProps extends Pick<ScreenProps, 'content' | 'dispatch'> {
 }
 
 export const seatHeadingId = (seat: SeatId) => `recruit-seat-${seat}`;
+
+/** A favourite in a locked slot does nothing until the tree opens that slot. */
+export const isSlotLocked = (state: GameState, content: Content, slot: SlotId): boolean =>
+	!openSlots(state, content).includes(slot);
+
+/**
+ * True when a starred recruit, offered or already signed, has a favourite slot that is still locked.
+ * The star hint then says so.
+ */
+export function starredFavouriteIsLocked(state: GameState, content: Content): boolean {
+	for (const seat of SEATS) {
+		const aliasId = state.permanent.starredAliases[seat];
+		if (aliasId === null) continue;
+		const offer = state.run.offers[seat].find((entry) => entry.aliasId === aliasId);
+		const recruit = state.run.recruits[seat];
+		const slot =
+			offer?.favouriteSlot ?? (recruit?.aliasId === aliasId ? recruit.favouriteSlot : null);
+		if (slot !== null && isSlotLocked(state, content, slot)) return true;
+	}
+	return false;
+}
 
 /** What the player must do to open a seat in the first run. */
 export function howToOpen({ opensAfter }: Seat, content: Content): string {

@@ -11,7 +11,7 @@ import { caseStock } from './stock.ts';
 
 export { dropChances, type DropChance } from './drops.ts';
 export { RANGE_CASES, RESTOCK_SECONDS } from './numbers.ts';
-export { casePrice } from './price.ts';
+export { casePrice, newestCase } from './price.ts';
 export { caseStock, ticksUntilRestock } from './stock.ts';
 
 export type CaseCommand =

@@ -61,6 +61,15 @@ test('skips to the result, and a second key press opens nothing', async ({ page 
 	await expect(page.getByRole('button', { name: 'Open case' })).toBeDisabled();
 });
 
+test('opens every waiting case at once and shows one summary', async ({ page }) => {
+	await openCases(page, 's1');
+	await page.getByRole('button', { name: 'Open all 2' }).click();
+	await page.keyboard.press('Enter');
+	await expect(page.getByRole('heading', { name: '2 cases opened' })).toBeVisible();
+	await page.getByRole('button', { name: 'Done' }).click();
+	await expect(page.getByRole('button', { name: 'Open case' })).toBeDisabled();
+});
+
 test('shows the result at once with reduced motion', async ({ page }) => {
 	await page.emulateMedia({ reducedMotion: 'reduce' });
 	await openCases(page, 's9983');

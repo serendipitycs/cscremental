@@ -91,7 +91,7 @@ describe('drops over many cases', () => {
 			if (rarity) counts[rarity]++;
 		}
 		const share = (rarity: (typeof RARITIES)[number]) => counts[rarity] / opened;
-		// About three standard deviations around the design odds, at this many cases.
+		// Between four and eight standard deviations from the design odds, so only a real change fails.
 		expect(share('blue')).toBeGreaterThan(0.73);
 		expect(share('blue')).toBeLessThan(0.77);
 		expect(share('purple')).toBeGreaterThan(0.17);

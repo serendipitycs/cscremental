@@ -1,37 +1,35 @@
-import type { AimUpgrade, Content } from '@cscremental/content';
+import type { Content } from '@cscremental/content';
 import { formatReadyIn } from '@cscremental/format';
 import {
 	aimUpgradePrice,
 	bodyHitPay,
 	countOf,
-	incomePerSecond,
+	isSeatOpen,
 	num,
 	type GameState,
+	type Num,
+	type SeatId,
 } from '@cscremental/sim';
 import { PriceButton } from '../../ui/PriceButton.tsx';
 import type { ScreenProps } from '../../ui/screens.ts';
 import { useFormat } from '../../ui/use-format.ts';
+import { upgradeGain } from './upgrade-gain.ts';
 
 interface Props {
 	state: GameState;
 	content: Content;
+	perSecond: Num;
 	dispatch: ScreenProps['dispatch'];
 	hasTeam: boolean;
 }
 
-export function AimUpgrades({ state, content, dispatch, hasTeam }: Props) {
+export function AimUpgrades({ state, content, perSecond, dispatch, hasTeam }: Props) {
 	const { amount } = useFormat();
 	const { money, upgradeLevels } = state.run;
-	const { team, focus } = incomePerSecond(state, content);
 	const pay = bodyHitPay(state, content);
 	const upgrades = [...content.aimUpgrades.values()].sort((a, b) =>
 		num(a.baseCost).cmp(b.baseCost),
 	);
-
-	function payAfter({ id }: AimUpgrade) {
-		const levels = { ...upgradeLevels, [id]: countOf(upgradeLevels, id) + 1 };
-		return bodyHitPay({ ...state, run: { ...state.run, upgradeLevels: levels } }, content);
-	}
 
 	return (
 		<section className="panel">
@@ -47,12 +45,16 @@ export function AimUpgrades({ state, content, dispatch, hasTeam }: Props) {
 					const isMax = maxLevel !== undefined && level >= maxLevel;
 					const missing = requires.find((other) => countOf(upgradeLevels, other) === 0);
 					const price = aimUpgradePrice(state, upgrade);
-					const nextPay = isMax ? pay : payAfter(upgrade);
-					const readyIn = formatReadyIn({ price, money, perSecond: team.add(focus) });
+					const gain = isMax ? null : upgradeGain(state, content, upgrade);
+					const readyIn = formatReadyIn({ price, money, perSecond });
 					const note =
 						missing !== undefined
 							? `needs ${content.aimUpgrades.get(missing)?.name ?? missing}`
 							: (readyIn ?? `${amount(price.sub(money))} to go`);
+					const opened = seatsOpenedBy(content, id);
+					const waiting = opened.filter(
+						(seat) => isSeatOpen(state, content, seat) && state.run.recruits[seat] === null,
+					);
 					return (
 						<li key={id}>
 							<div>
@@ -60,10 +62,24 @@ export function AimUpgrades({ state, content, dispatch, hasTeam }: Props) {
 									{name} {maxLevel !== 1 && <span className="muted number">level {level}</span>}
 								</h3>
 								<p className="muted">{description}</p>
-								{nextPay.gt(pay) && (
-									<p className="range-gain number">
-										{amount(pay)} → {amount(nextPay)} a hit
+								{opened.length > 0 && state.permanent.ascensions === 0 && !isMax && (
+									<p className="muted">
+										Opens the {seatNames(content, opened)} seat, which starts the team.
 									</p>
+								)}
+								{isMax && state.permanent.ascensions === 0 && waiting.length > 0 && (
+									<p>
+										The {seatNames(content, waiting)} seat is open.{' '}
+										<a href="#team/recruits">Sign a recruit on Team</a>.
+									</p>
+								)}
+								{gain?.kind === 'hit-pay' && (
+									<p className="range-gain number">
+										{amount(gain.now)} → {amount(gain.next)} a hit
+									</p>
+								)}
+								{gain?.kind === 'focus-covers' && (
+									<p className="muted">Hits fill Focus instead, so this doesn’t raise income.</p>
 								)}
 							</div>
 							{isMax ? (
@@ -83,4 +99,17 @@ export function AimUpgrades({ state, content, dispatch, hasTeam }: Props) {
 			</ul>
 		</section>
 	);
+}
+
+function seatsOpenedBy(content: Content, upgradeId: string): SeatId[] {
+	return [...content.seats.values()]
+		.filter(
+			({ opensAfter }) =>
+				opensAfter?.kind === 'aimUpgrade' && opensAfter.aimUpgradeId === upgradeId,
+		)
+		.map(({ id }) => id);
+}
+
+function seatNames(content: Content, seats: readonly SeatId[]): string {
+	return seats.map((seat) => content.seats.get(seat)?.name ?? seat).join(', ');
 }

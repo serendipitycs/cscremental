@@ -3,7 +3,6 @@ import { formatReadyIn, formatWait } from '@cscremental/format';
 import {
 	canAscend,
 	cupBlocker,
-	incomePerSecond,
 	renownOnAscend,
 	TICKS_PER_SECOND,
 	type GameState,
@@ -20,6 +19,8 @@ import { savedShare } from './training.ts';
 interface Props {
 	state: GameState;
 	content: Content;
+	/** The income to expect, for the time until something is affordable. */
+	perSecond: Num;
 	headingRef: Ref<HTMLHeadingElement>;
 	onEnterCup: () => void;
 	onAscend: () => void;
@@ -34,7 +35,8 @@ interface GoalView {
 }
 
 /** The first thing on the screen: what to do next, what it brings and how far away it is. */
-export function GoalPanel({ state, content, headingRef, onEnterCup, onAscend }: Props) {
+export function GoalPanel(props: Props) {
+	const { state, content, perSecond, headingRef, onEnterCup, onAscend } = props;
 	const { amount, multiplier, whole } = useFormat();
 	const goal = nextGoal(state, content);
 	const { title, text, rewards = [], meter, action } = describe();
@@ -74,10 +76,11 @@ export function GoalPanel({ state, content, headingRef, onEnterCup, onAscend }: 
 				const left = `${formatWait((cup.ticks - elapsed) / TICKS_PER_SECOND)} left`;
 				return {
 					title: `Win the ${cupName(cup, content)}`,
-					text: waiting
-						? 'The cup is paused. It only moves on while you shoot, and it can’t be lost.'
+					// The rule of the cup, not whether the player shot in the last few seconds.
+					text: cup.needsPlayer
+						? 'This cup only moves on while you shoot, and it can’t be lost.'
 						: 'Your team is playing. A cup can’t be lost, so just let it run.',
-					rewards: cupRewards(state, content, cup.cupId, multiplier),
+					rewards: cupRewards(state, content, cup.cupId, multiplier, cup.circuit),
 					meter: (
 						<Meter
 							label={waiting ? 'Paused' : 'Playing'}
@@ -96,7 +99,7 @@ export function GoalPanel({ state, content, headingRef, onEnterCup, onAscend }: 
 				return {
 					title: goal.seats.length > 1 ? 'Sign your team' : `Sign a recruit for ${seatName}`,
 					text: free
-						? `${goal.seats.length} seats are open, and signing is free.`
+						? `${goal.seats.length} seats are open, and signing is free. The Coach signs his picks if nobody chooses.`
 						: 'Recruits earn cash every second, also while you do nothing.',
 					meter: free ? undefined : saving(goal.price),
 					action: (
@@ -126,7 +129,7 @@ export function GoalPanel({ state, content, headingRef, onEnterCup, onAscend }: 
 				return {
 					title: `Enter the ${cupName(cup, content)}`,
 					text: `${how} You can’t lose a cup.${coach}${orAscend}`,
-					rewards: cupRewards(state, content, cup.cupId, multiplier),
+					rewards: cupRewards(state, content, cup.cupId, multiplier, cup.circuit),
 					meter: saving(cup.fee),
 					action: (
 						<button
@@ -169,13 +172,12 @@ export function GoalPanel({ state, content, headingRef, onEnterCup, onAscend }: 
 	}
 
 	function saving(price: Num): ReactNode {
-		const { team, focus } = incomePerSecond(state, content);
 		const { money } = state.run;
 		return (
 			<Meter
 				label={`${amount(money)} of ${amount(price)}`}
 				value={savedShare(money, price)}
-				text={formatReadyIn({ price, money, perSecond: team.add(focus) }) ?? 'earn it by aiming'}
+				text={formatReadyIn({ price, money, perSecond }) ?? 'earn it by aiming'}
 			/>
 		);
 	}

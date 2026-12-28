@@ -1,6 +1,6 @@
 import type { Content } from '@cscremental/content';
 import { formatReadyIn } from '@cscremental/format';
-import { countOf, incomePerSecond, openSources, type GameState, type Num } from '@cscremental/sim';
+import { countOf, openSources, type GameState, type Num } from '@cscremental/sim';
 import { useState } from 'react';
 import { Choice } from '../../ui/Choice.tsx';
 import { PriceButton } from '../../ui/PriceButton.tsx';
@@ -18,27 +18,21 @@ const AMOUNTS = [
 interface Props {
 	state: GameState;
 	content: Content;
+	perSecond: Num;
 	dispatch: ScreenProps['dispatch'];
 }
 
 /** The income sources of the endless circuits. Hidden until the first of them opens. */
-export function SourcesPanel({ state, content, dispatch }: Props) {
+export function SourcesPanel({ state, content, perSecond, dispatch }: Props) {
 	const [levels, setLevels] = useState<TrainingAmount>('1');
 	const sources = openSources(state, content);
 	if (sources.length === 0) return null;
 
-	const { team, focus } = incomePerSecond(state, content);
-	const perSecond = team.add(focus);
 	return (
 		<section className="panel cups-training" aria-labelledby="cups-sources-title">
 			<header>
 				<h2 id="cups-sources-title">Circuit sources</h2>
-				<Choice
-					label="Source levels at once"
-					value={levels}
-					options={AMOUNTS}
-					onChange={setLevels}
-				/>
+				<Choice label="Levels at once" value={levels} options={AMOUNTS} onChange={setLevels} />
 			</header>
 			<p className="muted">
 				Each circuit opens a source priced for that level. Only the newest ones are for sale.
@@ -57,7 +51,6 @@ export function SourcesPanel({ state, content, dispatch }: Props) {
 interface RowProps extends Props {
 	circuit: number;
 	levels: TrainingAmount;
-	perSecond: Num;
 }
 
 function SourceRow(props: RowProps) {

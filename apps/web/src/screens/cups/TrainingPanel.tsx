@@ -1,13 +1,6 @@
 import { recruitName, type Content, type Seat } from '@cscremental/content';
 import { formatReadyIn } from '@cscremental/format';
-import {
-	incomePerSecond,
-	isSeatOpen,
-	num,
-	type GameState,
-	type Num,
-	type Recruit,
-} from '@cscremental/sim';
+import { isSeatOpen, num, type GameState, type Num, type Recruit } from '@cscremental/sim';
 import { useState } from 'react';
 import { Choice } from '../../ui/Choice.tsx';
 import { PriceButton } from '../../ui/PriceButton.tsx';
@@ -24,13 +17,12 @@ const AMOUNTS = [
 interface Props {
 	state: GameState;
 	content: Content;
+	perSecond: Num;
 	dispatch: ScreenProps['dispatch'];
 }
 
-export function TrainingPanel({ state, content, dispatch }: Props) {
+export function TrainingPanel({ state, content, perSecond, dispatch }: Props) {
 	const [levels, setLevels] = useState<TrainingAmount>('1');
-	const { team, focus } = incomePerSecond(state, content);
-	const perSecond = team.add(focus);
 	return (
 		<section className="panel cups-training" aria-labelledby="cups-training-title">
 			<header>
@@ -59,7 +51,6 @@ interface RowProps extends Props {
 	seat: Seat;
 	recruit: Recruit;
 	levels: TrainingAmount;
-	perSecond: Num;
 }
 
 function TrainingRow(props: RowProps) {

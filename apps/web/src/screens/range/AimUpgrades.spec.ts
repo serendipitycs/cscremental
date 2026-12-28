@@ -1,0 +1,57 @@
+import { createGameState, num, type GameState } from '@cscremental/sim';
+import { sampleContent as content, samples } from '@cscremental/sim/samples';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it, vi } from 'vitest';
+import { AimUpgrades } from './AimUpgrades.tsx';
+
+vi.mock('../../ui/settings.ts', () => ({ useSettings: () => ({ notation: 'standard' }) }));
+
+function show(state: GameState, hasTeam: boolean): string {
+	return renderToStaticMarkup(
+		createElement(AimUpgrades, {
+			state,
+			content,
+			perSecond: num(1),
+			dispatch: () => ({ ok: false as const, reason: 'unavailable' as const }),
+			hasTeam,
+		}),
+	);
+}
+
+describe('AimUpgrades', () => {
+	it('says that Hold to Fire opens the first seat', () => {
+		const html = show(createGameState('seed'), false);
+		expect(html).toContain('Opens the entry seat, which starts the team.');
+	});
+
+	it('points to the team once that seat is open and empty', () => {
+		const html = show(samples.aiming, false);
+		expect(html).toContain('The entry seat is open.');
+		expect(html).toContain('href="#team/recruits"');
+		expect(html).toContain('Sign a recruit on Team');
+	});
+
+	it('stops pointing once a recruit is signed', () => {
+		expect(show(samples.twoRecruits, true)).not.toContain('Sign a recruit on Team');
+	});
+
+	it('promises more pay per hit while hits still add money', () => {
+		expect(show(samples.aiming, true)).toMatch(/→ .+ a hit/);
+		expect(show(samples.aiming, true)).not.toContain('doesn’t raise income');
+	});
+
+	it('says a hit-pay upgrade does not raise income once Focus covers hits', () => {
+		const full: GameState = {
+			...samples.fullTeam,
+			run: { ...samples.fullTeam.run, player: { seat: 'leader', isIn: true } },
+			session: {
+				...samples.fullTeam.session,
+				range: { ...samples.fullTeam.session.range, focus: 1 },
+			},
+		};
+		const html = show(full, true);
+		expect(html).toContain('Hits fill Focus instead, so this doesn’t raise income.');
+		expect(html).not.toMatch(/→ .+ a hit/);
+	});
+});

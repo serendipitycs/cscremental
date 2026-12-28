@@ -45,6 +45,15 @@ test('welcomes the player back once, also after the clock moved', async ({ page,
 	}
 });
 
+test('says what the Coach bought while the welcome is open', async ({ page, context }) => {
+	await saveTeam(context, NOW - 9 * HOUR);
+	await page.goto('/');
+	await page.getByRole('button', { name: 'Play' }).click();
+	await expect(summary(page)).toBeVisible();
+	await page.clock.runFor(5000);
+	await expect(summary(page)).toContainText('The Coach already spent');
+});
+
 test('pays for sleep once, and closes the summary with Escape', async ({ page, context }) => {
 	await saveTeam(context, NOW);
 	await page.goto('/#settings');
@@ -88,4 +97,17 @@ test('pays a handover between two tabs once', async ({ page, context }) => {
 	await expect(summary(second)).toBeHidden();
 	await expect(page.getByText('Already open in another tab')).toBeVisible();
 	expect(await savedMoney(second)).toBe(paid);
+});
+
+test('plays here quickly after the other tab has closed', async ({ page, context }) => {
+	await saveTeam(context, NOW);
+	await page.goto('/');
+	await page.getByRole('button', { name: 'Play' }).click();
+	const second = await context.newPage();
+	await second.goto('/');
+	await expect(second.getByRole('button', { name: 'Play here' })).toBeVisible();
+	await page.close();
+	await second.getByRole('button', { name: 'Play here' }).click();
+	await second.getByRole('button', { name: 'Play', exact: true }).click();
+	await expect(second.getByTestId('money')).toBeVisible();
 });

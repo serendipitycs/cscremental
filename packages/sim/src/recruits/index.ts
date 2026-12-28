@@ -16,7 +16,7 @@ import { caliberAfterCup, joiningCaliber, rankOf } from './caliber.ts';
 import { COACH_WAIT_SECONDS, SUB_OUT_SECONDS, type Rank } from './numbers.ts';
 import { coachPick, fillOffers } from './offers.ts';
 
-export { cupsUntilRank, rankOf } from './caliber.ts';
+export { cupsUntilRank, joiningCaliber, rankOf } from './caliber.ts';
 export { OFFERS_PER_SEAT, RANKS, START_CALIBER, type Rank } from './numbers.ts';
 export { coachPick } from './offers.ts';
 
@@ -160,8 +160,8 @@ function isPlayerAway({ run, permanent, session }: GameState): boolean {
 
 /**
  * How long until the Coach signs his picks because nobody does anything, or null when he won't. Every
- * command and every held shot starts the wait again. A new run doesn't, so automatic ascending goes
- * straight on.
+ * command and every held shot starts the wait again. The app also starts it again when the player
+ * scrolls, taps or presses a key. A new run doesn't, so automatic ascending goes straight on.
  */
 export function ticksUntilCoachSigns({ run, permanent, session }: GameState): number | null {
 	if (!permanent.coachUnlocked || SEATS.every((seat) => run.offers[seat].length === 0)) return null;

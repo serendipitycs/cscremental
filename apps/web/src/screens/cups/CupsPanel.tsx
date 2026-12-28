@@ -28,9 +28,10 @@ export function CupsPanel({ state, content }: { state: GameState; content: Conte
 					id,
 					name,
 					status: statusOf(index),
+					circuit,
 				}))
 			: cup
-				? [{ id: cup.cupId, name: cupName(cup, content), status: current }]
+				? [{ id: cup.cupId, name: cupName(cup, content), status: current, circuit: cup.circuit }]
 				: [];
 
 	return (
@@ -43,7 +44,7 @@ export function CupsPanel({ state, content }: { state: GameState; content: Conte
 			</header>
 			{rows.length > 0 && (
 				<ol className="cups-ladder">
-					{rows.map(({ id, name, status }) => (
+					{rows.map(({ id, name, status, circuit: cupCircuit }) => (
 						<li
 							key={id ?? 'circuit'}
 							className={`cups-${status}`}
@@ -52,7 +53,9 @@ export function CupsPanel({ state, content }: { state: GameState; content: Conte
 							<div>
 								<h3>{name}</h3>
 								{status !== 'won' && (
-									<p className="muted">{cupRewards(state, content, id, multiplier).join(' · ')}</p>
+									<p className="muted">
+										{cupRewards(state, content, id, multiplier, cupCircuit).join(' · ')}
+									</p>
 								)}
 							</div>
 							<span className="label">{STATUS_TEXT[status]}</span>

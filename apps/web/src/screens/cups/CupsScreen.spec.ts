@@ -1,27 +1,34 @@
-import { TICKS_PER_SECOND, type GameState } from '@cscremental/sim';
+import { num, TICKS_PER_SECOND, type GameState } from '@cscremental/sim';
 import { sampleContent as content, samples, type SampleName } from '@cscremental/sim/samples';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import type { ScreenProps } from '../../ui/screens.ts';
+import type { RecentShooting } from '../../game/recent-shooting.ts';
 import { AscendDialog } from './AscendDialog.tsx';
 import { CupsScreen } from './CupsScreen.tsx';
 
 // Rendering to text can't read the settings of a browser.
 vi.mock('../../ui/settings.ts', () => ({ useSettings: () => ({ notation: 'standard' }) }));
 
-const show = (name: SampleName): string => render(samples[name]);
+const show = (name: SampleName, recentShooting: RecentShooting | null = null): string =>
+	render(samples[name], recentShooting);
 
-function render(state: GameState): string {
+function render(state: GameState, recentShooting: RecentShooting | null = null): string {
 	const snapshot = { savedAt: null, saveError: null, stopped: false };
 	const props: ScreenProps = {
-		snapshot: { ...snapshot, state },
+		snapshot: { ...snapshot, state, recentShooting },
 		content,
 		dispatch: () => ({ ok: false, reason: 'unavailable' }),
 		subscribeToEvents: () => () => {},
 	};
 	return renderToStaticMarkup(createElement(CupsScreen, props));
 }
+
+const lastShot = (state: GameState, ticksSinceShot: number): GameState => ({
+	...state,
+	session: { ...state.session, range: { ...state.session.range, ticksSinceShot } },
+});
 
 describe('CupsScreen', () => {
 	it.each(Object.keys(samples) as SampleName[])('shows one next goal in the sample %s', (name) => {
@@ -32,12 +39,62 @@ describe('CupsScreen', () => {
 		const html = show('twoRecruits');
 		expect(html).toContain('Opens when you win the trio-cup');
 		expect(html).toContain('2 of 5 signed');
+		expect(html).toContain('he signs new teams');
+	});
+
+	it('says that the Coach signs a new team', () => {
+		expect(show('fullTeam')).toContain('Signs a new team');
+		expect(show('newTeam')).toContain('The Coach signs his picks if nobody chooses');
+	});
+
+	it('says a cup that needs the player only moves while they shoot, even just after a shot', () => {
+		const shooting = render(lastShot(samples.twoRecruits, 0));
+		const idle = render(lastShot(samples.twoRecruits, 10 * TICKS_PER_SECOND));
+		for (const html of [shooting, idle]) {
+			expect(html).toContain('This cup only moves on while you shoot, and it can’t be lost.');
+			expect(html).not.toContain('just let it run');
+		}
+	});
+
+	it('says a cup the team plays alone can be left running', () => {
+		const regional: GameState = {
+			...samples.fullTeam,
+			run: { ...samples.fullTeam.run, cupsWon: 4, activeCup: { elapsedTicks: 50 } },
+		};
+		const html = render(lastShot(regional, 10 * TICKS_PER_SECOND));
+		expect(html).toContain('Your team is playing. A cup can’t be lost, so just let it run.');
+		expect(html).not.toContain('only moves on while you shoot');
+	});
+
+	it('shows what a circuit cup after the Championship brings', () => {
+		const html = show('readyToAscend');
+		expect(html).toContain('Circuit 2 cup');
+		expect(html).toContain('Opens the Circuit 2 source');
+	});
+
+	it('explains circuit sources where they first appear', () => {
+		expect(show('lateGame')).toContain(
+			'A circuit source is income that opens when you win that circuit',
+		);
 	});
 
 	it('hides circuit sources until a circuit opens one', () => {
 		expect(show('fullTeam')).not.toContain('Circuit sources');
 		expect(show('readyToAscend')).toContain('Circuit sources');
 		expect(show('lateGame')).toContain('Buy Circuit 73 source');
+	});
+});
+
+describe('the wait for the next goal', () => {
+	const goal = (shooting: RecentShooting | null) =>
+		/ready in [^<]+|earn it by aiming/.exec(show('start', shooting))?.[0];
+
+	it('needs income to give a time', () => {
+		expect(goal(null)).toBe('earn it by aiming');
+	});
+
+	it('counts recent pay from hits', () => {
+		expect(goal({ hitPay: num(10), focus: 0 })).toMatch(/^ready in/);
 	});
 });
 
