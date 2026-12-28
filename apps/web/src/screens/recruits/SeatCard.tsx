@@ -1,5 +1,5 @@
 import { recruitName, type Seat } from '@cscremental/content';
-import { isSeatOpen, rankOf, signingPrice, type Recruit } from '@cscremental/sim';
+import { isSeatOpen, lookInUse, rankOf, signingPrice, type Recruit } from '@cscremental/sim';
 import { Meter } from '../../ui/Meter.tsx';
 import { useFormat } from '../../ui/use-format.ts';
 import { Badge, RoleIcon } from './Badge.tsx';
@@ -34,7 +34,12 @@ function RecruitCard({ seat, recruit, ...part }: Props & { readonly recruit: Rec
 	const { value, text } = rankProgress(state, content, seat.id, recruit);
 	return (
 		<article className={isBenched ? 'recruit-card is-benched' : 'recruit-card'}>
-			<Badge aliasId={recruit.aliasId} seat={seat.id} rank={rank} />
+			<Badge
+				aliasId={recruit.aliasId}
+				seat={seat.id}
+				rank={rank}
+				frame={lookInUse(state, content, 'badgeFrame')?.id ?? null}
+			/>
 			<div className="recruit-who">
 				<p className="label">{seat.name}</p>
 				<h3 id={seatHeadingId(seat.id)} tabIndex={-1}>

@@ -1,4 +1,4 @@
-import type { TargetProps } from './index.tsx';
+import { lookOf, type TargetProps } from './index.tsx';
 
 const RIVETS = [45, 135, 225, 315];
 /** Where earlier hits left a dent, by how many hits it still takes. */
@@ -8,13 +8,14 @@ const DENTS = [
 ];
 
 /** A round steel plate. The marks in the middle count the hits it still takes. */
-export function PlateTarget({ target }: TargetProps) {
+export function PlateTarget({ target, look }: TargetProps) {
+	const drawing = lookOf(look);
 	const { bodyRadius, hitsLeft } = target;
 	return (
 		<g transform={`scale(${bodyRadius})`}>
 			<circle className="target-shadow" r="1" cx=".1" cy=".13" />
-			<circle className="target-body target-steel" r="1" />
-			<circle className="target-rim" r=".8" />
+			<circle className={drawing ? 'target-body' : 'target-body target-steel'} r="1" />
+			{drawing?.plate ?? <circle className="target-rim" r=".8" />}
 			{RIVETS.map((angle) => (
 				<circle
 					key={angle}
