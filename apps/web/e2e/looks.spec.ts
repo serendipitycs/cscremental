@@ -101,6 +101,14 @@ test('opens the Tour case with its own look', async ({ page }) => {
 	await expect(page.getByTestId('reveal').locator('.case-long-noon')).toBeVisible();
 });
 
+test('shows the crest of the rival beside its name', async ({ page }) => {
+	await open(page, 'tour', []);
+	const { name, rival } = season!.cup!;
+	const cup = page.getByRole('region', { name });
+	await expect(cup).toContainText(rival.name);
+	await expect(cup.locator('.rival-crest')).toBeVisible();
+});
+
 test('keeps every target in its place and size with every look', async ({ page }) => {
 	/** Everything on the range over 30 seconds. */
 	const watch = async (cosmeticIds: readonly string[]) => {

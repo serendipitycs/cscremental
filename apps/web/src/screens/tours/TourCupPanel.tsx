@@ -11,6 +11,7 @@ import {
 } from '@cscremental/sim';
 import { useRef } from 'react';
 import { flushSync } from 'react-dom';
+import { RivalCrest } from '../../art/tours/RivalCrest.tsx';
 import { Meter } from '../../ui/Meter.tsx';
 import type { ScreenProps } from '../../ui/screens.ts';
 import { useFormat } from '../../ui/use-format.ts';
@@ -44,11 +45,14 @@ export function TourCupPanel({ state, content, season, perSecond, dispatch }: Pr
 				{tourCupsWon > 0 && <p className="muted number">{tourCupsWon} won in this run</p>}
 			</header>
 			{cup && (
-				<div>
-					<p>
-						<span className="label">Rival</span> <strong>{cup.rival.name}</strong>
-					</p>
-					<p className="muted">{cup.rival.description}</p>
+				<div className="tours-rival">
+					<RivalCrest seasonId={seasonId} />
+					<div>
+						<p>
+							<span className="label">Rival</span> <strong>{cup.rival.name}</strong>
+						</p>
+						<p className="muted">{cup.rival.description}</p>
+					</div>
 				</div>
 			)}
 			{running ? showRunning(running) : next ? showNext(next) : <SignTeam />}

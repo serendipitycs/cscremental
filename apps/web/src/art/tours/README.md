@@ -7,7 +7,7 @@ drawing shows as the normal one.
 | --------------------- | ----------------------------------------------------------- | ----------------------- |
 | `long-noon-items.tsx` | Items of the season, part of `ITEM_ART`                     | `ItemIcon`, `ItemPlate` |
 | `case-looks.tsx`      | Lid and front of a Tour case                                | `CaseArt`               |
-| `RivalCrest.tsx`      | The rival of the Tour cup. Set its size with `--crest-size` | `RivalCrest`            |
+| `RivalCrest.tsx`      | The rival of the Tour cup. Set its size with `--crest-size` | `TourCupPanel`          |
 | `badge-frames.tsx`    | `badgeFrame` cosmetics                                      | `Badge`                 |
 | `range-backdrops.tsx` | `rangeBackdrop` cosmetics                                   | `Backdrop`              |
 | `target-looks.tsx`    | `targetLook` cosmetics                                      | `TargetDrawing`         |
