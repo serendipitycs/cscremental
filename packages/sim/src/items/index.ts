@@ -88,7 +88,7 @@ export const itemRules: FeatureRules<ItemCommand> = {
 			if (copies.some(({ locked }) => locked)) return 'locked';
 			const equipped = equippedIds(state);
 			if (usedUp.some(({ id }) => equipped.has(id))) return 'unavailable';
-			return combine(state, rules, target, usedUp);
+			return combine(state, rules, [{ target, usedUp }]);
 		},
 
 		setCopyLocked: (state, { copyId, locked }) => {
@@ -148,6 +148,7 @@ export const itemRules: FeatureRules<ItemCommand> = {
 
 	onEvent: (state, event, rules) => {
 		if (event.type === 'casesOpened') return settle(state, rules);
+		// The drops of waiting cases are here already, but their own event comes later.
 		if (event.type === 'autoAscended') return exchangeAll(state, rules);
 		// The ranks and favourite slots decide who gets which copy.
 		if (event.type === 'recruitSigned' || event.type === 'rankReached') {

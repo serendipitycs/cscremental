@@ -7,6 +7,7 @@ import {
 	type GameState,
 	type OwnedCopy,
 	type SlotId,
+	type SpareCopies,
 	type Stars,
 } from '../state.ts';
 import { openSlots } from './index.ts';
@@ -21,56 +22,77 @@ import { copyPower, powerOf } from './power.ts';
 export function settle(state: GameState, rules: Rules): GameState {
 	let next = equipSeats(state, rules.content, SEATS);
 	for (;;) {
-		const changed = combineOne(next, rules) ?? spareOne(next, rules);
+		const changed = combineLoose(next, rules) ?? spareUseless(next, rules);
 		if (!changed) return equipSeats(next, rules.content, SEATS);
 		next = changed;
 	}
 }
 
-/** The first copy gains the star and the best wear of all, and the others are used up. */
+export interface Combination {
+	/** Gains the star and the best wear of all, and keeps its id. */
+	readonly target: OwnedCopy;
+	readonly usedUp: readonly OwnedCopy[];
+}
+
+/** No copy may be in two of the combinations. */
 export function combine(
 	state: GameState,
 	{ emit }: Rules,
-	target: OwnedCopy,
-	usedUp: readonly OwnedCopy[],
+	combinations: readonly Combination[],
 ): GameState {
-	const copy: OwnedCopy = {
-		...target,
-		stars: (target.stars + 1) as Stars,
-		wear: Math.min(target.wear, ...usedUp.map(({ wear }) => wear)),
-	};
-	const gone = new Set(usedUp.map(({ id }) => id));
+	const upgraded = new Map<number, OwnedCopy>();
+	const gone = new Set<number>();
+	for (const { target, usedUp } of combinations) {
+		const copy: OwnedCopy = {
+			...target,
+			stars: (target.stars + 1) as Stars,
+			wear: Math.min(target.wear, ...usedUp.map(({ wear }) => wear)),
+		};
+		upgraded.set(copy.id, copy);
+		for (const { id } of usedUp) gone.add(id);
+		emit({ type: 'copyUpgraded', copy });
+	}
 	const inventory = state.permanent.inventory
 		.filter(({ id }) => !gone.has(id))
-		.map((owned) => (owned.id === copy.id ? copy : owned));
-	emit({ type: 'copyUpgraded', copy });
+		.map((copy) => upgraded.get(copy.id) ?? copy);
 	return { ...state, permanent: { ...state.permanent, inventory } };
 }
 
-/** Null when nothing can be combined without using up a copy that is needed. */
-function combineOne(state: GameState, rules: Rules): GameState | null {
+/**
+ * Raises every stack by one star as often as it can. Doing them all before the inventory is ranked
+ * again keeps opening thousands of cases fast. It is safe, because the copies in use only get
+ * stronger, so a loose one can't become needed on the way. Null when there is nothing to combine.
+ */
+function combineLoose(state: GameState, rules: Rules): GameState | null {
 	const needed = neededIds(state, rules.content);
 	const stacks = new Map<string, OwnedCopy[]>();
 	for (const copy of state.permanent.inventory) {
 		if (copy.locked || copy.stars >= MAX_STARS || !rules.content.items.has(copy.itemId)) continue;
 		const key = `${copy.itemId}/${copy.stars}`;
-		stacks.set(key, [...(stacks.get(key) ?? []), copy]);
+		const stack = stacks.get(key);
+		if (stack) stack.push(copy);
+		else stacks.set(key, [copy]);
 	}
+	const combinations = [...stacks.values()].flatMap((stack) => combinationsOf(stack, needed));
+	return combinations.length > 0 ? combine(state, rules, combinations) : null;
+}
 
-	for (const stack of stacks.values()) {
-		stack.sort((a, b) => a.wear - b.wear);
-		const inUse = stack.filter(({ id }) => needed.has(id));
-		const loose = stack.filter(({ id }) => !needed.has(id));
-		// A copy in use can gain the star where it is, but it can't be used up.
-		if (loose.length < COPIES_PER_STAR - Math.min(inUse.length, 1)) continue;
-		const best = stack[0]!;
-		const target = inUse.length === 0 || inUse.includes(best) ? best : inUse.at(-1)!;
-		// The best wear always moves up a star. The rest are the worst ones.
+/** The best wear always moves up a star, and the rest are the worst ones. */
+function combinationsOf(stack: readonly OwnedCopy[], needed: ReadonlySet<number>): Combination[] {
+	const sorted = stack.toSorted((a, b) => a.wear - b.wear);
+	const inUse = sorted.filter(({ id }) => needed.has(id));
+	const loose = sorted.filter(({ id }) => !needed.has(id));
+	const combinations: Combination[] = [];
+	// A copy in use can gain the star where it is, but it can't be used up.
+	while (loose.length >= COPIES_PER_STAR - Math.min(inUse.length, 1)) {
+		const looseIsBest = inUse.length === 0 || loose[0]!.wear < inUse[0]!.wear;
+		const best = looseIsBest ? loose.shift()! : inUse.shift()!;
+		const target = (looseIsBest && inUse.pop()) || best;
 		const usedUp = target === best ? [] : [best];
-		usedUp.push(...loose.slice(usedUp.length - (COPIES_PER_STAR - 1)));
-		return combine(state, rules, target, usedUp);
+		usedUp.push(...loose.splice(usedUp.length - (COPIES_PER_STAR - 1)));
+		combinations.push({ target, usedUp });
 	}
-	return null;
+	return combinations;
 }
 
 /**
@@ -101,12 +123,12 @@ function strongestCopies(state: GameState, content: Content): Map<SlotId, Ranked
 }
 
 /** Null when every copy might still be useful. */
-function spareOne(state: GameState, rules: Rules): GameState | null {
+function spareUseless(state: GameState, rules: Rules): GameState | null {
 	const { content } = rules;
 	const needed = neededIds(state, content);
 	const strongest = strongestCopies(state, content);
 	const pinnedItems = pinnedItemIds(state);
-	const spare = state.permanent.inventory.find((copy) => {
+	const useless = state.permanent.inventory.filter((copy) => {
 		const item = content.items.get(copy.itemId);
 		// There is no rarity after gold to exchange them for.
 		if (!item || item.rarity === 'gold' || copy.locked || needed.has(copy.id)) return false;
@@ -117,7 +139,7 @@ function spareOne(state: GameState, rules: Rules): GameState | null {
 		const potential = powerOf(RARITIES.indexOf(item.rarity), MAX_STARS, 1);
 		return weakest !== undefined && potential <= weakest.power;
 	});
-	return spare ? addSpare(state, rules, spare) : null;
+	return useless.length > 0 ? moveToSpares(state, content, useless) : null;
 }
 
 /** Items that a pinned slot holds below the last star. */
@@ -138,10 +160,19 @@ function pinnedItemIds({ permanent }: GameState): Set<string> {
 }
 
 /** They wait for the player to choose an item, however many come in. */
-function addSpare(state: GameState, rules: Rules, copy: OwnedCopy): GameState {
-	const { rarity } = rules.content.items.get(copy.itemId)!;
+function moveToSpares(state: GameState, content: Content, copies: readonly OwnedCopy[]): GameState {
 	const { permanent } = state;
-	const { count, bestWear, laterWears } = permanent.spares[rarity];
+	const spares = { ...permanent.spares };
+	for (const copy of copies) {
+		const { rarity } = content.items.get(copy.itemId)!;
+		spares[rarity] = addSpare(spares[rarity], copy);
+	}
+	const gone = new Set(copies.map(({ id }) => id));
+	const inventory = permanent.inventory.filter(({ id }) => !gone.has(id));
+	return { ...state, permanent: { ...permanent, inventory, spares } };
+}
+
+function addSpare({ count, bestWear, laterWears }: SpareCopies, copy: OwnedCopy): SpareCopies {
 	// A copy counts as all the 1-star copies that went into it.
 	const newCount = count + COPIES_PER_STAR ** (copy.stars - 1);
 	const wears = [bestWear, ...laterWears];
@@ -153,15 +184,7 @@ function addSpare(state: GameState, rules: Rules, copy: OwnedCopy): GameState {
 	) {
 		wears[group] = Math.min(wears[group] ?? 1, copy.wear);
 	}
-	const added = { count: newCount, bestWear: wears[0]!, laterWears: wears.slice(1) };
-	return {
-		...state,
-		permanent: {
-			...permanent,
-			inventory: permanent.inventory.filter(({ id }) => id !== copy.id),
-			spares: { ...permanent.spares, [rarity]: added },
-		},
-	};
+	return { count: newCount, bestWear: wears[0]!, laterWears: wears.slice(1) };
 }
 
 /** Items that spare copies of a rarity can pay for. Those of a season only come from its Tour. */
@@ -187,9 +210,12 @@ function coachItem(state: GameState, content: Content, rarity: Rarity): string |
 	return best?.itemId ?? null;
 }
 
-/** The Coach pays for everything he can, so that idle players keep improving. */
+/**
+ * The Coach pays for everything he can, so that idle players keep improving. New copies are sorted
+ * out first, because the spares among them count too.
+ */
 export function exchangeAll(state: GameState, rules: Rules): GameState {
-	let next = state;
+	let next = settle(state, rules);
 	// Lowest first, because an item he gets can be a spare copy of its own rarity.
 	for (const rarity of RARITIES) {
 		while (next.permanent.spares[rarity].count >= SPARES_PER_ITEM) {

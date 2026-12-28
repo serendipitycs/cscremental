@@ -178,10 +178,14 @@ function play(seed: string, steps: number, exchangesSpares: boolean) {
 		const before = state;
 		const what = pick(50) === 0 ? 'autoAscend' : pick(12);
 		if (what === 'autoAscend') {
-			const result = after(state, { type: 'autoAscended' });
+			const permanent = { ...state.permanent, unopenedCases: { box: pick(60) } };
+			const result = after({ ...state, permanent }, { type: 'autoAscended' });
 			state = result.state;
 			if (result.events.some(({ type }) => type === 'sparesExchanged')) count('Coach exchanges');
-			checkStep(before, state, result.events, []);
+			const drops = result.events.flatMap((event) =>
+				event.type === 'casesOpened' ? event.copies : [],
+			);
+			checkStep(before, state, result.events, drops);
 			expect(waiting(), 'the Coach leaves no exchange waiting').toBe(0);
 		} else if (what < 6) {
 			run(randomCommand());

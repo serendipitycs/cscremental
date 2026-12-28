@@ -5,7 +5,7 @@ import { content, contentFiles } from '../content.fixture.ts';
 import type { GameEvent } from '../events.ts';
 import { num } from '../num.ts';
 import { nextUint32, seedRng } from '../rng.ts';
-import type { GameState, OwnedCopy, Stars } from '../state.ts';
+import { SLOTS, type GameState, type OwnedCopy, type Stars } from '../state.ts';
 import { MAX_STARS, spareItems, type ItemCommand } from './index.ts';
 import {
 	after,
@@ -268,6 +268,22 @@ describe('spare copies', () => {
 		expect(find(next, 106)?.wear).toBe(0.03);
 		expect(slotIds(next, 'primary')).toEqual(expect.arrayContaining([106, 107]));
 		expect(next.permanent.spares.blue.count).toBe(1);
+	});
+
+	it('counts the spares from waiting cases in the same automatic ascension', () => {
+		const state = withGolds([], {
+			...spares({ count: 29, bestWear: 0.03 }),
+			unopenedCases: { box: 200 },
+			treeLevels: { gloves: 1, blade: 1, emblem: 1 },
+			// Every other slot is full of golds too, so that all blues are spare.
+			inventory: SLOTS.flatMap((slot, index) =>
+				copies(101 + index * 5, `gold-${slot}`, [0, 0, 0, 0, 0], 5),
+			),
+			nextCopyId: 1000,
+		});
+		const { state: next, events } = after(state, { type: 'autoAscended' });
+		expect(events.filter(({ type }) => type === 'sparesExchanged').length).toBeGreaterThan(3);
+		for (const { count } of Object.values(next.permanent.spares)) expect(count).toBeLessThan(30);
 	});
 
 	it('leaves fewer than 30 alone after an automatic ascension', () => {
