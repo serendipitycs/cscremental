@@ -1,18 +1,20 @@
+import { num } from '@cscremental/sim';
 import { sampleContent as content, samples, type SampleName } from '@cscremental/sim/samples';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import type { ScreenProps } from '../../ui/screens.ts';
+import type { RecentShooting } from '../../game/recent-shooting.ts';
 import { AscendDialog } from './AscendDialog.tsx';
 import { CupsScreen } from './CupsScreen.tsx';
 
 // Rendering to text can't read the settings of a browser.
 vi.mock('../../ui/settings.ts', () => ({ useSettings: () => ({ notation: 'standard' }) }));
 
-function show(name: SampleName): string {
+function show(name: SampleName, recentShooting: RecentShooting | null = null): string {
 	const snapshot = { savedAt: null, saveError: null, stopped: false };
 	const props: ScreenProps = {
-		snapshot: { ...snapshot, state: samples[name] },
+		snapshot: { ...snapshot, state: samples[name], recentShooting },
 		content,
 		dispatch: () => ({ ok: false, reason: 'unavailable' }),
 		subscribeToEvents: () => () => {},
@@ -29,6 +31,19 @@ describe('CupsScreen', () => {
 		const html = show('twoRecruits');
 		expect(html).toContain('Opens when you win the trio-cup');
 		expect(html).toContain('2 of 5 signed');
+	});
+});
+
+describe('the wait for the next goal', () => {
+	const goal = (shooting: RecentShooting | null) =>
+		/ready in [^<]+|earn it by aiming/.exec(show('start', shooting))?.[0];
+
+	it('needs income to give a time', () => {
+		expect(goal(null)).toBe('earn it by aiming');
+	});
+
+	it('counts recent pay from hits', () => {
+		expect(goal({ hitPay: num(10), focus: 0 })).toMatch(/^ready in/);
 	});
 });
 

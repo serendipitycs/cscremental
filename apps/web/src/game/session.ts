@@ -24,6 +24,7 @@ import {
 	type Num,
 } from '@cscremental/sim';
 import { calendarDay, payUntil } from './paid-until.ts';
+import { ShootingMeter, type RecentShooting } from './recent-shooting.ts';
 
 /** What the team earned while the game was closed or the device slept. */
 export interface TimeAway {
@@ -45,6 +46,8 @@ export interface Snapshot {
 	 * tests of other screens can leave it out.
 	 */
 	readonly timeAway?: TimeAway | null;
+	/** For estimates of income. Null while nobody shoots. Optional for the same reason. */
+	readonly recentShooting?: RecentShooting | null;
 }
 
 export interface SessionOptions {
@@ -76,6 +79,7 @@ export class GameSession {
 	readonly #options: SessionOptions;
 	readonly #listeners = new Set<() => void>();
 	readonly #eventListeners = new Set<(event: GameEvent) => void>();
+	readonly #shooting = new ShootingMeter();
 	#snapshot: Snapshot;
 	#unspentMilliseconds = 0;
 	/**
@@ -156,8 +160,7 @@ export class GameSession {
 		if (ticks === 0) return;
 		this.#unspentMilliseconds -= ticks * MILLISECONDS_PER_TICK;
 		const { state, events } = advance(this.#snapshot.state, this.content, ticks);
-		this.#update({ state });
-		this.#tell(events);
+		this.#play(state, events);
 	}
 
 	/** The result says why nothing happened, or lists the events that the command caused. */
@@ -165,8 +168,7 @@ export class GameSession {
 		if (this.#snapshot.stopped) return { ok: false, reason: 'unavailable' };
 		const result = applyCommand(this.#snapshot.state, this.content, command);
 		if (!result.ok) return result;
-		this.#update({ state: result.state });
-		this.#tell(result.events);
+		this.#play(result.state, result.events);
 		return result;
 	}
 
@@ -233,7 +235,8 @@ export class GameSession {
 	/** Continues with another game from now on. The time since it was saved isn't paid. */
 	async #replaceGame(state: GameState, paidUntil: number): Promise<void> {
 		const now = this.#options.now();
-		this.#update({ state, timeAway: null });
+		this.#shooting.clear();
+		this.#update({ state, timeAway: null, recentShooting: null });
 		this.#paidUntil = payUntil(paidUntil, now);
 		this.#enterDay(now);
 		await this.save();
@@ -262,7 +265,9 @@ export class GameSession {
 		this.dispatch({ type: 'returnFromAway', seconds: 0, today: this.#today });
 	}
 
-	#tell(events: readonly GameEvent[]): void {
+	#play(state: GameState, events: readonly GameEvent[]): void {
+		this.#shooting.record(this.#snapshot.state, state, events);
+		this.#update({ state, recentShooting: this.#shooting.recent });
 		for (const event of events) {
 			for (const listener of this.#eventListeners) listener(event);
 		}

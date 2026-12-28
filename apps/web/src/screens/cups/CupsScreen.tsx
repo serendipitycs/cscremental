@@ -32,6 +32,7 @@ export function CupsScreen(props: ScreenProps) {
 			<GoalPanel
 				state={state}
 				content={content}
+				recentShooting={snapshot.recentShooting ?? null}
 				headingRef={goal}
 				onEnterCup={() => dispatch({ type: 'enterCup' })}
 				onAscend={askToAscend}
