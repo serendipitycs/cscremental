@@ -248,15 +248,15 @@ export const samples = {
 		lateGame,
 	),
 
-	/** Ascension 100: a team of Stars climbs with a large collection and 14 cases to open. */
+	/** Minute 26 of ascension 100: Stars climb with a large collection and 14 cases to open. */
 	lateGame: build(
 		{
-			tick: 4800,
+			tick: 15_600,
 			money: num('2.7e108'),
 			sourceLevels: { '71': 25, '72': 25, '73': 12 },
 			startCircuit: 26,
 			circuit: 74,
-			circuitStartTick: 4300,
+			circuitStartTick: 15_100,
 			cupsWon: 7,
 			activeCup: { elapsedTicks: 300 },
 			casesBought: 18,

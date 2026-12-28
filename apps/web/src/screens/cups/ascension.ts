@@ -1,8 +1,12 @@
 import { recruitName, type Content } from '@cscremental/content';
+import { formatWait } from '@cscremental/format';
 import {
 	completedCircuit,
+	fullRenownOnAscend,
 	nextCup,
+	renownBuildUp,
 	renownOnAscend,
+	TICKS_PER_SECOND,
 	type GameState,
 	type Num,
 } from '@cscremental/sim';
@@ -18,6 +22,8 @@ export interface AscensionSummary {
 	readonly lost: readonly AscensionLine[];
 	readonly kept: readonly AscensionLine[];
 	readonly renown: Num;
+	/** What this circuit pays once the payout has built up. */
+	readonly fullRenown: Num;
 	/** The circuit it pays for. */
 	readonly circuit: number;
 	readonly renownAfter: Num;
@@ -76,8 +82,30 @@ export function ascensionSummary(
 		lost: lost.filter((line) => line !== false),
 		kept: kept.filter((line) => line !== false),
 		renown,
+		fullRenown: fullRenownOnAscend(state, content),
 		circuit: completedCircuit(state, content),
 		renownAfter: permanent.renown.add(renown),
+	};
+}
+
+export interface PayoutProgress {
+	/** From 0 to 1. */
+	readonly share: number;
+	/** The time to play until ascending pays anything, such as "6m 00s", or null once it does. */
+	readonly startsIn: string | null;
+	/** The time to play until ascending pays the full amount. */
+	readonly fullIn: string;
+}
+
+/** How far the payout of this run has built up, or null once it is complete. */
+export function payoutProgress(state: GameState): PayoutProgress | null {
+	const { share, ticksUntilStart, ticksUntilFull } = renownBuildUp(state);
+	if (ticksUntilFull === 0) return null;
+	const wait = (ticks: number) => formatWait(ticks / TICKS_PER_SECOND);
+	return {
+		share,
+		startsIn: ticksUntilStart > 0 ? wait(ticksUntilStart) : null,
+		fullIn: wait(ticksUntilFull),
 	};
 }
 

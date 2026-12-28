@@ -1,7 +1,6 @@
 import type { Content } from '@cscremental/content';
 import { formatReadyIn, formatWait } from '@cscremental/format';
 import {
-	canAscend,
 	cupBlocker,
 	incomePerSecond,
 	renownOnAscend,
@@ -121,9 +120,8 @@ export function GoalPanel({ state, content, headingRef, onEnterCup, onAscend }: 
 				const coach = state.permanent.coachUnlocked
 					? ' The Coach enters it as soon as you have the fee.'
 					: '';
-				const orAscend = canAscend(state, content)
-					? ` Or ascend now for ${amount(renownOnAscend(state, content))} Renown.`
-					: '';
+				const renown = renownOnAscend(state, content);
+				const orAscend = renown.gt(0) ? ` Or ascend now for ${amount(renown)} Renown.` : '';
 				return {
 					title: `Enter the ${cupName(cup, content)}`,
 					text: `${how} You can’t lose a cup.${coach}${orAscend}`,

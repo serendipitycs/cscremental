@@ -7,6 +7,7 @@ import type { GameEvent } from '../events.ts';
 import { num, type Num } from '../num.ts';
 import { samples } from '../samples.fixture.ts';
 import { createGameState, type GameState, type OwnedCopy } from '../state.ts';
+import { TICKS_PER_SECOND } from '../time.ts';
 import { casePrice, dropChances, rangeCaseShare } from './index.ts';
 
 interface Changes {
@@ -27,8 +28,9 @@ function change(state: GameState, { run, permanent, focus }: Changes): GameState
 const fresh = createGameState('cases');
 /** The Duo Cup is won, so the first case is on sale. */
 const firstRun = change(fresh, { run: { cupsWon: 1, money: num('1e12') } });
+/** Played for two hours, so the shop has more in stock than these tests buy. */
 const laterRun = change(fresh, {
-	run: { money: num('1e60'), startCircuit: 26, circuit: 30 },
+	run: { tick: 2 * 60 * 60 * TICKS_PER_SECOND, money: num('1e60'), startCircuit: 26, circuit: 30 },
 	permanent: { ascensions: 5, bestCircuit: 31 },
 });
 

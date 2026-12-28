@@ -2,7 +2,7 @@ import type { Content } from '@cscremental/content';
 import { RENOWN_PER_CIRCUIT, type GameState } from '@cscremental/sim';
 import { useEffect, useRef, useState } from 'react';
 import { useFormat } from '../../ui/use-format.ts';
-import { ascensionSummary, type AscensionLine } from './ascension.ts';
+import { ascensionSummary, payoutProgress, type AscensionLine } from './ascension.ts';
 
 interface Props {
 	state: GameState;
@@ -17,7 +17,12 @@ export function AscendDialog({ state, content, onConfirm, onCancel }: Props) {
 	const { amount } = useFormat();
 	const dialog = useRef<HTMLDialogElement>(null);
 	const [refused, setRefused] = useState(false);
-	const { lost, kept, renown, circuit, renownAfter } = ascensionSummary(state, content, amount);
+	const { lost, kept, renown, fullRenown, circuit, renownAfter } = ascensionSummary(
+		state,
+		content,
+		amount,
+	);
+	const progress = payoutProgress(state);
 
 	useEffect(() => {
 		if (!dialog.current?.open) dialog.current?.showModal();
@@ -35,9 +40,16 @@ export function AscendDialog({ state, content, onConfirm, onCancel }: Props) {
 				<section className="cups-pays">
 					<h3>You get</h3>
 					<p className="amount">+{amount(renown)} Renown</p>
+					{progress && (
+						<p>
+							Waiting pays more. This circuit pays {amount(fullRenown)} Renown after another{' '}
+							{progress.fullIn} of play.
+						</p>
+					)}
 					<p className="muted">
-						{RENOWN_PER_CIRCUIT} for each circuit number, and you finished Circuit {circuit}. You go
-						from {amount(state.permanent.renown)} to {amount(renownAfter)} Renown.
+						{RENOWN_PER_CIRCUIT} for each circuit number, and you finished Circuit {circuit}.
+						{progress && ' You get part of it now.'} You go from {amount(state.permanent.renown)} to{' '}
+						{amount(renownAfter)} Renown.
 					</p>
 					<p className="muted">All five seats open at once, and signing the new team is free.</p>
 				</section>

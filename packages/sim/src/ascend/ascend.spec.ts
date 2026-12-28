@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { applyCommand } from '../commands.ts';
 import { content } from '../content.fixture.ts';
 import { createEngine } from '../engine.ts';
+import { num } from '../num.ts';
 import { samples } from '../samples.fixture.ts';
 import {
 	createGameState,
@@ -10,7 +11,10 @@ import {
 	type PermanentState,
 	type RunState,
 } from '../state.ts';
-import { canAscend, renownOnAscend } from './index.ts';
+import { TICKS_PER_SECOND } from '../time.ts';
+import { canAscend, fullRenownOnAscend, renownBuildUp, renownOnAscend } from './index.ts';
+
+const MINUTE = 60 * TICKS_PER_SECOND;
 
 // Both lists name every field, so a new one doesn't compile until someone decides what happens to it.
 const RUN = {
@@ -57,6 +61,7 @@ const before: GameState = {
 	...samples.lateGame,
 	run: {
 		...samples.lateGame.run,
+		tick: 30 * MINUTE,
 		upgradeLevels: samples.aiming.run.upgradeLevels,
 		offers: samples.newTeam.run.offers,
 	},
@@ -162,5 +167,90 @@ describe('when ascending is possible', () => {
 			ok: false,
 			reason: 'locked',
 		});
+	});
+});
+
+describe('the Renown build-up', () => {
+	/** The late game with Circuit 73 finished, which pays 730 in full. */
+	const playedFor = (tick: number, ascensions = 100): GameState => ({
+		...samples.lateGame,
+		run: { ...samples.lateGame.run, tick },
+		permanent: { ...samples.lateGame.permanent, ascensions },
+	});
+	const paysAfter = (tick: number, ascensions?: number) =>
+		renownOnAscend(playedFor(tick, ascensions), content).toNumber();
+
+	it('pays nothing for 10 minutes, then grows evenly to the full amount at 30', () => {
+		expect(paysAfter(0)).toBe(0);
+		expect(paysAfter(10 * MINUTE)).toBe(0);
+		expect(paysAfter(20 * MINUTE)).toBe(365);
+		expect(paysAfter(30 * MINUTE - 1)).toBe(729);
+		expect(paysAfter(30 * MINUTE)).toBe(730);
+		expect(paysAfter(300 * MINUTE)).toBe(730);
+	});
+
+	it('pays whole Renown, rounded down', () => {
+		// The first tick that is worth a whole point is 12000 / 730 = 16.4 ticks in.
+		expect(paysAfter(10 * MINUTE + 16)).toBe(0);
+		expect(paysAfter(10 * MINUTE + 17)).toBe(1);
+		// Exactly 70% of 730, which is not a whole number of points in floating point.
+		expect(paysAfter(24 * MINUTE)).toBe(511);
+	});
+
+	it('leaves the first run alone', () => {
+		expect(paysAfter(1, 0)).toBe(730);
+		expect(renownBuildUp(playedFor(1, 0))).toEqual({
+			share: 1,
+			ticksUntilStart: 0,
+			ticksUntilFull: 0,
+		});
+	});
+
+	it('never locks ascending, and pays what it shows', () => {
+		for (const [tick, renown] of [
+			[1 * MINUTE, 0],
+			[26 * MINUTE, 584],
+		] as const) {
+			const state = playedFor(tick);
+			expect(canAscend(state, content)).toBe(true);
+			expect(renownOnAscend(state, content).toNumber()).toBe(renown);
+			const { next, events } = ascendAlone(state);
+			expect(next.permanent.renown.toNumber()).toBe(42_000 + renown);
+			expect(events[0]?.type === 'ascended' && events[0].renown.toNumber()).toBe(renown);
+		}
+	});
+
+	it('knows the full amount and the time to its start and end', () => {
+		expect(fullRenownOnAscend(playedFor(0), content).toNumber()).toBe(730);
+		expect(fullRenownOnAscend(samples.newTeam, content).toNumber()).toBe(0);
+		expect(renownBuildUp(playedFor(4 * MINUTE))).toEqual({
+			share: 0,
+			ticksUntilStart: 6 * MINUTE,
+			ticksUntilFull: 26 * MINUTE,
+		});
+		expect(renownBuildUp(playedFor(25 * MINUTE))).toEqual({
+			share: 0.75,
+			ticksUntilStart: 0,
+			ticksUntilFull: 5 * MINUTE,
+		});
+	});
+
+	it('starts again with each run', () => {
+		const result = applyCommand(playedFor(40 * MINUTE), content, { type: 'ascend' });
+		if (!result.ok) throw new Error(result.reason);
+		expect(renownBuildUp(result.state).ticksUntilFull).toBe(30 * MINUTE);
+	});
+
+	it('does not grow while the game is closed', () => {
+		const played = playedFor(20 * MINUTE);
+		const state = { ...played, run: { ...played.run, money: num(0) } };
+		const result = applyCommand(state, content, {
+			type: 'returnFromAway',
+			seconds: 8 * 60 * 60,
+			today: '2026-12-27',
+		});
+		if (!result.ok) throw new Error(result.reason);
+		expect(result.state.run.money.gt(0)).toBe(true);
+		expect(renownBuildUp(result.state)).toEqual(renownBuildUp(state));
 	});
 });

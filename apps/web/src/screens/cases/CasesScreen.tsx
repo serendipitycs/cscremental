@@ -1,11 +1,15 @@
 import type { Case, Content } from '@cscremental/content';
-import { formatReadyIn } from '@cscremental/format';
+import { formatReadyIn, formatWait } from '@cscremental/format';
 import {
 	casePrice,
+	caseStock,
 	countOf,
 	dropChances,
 	hasTreeUnlock,
 	incomePerSecond,
+	RESTOCK_SECONDS,
+	ticksUntilRestock,
+	TICKS_PER_SECOND,
 	type Command,
 	type OwnedCopy,
 } from '@cscremental/sim';
@@ -46,6 +50,8 @@ export function CasesScreen({ snapshot, content, dispatch }: ScreenProps) {
 	const waiting = chosen ? waitingFor(chosen.id) : 0;
 	const canBulk = hasTreeUnlock(state, content, 'bulkOpening');
 	const income = incomePerSecond(state, content);
+	const stock = caseStock(state);
+	const restock = ticksUntilRestock(state);
 
 	const send = (command: Command) => {
 		const result = dispatch(command);
@@ -123,6 +129,7 @@ export function CasesScreen({ snapshot, content, dispatch }: ScreenProps) {
 							{(canBulk ? [1, BULK_BUY] : [1]).map((count) => {
 								const price = casePrice(state, content, chosen.id, count);
 								const perSecond = income.team.add(income.focus);
+								const isShort = stock !== null && count > stock;
 								return (
 									price && (
 										<PriceButton
@@ -130,18 +137,32 @@ export function CasesScreen({ snapshot, content, dispatch }: ScreenProps) {
 											action={`Buy ${count} ${chosen.name}`}
 											price={amount(price)}
 											note={
-												run.money.gte(price)
-													? `Buy ${count}`
-													: (formatReadyIn({ price, money: run.money, perSecond }) ??
-														`Buy ${count}`)
+												isShort
+													? stock === 0
+														? 'Out of stock'
+														: `Only ${stock} in stock`
+													: run.money.gte(price)
+														? `Buy ${count}`
+														: (formatReadyIn({ price, money: run.money, perSecond }) ??
+															`Buy ${count}`)
 											}
-											disabled={run.money.lt(price)}
+											disabled={isShort || run.money.lt(price)}
 											onClick={() => send({ type: 'buyCases', caseId: chosen.id, count })}
 										/>
 									)
 								);
 							})}
 						</div>
+						{stock !== null && restock !== null && (
+							<p className="case-stock">
+								<strong className="number">{stock}</strong> in the shop. Next case in{' '}
+								<span className="number">{formatWait(restock / TICKS_PER_SECOND)}</span>
+								<small className="muted">
+									The shop gets one case every {RESTOCK_SECONDS} seconds you play. What you don’t
+									buy stays until you ascend.
+								</small>
+							</p>
+						)}
 						<p className="error" role="status">
 							{refused && 'That didn’t work, and nothing was spent. Try again in a moment.'}
 						</p>

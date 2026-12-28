@@ -9,3 +9,9 @@ export const RANGE_CASES = { start: 0.2, limit: 0.3 } as const;
  * endless circuits must use the same number.
  */
 export const CIRCUIT_FEE_GROWTH = 16;
+
+/**
+ * After the first run, the shop gets one new case each time this much of the run has been played.
+ * Without this, a quick series of short runs would give far more cases than playing on.
+ */
+export const RESTOCK_SECONDS = 70;
