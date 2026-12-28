@@ -8,6 +8,7 @@ import {
 } from '@cscremental/sim';
 import { useEffect, useRef, useState } from 'react';
 import { useFormat } from '../../ui/use-format.ts';
+import { tourCupName } from '../tours/tour-text.ts';
 import { ascensionSummary, payoutProgress, type AscensionLine } from './ascension.ts';
 
 interface Props {
@@ -47,7 +48,7 @@ export function AscendDialog({ state, content, onConfirm, onCancel }: Props) {
 				<h2 id="cups-dialog-title">Ascend and start a new run?</h2>
 				{tourCup && (
 					<section className="cups-warning">
-						<h3>Your Tour cup is still running</h3>
+						<h3>{tourCupName(content, tourCup.seasonId)} is still running</h3>
 						<p>
 							Ascending now ends it without a win. It finishes in{' '}
 							{formatWait((tourCup.ticks - tourCup.elapsedTicks) / TICKS_PER_SECOND)}.

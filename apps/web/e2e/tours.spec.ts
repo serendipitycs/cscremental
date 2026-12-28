@@ -125,7 +125,7 @@ test('warns before ascending ends a Tour cup', async ({ page }) => {
 	await openSample(page, 'tourCupRunning', 'team/cups');
 	await page.getByRole('button', { name: 'See what you lose and keep' }).click();
 	const dialog = page.getByRole('dialog', { name: 'Ascend and start a new run?' });
-	await expect(dialog).toContainText('Your Tour cup is still running');
+	await expect(dialog).toContainText('Tour cup is still running');
 	await dialog.getByRole('button', { name: 'Not yet' }).click();
 	await page.getByRole('link', { name: 'Tour' }).click();
 	await expect(panel(page, 'Tour cup').getByRole('progressbar')).toBeVisible();

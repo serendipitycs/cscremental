@@ -37,6 +37,10 @@ export const COSMETIC_KIND_NAMES: Readonly<Record<CosmeticKind, string>> = {
 	hitEffect: 'Hit effect',
 };
 
+/** A season may name its cup. The season is the one the cup was entered in, which may have ended. */
+export const tourCupName = (content: Content, seasonId: string): string =>
+	content.seasons.get(seasonId)?.cup?.name ?? 'Tour cup';
+
 export const marksOf = ({ cadence }: Contract): number =>
 	cadence === 'weekly' ? TOURS.marksPerWeekly : TOURS.marksPerContract;
 
@@ -79,6 +83,7 @@ export function newsText(entry: TourNewsEntry, content: Content): string {
 		}
 		case 'tourCupWon': {
 			const season = content.seasons.get(entry.seasonId);
+			if (season?.cup) return `${season.cup.name} won`;
 			return season ? `${season.name} Tour cup won` : 'Tour cup won';
 		}
 		case 'freeCase':

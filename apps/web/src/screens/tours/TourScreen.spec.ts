@@ -14,6 +14,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { openPlaces, SCREENS, type ScreenProps } from '../../ui/screens.ts';
+import { newsText, tourCupName } from './tour-text.ts';
 import { TourScreen } from './TourScreen.tsx';
 
 // Rendering to text can't read the settings of a browser.
@@ -129,6 +130,21 @@ describe('the Tour cup', () => {
 		expect(html).toMatch(/Playing.*left/);
 		expect(html).toContain('1 won in this run');
 		expect(html).not.toContain('Enter for');
+	});
+
+	it('has the name and rival of the season it was entered in', () => {
+		const cup = { name: 'Harbor Cup', rival: { name: 'Gulls', description: 'Loud and early.' } };
+		const harbor = { ...tourContent.seasons.get('harbor')!, cup };
+		const named = { ...tourContent, seasons: new Map(tourContent.seasons).set('harbor', harbor) };
+		for (const state of [tourSamples.tourStart, tourSamples.tourCupAfterSeason]) {
+			const html = show(state, named);
+			expect(html).toContain('Harbor Cup');
+			expect(html).toContain('Gulls');
+			expect(html).toContain('Loud and early.');
+		}
+		expect(newsText({ type: 'tourCupWon', seasonId: 'harbor' }, named)).toBe('Harbor Cup won');
+		expect(tourCupName(named, 'harbor')).toBe('Harbor Cup');
+		expect(tourCupName(named, 'summit')).toBe('Tour cup');
 	});
 
 	it('stays after its season until it has finished', () => {

@@ -11,6 +11,7 @@ import {
 	type GameState,
 	type Num,
 } from '@cscremental/sim';
+import { tourCupName } from '../tours/tour-text.ts';
 import { cupName } from './cup-text.ts';
 import { recruitCount } from './goal.ts';
 
@@ -63,7 +64,10 @@ export function ascensionSummary(
 			detail: `${count(run.cupsWon, 'win')} in this run, and your place in Circuit ${run.circuit}`,
 		},
 		cup !== null && { label: cupName(cup, content), detail: 'In progress, with its entry fee' },
-		run.tourCup !== null && { label: 'Tour cup', detail: 'In progress, with its entry fee' },
+		run.tourCup !== null && {
+			label: tourCupName(content, run.tourCup.seasonId),
+			detail: 'In progress, with its entry fee',
+		},
 		run.casesBought > 0 && { label: 'Case price', detail: 'Goes back to a new run’s price' },
 	];
 	const kept: (AscensionLine | false)[] = [

@@ -15,6 +15,7 @@ import { Meter } from '../../ui/Meter.tsx';
 import type { ScreenProps } from '../../ui/screens.ts';
 import { useFormat } from '../../ui/use-format.ts';
 import { savedShare } from '../cups/training.ts';
+import { tourCupName } from './tour-text.ts';
 import type { TourProps } from './TourScreen.tsx';
 
 interface Props extends TourProps, Pick<ScreenProps, 'dispatch'> {
@@ -29,17 +30,27 @@ export function TourCupPanel({ state, content, season, perSecond, dispatch }: Pr
 	const heading = useRef<HTMLHeadingElement>(null);
 	const running = runningTourCup(state, content);
 	const next = nextTourCup(state, content);
-	if (!running && !season) return null;
+	const seasonId = running?.seasonId ?? season?.id;
+	if (seasonId === undefined) return null;
 
 	const { tourCupsWon, money } = state.run;
+	const cup = content.seasons.get(seasonId)?.cup;
 	return (
 		<section className="panel" aria-labelledby="tours-cup-title">
 			<header className="tours-heading">
 				<h2 id="tours-cup-title" ref={heading} tabIndex={-1}>
-					Tour cup
+					{tourCupName(content, seasonId)}
 				</h2>
 				{tourCupsWon > 0 && <p className="muted number">{tourCupsWon} won in this run</p>}
 			</header>
+			{cup && (
+				<div>
+					<p>
+						<span className="label">Rival</span> <strong>{cup.rival.name}</strong>
+					</p>
+					<p className="muted">{cup.rival.description}</p>
+				</div>
+			)}
 			{running ? showRunning(running) : next ? showNext(next) : <SignTeam />}
 		</section>
 	);
