@@ -1,5 +1,13 @@
 import type { Content } from '@cscremental/content';
-import { createGameState, type GameState, type TourState } from '@cscremental/sim';
+import {
+	createGameState,
+	nextTourCup,
+	num,
+	type GameState,
+	type RunState,
+	type TourState,
+} from '@cscremental/sim';
+import { formatNum } from '@cscremental/format';
 import { samples } from '@cscremental/sim/samples';
 import { tourContent, tourSamples } from '@cscremental/sim/tour-samples';
 import { createElement } from 'react';
@@ -33,6 +41,11 @@ function change(state: GameState, tours: Partial<TourState>, latestDay?: string)
 	};
 }
 
+const withRun = (state: GameState, run: Partial<RunState>): GameState => ({
+	...state,
+	run: { ...state.run, ...run },
+});
+
 it('only has a place in the navigation once Tours are open', () => {
 	const hasPlace = (state: GameState) => openPlaces(SCREENS, state).some(({ id }) => id === 'tour');
 	expect(hasPlace(createGameState('new'))).toBe(false);
@@ -42,7 +55,7 @@ it('only has a place in the navigation once Tours are open', () => {
 });
 
 describe('in a season', () => {
-	it('shows the time left, the track and the place of the Tour cup', () => {
+	it('shows the time left, the track and the Tour cup', () => {
 		const html = show(tourSamples.tourItemChoice);
 		expect(html).toContain('26 days left, until February 21');
 		expect(html).toContain('10 of 30 tiers');
@@ -91,5 +104,52 @@ describe('between seasons', () => {
 		expect(html).toContain('Take harbor-gloves');
 		expect(html).toContain('you have 1');
 		expect(html).toContain('After it, 1 more waits.');
+	});
+});
+
+describe('the Tour cup', () => {
+	it('shows its fee, and that it has to be earned first', () => {
+		const { tourStart } = tourSamples;
+		const fee = formatNum(nextTourCup(tourStart, tourContent)!.fee);
+		expect(show(tourStart)).toContain(`Enter for ${fee}`);
+		expect(show(withRun(tourStart, { money: num(0) }))).toContain(`0 of ${fee}`);
+	});
+
+	it('needs a full team', () => {
+		const html = show(withRun(tourSamples.tourStart, { recruits: {} }));
+		expect(html).toContain('Sign all five recruits');
+		expect(html).not.toContain('Enter for');
+	});
+
+	it('shows the time left while it runs, and the wins of this run', () => {
+		const html = show(tourSamples.tourCupRunning);
+		expect(html).toContain('just let it run');
+		expect(html).toMatch(/Playing.*left/);
+		expect(html).toContain('1 won in this run');
+		expect(html).not.toContain('Enter for');
+	});
+
+	it('stays after its season until it has finished', () => {
+		const running = tourSamples.tourCupAfterSeason;
+		expect(show(running)).toContain('The harbor Tour is over, but this cup still counts for it.');
+		expect(show(withRun(running, { tourCup: null }))).not.toContain('Tour cup');
+	});
+});
+
+describe('looks', () => {
+	it('stay hidden until the player owns one', () => {
+		expect(show(change(tourSamples.tourStart, { seasons: {} }))).not.toContain('Looks');
+	});
+
+	it('offer what the player owns of each kind, and the default', () => {
+		const html = show(tourSamples.tourFinished);
+		for (const kind of ['Badge frame', 'Range backdrop', 'Target look', 'Hit effect']) {
+			expect(html).toMatch(new RegExp(`${kind}\\s+Default`));
+		}
+		expect(html).toContain('harbor-signature-badgeframe');
+	});
+
+	it('stay available between seasons', () => {
+		expect(show(tourSamples.tourOffSeason)).toContain('Looks');
 	});
 });

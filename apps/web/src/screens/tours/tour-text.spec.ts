@@ -28,7 +28,8 @@ it('names every kind of reward', () => {
 		rewardText(reward, 'harbor-box', tourSamples.tourStart, content, whole);
 	expect(text({ kind: 'cases', count: 1 })).toBe('harbor-box');
 	expect(text({ kind: 'cases', count: 2 })).toBe('harbor-box ×2');
-	expect(text({ kind: 'cosmetic', cosmeticId: 'harbor-look-1' })).toBe('Cosmetic');
+	expect(text({ kind: 'cosmetic', cosmeticId: 'harbor-look-1' })).toBe('harbor-look-1');
+	expect(text({ kind: 'cosmetic', cosmeticId: 'gone' })).toBe('Cosmetic');
 	expect(text({ kind: 'renown', bestRuns: 1 })).toBe('+950 Renown');
 	expect(text({ kind: 'itemChoice', rarity: 'pink' })).toBe('Pink item of your choice');
 });
@@ -38,4 +39,13 @@ it('tells what a contract paid, also when content no longer has it', () => {
 	expect(text('two-cups')).toBe('two-cups finished: +1 Mark');
 	expect(text('any-week')).toBe('any-week finished: +5 Marks');
 	expect(text('constructor')).toBe('Contract finished');
+});
+
+it('names a new look with its kind, and the season of a won Tour cup', () => {
+	const look = (cosmeticId: string) =>
+		newsText({ type: 'tourReward', reward: { kind: 'cosmetic', cosmeticId } }, content);
+	expect(look('harbor-look-1')).toBe('New badge frame: harbor-look-1');
+	expect(look('gone')).toBe('New cosmetic');
+	expect(newsText({ type: 'tourCupWon', seasonId: 'harbor' }, content)).toBe('harbor Tour cup won');
+	expect(newsText({ type: 'tourCupWon', seasonId: 'gone' }, content)).toBe('Tour cup won');
 });

@@ -24,3 +24,13 @@ it('keeps what Tours brought until the player has read it', () => {
 	news.clear();
 	expect(news.get()).toEqual([]);
 });
+
+it('tells only once that Tour cups were won', () => {
+	const news = new TourNews();
+	const won = { type: 'tourCupWon', seasonId: 'harbor' } as const;
+	const finished = { type: 'contractFinished', contractId: 'harbor-cups' } as const;
+	news.record(won);
+	news.record(finished);
+	news.record(won);
+	expect(news.get()).toEqual([finished, won]);
+});

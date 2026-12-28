@@ -63,6 +63,7 @@ export function ascensionSummary(
 			detail: `${count(run.cupsWon, 'win')} in this run, and your place in Circuit ${run.circuit}`,
 		},
 		cup !== null && { label: cupName(cup, content), detail: 'In progress, with its entry fee' },
+		run.tourCup !== null && { label: 'Tour cup', detail: 'In progress, with its entry fee' },
 		run.casesBought > 0 && { label: 'Case price', detail: 'Goes back to a new run’s price' },
 	];
 	const kept: (AscensionLine | false)[] = [

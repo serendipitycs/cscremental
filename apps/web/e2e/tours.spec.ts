@@ -84,10 +84,71 @@ test('shows the final result and the next date between seasons', async ({ page }
 	await expect(panel(page, 'Reward track')).toHaveCount(0);
 });
 
+test('enters the Tour cup with the keyboard', async ({ page }) => {
+	await openSample(page, 'tourStart');
+	const cup = panel(page, 'Tour cup');
+	await cup.getByRole('button', { name: /^Enter for/ }).focus();
+	await page.keyboard.press('Enter');
+	await expect(cup.getByRole('progressbar', { name: 'Playing' })).toBeVisible();
+	await expect(cup.getByRole('button')).toHaveCount(0);
+	await expect(cup.getByRole('heading')).toBeFocused();
+});
+
+test('finishes a Tour cup that outlives its season', async ({ page }) => {
+	await openSample(page, 'tourCupAfterSeason');
+	await expect(panel(page, 'Tour cup')).toContainText('The harbor Tour is over');
+	await page.clock.runFor(12_000);
+	await expect(page.getByText('harbor Tour cup won')).toBeVisible();
+	await expect(page.getByText('harbor-cups finished: +1 Mark')).toBeVisible();
+	await expect(panel(page, 'Tour cup')).toHaveCount(0);
+});
+
+test('warns before ascending ends a Tour cup', async ({ page }) => {
+	await openSample(page, 'tourCupRunning', 'team/cups');
+	await page.getByRole('button', { name: 'See what you lose and keep' }).click();
+	const dialog = page.getByRole('dialog', { name: 'Ascend and start a new run?' });
+	await expect(dialog).toContainText('Your Tour cup is still running');
+	await dialog.getByRole('button', { name: 'Not yet' }).click();
+	await page.getByRole('link', { name: 'Tour' }).click();
+	await expect(panel(page, 'Tour cup').getByRole('progressbar')).toBeVisible();
+});
+
+test('gives no Tour cup warning when none runs', async ({ page }) => {
+	await openSample(page, 'tourStart', 'team/cups');
+	await page.getByRole('button', { name: 'See what you lose and keep' }).click();
+	const dialog = page.getByRole('dialog', { name: 'Ascend and start a new run?' });
+	await expect(dialog).toBeVisible();
+	await expect(dialog).not.toContainText('Tour cup');
+});
+
+test('mixes looks with the keyboard and goes back to the default', async ({ page }) => {
+	await openSample(page, 'tourFinished');
+	const kind = (name: string) => panel(page, 'Looks').getByRole('group', { name });
+	const badge = kind('Badge frame');
+	await expect(badge.getByRole('radio', { name: 'harbor-signature-badgeframe' })).toBeChecked();
+	await kind('Target look').getByRole('radio', { name: 'Default' }).focus();
+	await page.keyboard.press('ArrowRight');
+	await expect(kind('Target look').getByRole('radio').nth(1)).toBeChecked();
+	await expect(badge.getByRole('radio', { name: 'harbor-signature-badgeframe' })).toBeChecked();
+
+	await badge.getByRole('radio', { name: 'Default' }).check({ force: true });
+	await page.getByRole('link', { name: 'Tree' }).click();
+	await page.getByRole('link', { name: 'Tour' }).click();
+	await expect(badge.getByRole('radio', { name: 'Default' })).toBeChecked();
+	await expect(kind('Target look').getByRole('radio').nth(1)).toBeChecked();
+});
+
 test.describe('on a phone', () => {
 	test.use({ viewport: { width: 360, height: 740 }, hasTouch: true });
 
-	for (const sample of ['tourStart', 'tourItemChoice', 'tourFinished', 'tourOffSeason']) {
+	for (const sample of [
+		'tourStart',
+		'tourItemChoice',
+		'tourFinished',
+		'tourOffSeason',
+		'tourCupRunning',
+		'tourCupAfterSeason',
+	]) {
 		test(`fits the width in ${sample}`, async ({ page }) => {
 			await openSample(page, sample);
 			await expect(heading(page, 'Daily contracts')).toBeVisible();

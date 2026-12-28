@@ -1,5 +1,11 @@
 import type { Content } from '@cscremental/content';
-import { RENOWN_PER_CIRCUIT, type GameState } from '@cscremental/sim';
+import { formatWait } from '@cscremental/format';
+import {
+	RENOWN_PER_CIRCUIT,
+	runningTourCup,
+	TICKS_PER_SECOND,
+	type GameState,
+} from '@cscremental/sim';
 import { useEffect, useRef, useState } from 'react';
 import { useFormat } from '../../ui/use-format.ts';
 import { ascensionSummary, payoutProgress, type AscensionLine } from './ascension.ts';
@@ -24,6 +30,7 @@ export function AscendDialog({ state, content, onConfirm, onCancel }: Props) {
 		format,
 	);
 	const progress = payoutProgress(state);
+	const tourCup = runningTourCup(state, content);
 
 	useEffect(() => {
 		if (!dialog.current?.open) dialog.current?.showModal();
@@ -38,6 +45,15 @@ export function AscendDialog({ state, content, onConfirm, onCancel }: Props) {
 		>
 			<div className="cups-dialog-body">
 				<h2 id="cups-dialog-title">Ascend and start a new run?</h2>
+				{tourCup && (
+					<section className="cups-warning">
+						<h3>Your Tour cup is still running</h3>
+						<p>
+							Ascending now ends it without a win. It finishes in{' '}
+							{formatWait((tourCup.ticks - tourCup.elapsedTicks) / TICKS_PER_SECOND)}.
+						</p>
+					</section>
+				)}
 				<section className="cups-pays">
 					<h3>You get</h3>
 					<p className="amount">+{whole(renown)} Renown</p>

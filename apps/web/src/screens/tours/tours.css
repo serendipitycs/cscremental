@@ -243,6 +243,25 @@
 	color: var(--muted);
 }
 
+/* Looks */
+
+.tours-looks {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(24rem, 100%), 1fr));
+	gap: 1rem 1.5rem;
+}
+
+/* Every season adds more, so they wrap. */
+.tours-looks .choice-options {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
+	overflow-wrap: anywhere;
+}
+
+.tours-looks .choice-options span {
+	height: 100%;
+}
+
 /* The last season */
 
 .tours-result dl {
