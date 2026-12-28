@@ -19,6 +19,7 @@ const run = (change: Partial<StudyRun>): StudyRun => ({
 	climbMinutes: 9,
 	cupsWon: 12,
 	casesBought: 25,
+	casesOpened: 30,
 	levelsBought: 2000,
 	longestWait: 1.2,
 	renown: 100,

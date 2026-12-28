@@ -65,6 +65,8 @@ export interface RunReport {
 	readonly cupsWon: number;
 	/** Without free ones. */
 	readonly casesBought: number;
+	/** Bought and free, once opened. Some of them wait for the end of the run, or for the next one. */
+	readonly casesOpened: number;
 	/** Levels bought. Those that come free with a new team or its placement don't count. */
 	readonly levelsBought: number;
 	/** In minutes. The longest time without buying a level or a case, or entering a cup. */
@@ -95,6 +97,7 @@ interface Heard {
 	ended: Extract<GameEvent, { type: 'ascended' }> | null;
 	wasPlaced: boolean;
 	climbedAt: number | null;
+	casesOpened: number;
 }
 
 /**
@@ -112,10 +115,11 @@ export function playLongGame(
 	const hoursToCircuit = new Map<number, number>();
 	const firstBought = new Map<string, number>();
 
-	const heard: Heard = { ended: null, wasPlaced: false, climbedAt: null };
+	const heard: Heard = { ended: null, wasPlaced: false, climbedAt: null, casesOpened: 0 };
 	const person = new Person(content, player, options.seed, (events) => {
 		for (const event of events) {
 			if (event.type === 'ascended') heard.ended = event;
+			if (event.type === 'casesOpened') heard.casesOpened += event.copies.length;
 			if (event.type === 'teamPlaced') heard.wasPlaced = true;
 			if (event.type === 'rankReached' && event.rank === 'legend') {
 				heard.climbedAt ??= person.second;
@@ -143,7 +147,7 @@ export function playLongGame(
 		const recordWait = () => {
 			longestWait = Math.max(longestWait, person.second - lastPurchase);
 		};
-		Object.assign(heard, { ended: null, climbedAt: null } satisfies Partial<Heard>);
+		Object.assign(heard, { ended: null, climbedAt: null, casesOpened: 0 } satisfies Partial<Heard>);
 
 		while (!heard.ended && person.second < hours * 3600) {
 			const before = person.state;
@@ -179,6 +183,7 @@ export function playLongGame(
 			climbMinutes: heard.climbedAt === null ? null : (heard.climbedAt - start) / 60,
 			cupsWon: previousRun.cupsWon,
 			casesBought: previousRun.casesBought,
+			casesOpened: heard.casesOpened,
 			levelsBought,
 			longestWait: longestWait / 60,
 			renown: renown.toNumber(),
