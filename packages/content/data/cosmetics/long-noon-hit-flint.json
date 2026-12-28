@@ -1,0 +1,6 @@
+{
+	"id": "long-noon-hit-flint",
+	"name": "Flint Strike",
+	"description": "Every hit could light a campfire.",
+	"kind": "hitEffect"
+}

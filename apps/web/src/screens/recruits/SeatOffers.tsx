@@ -2,6 +2,7 @@ import { recruitName, type Seat } from '@cscremental/content';
 import { formatReadyIn } from '@cscremental/format';
 import {
 	coachPick,
+	lookInUse,
 	joiningCaliber,
 	rankOf,
 	signingPrice,
@@ -78,7 +79,12 @@ function Offer({ seat, offer, perSecond, isPick, onSign, ...part }: OfferProps) 
 	const rank = rankOf(joiningCaliber(state.run));
 	return (
 		<article className={isPick ? 'recruit-offer is-pick' : 'recruit-offer'}>
-			<Badge aliasId={offer.aliasId} seat={seat.id} rank={rank} />
+			<Badge
+				aliasId={offer.aliasId}
+				seat={seat.id}
+				rank={rank}
+				frame={lookInUse(state, content, 'badgeFrame')?.id ?? null}
+			/>
 			<div className="recruit-offer-text">
 				<div className="recruit-offer-name">
 					<h3>{recruitName(content, offer.aliasId, seat.id)}</h3>

@@ -107,6 +107,9 @@ Amounts and modifier values are strings, such as `"1.5e400"`, because JSON numbe
 1e308. Items have a `rarity` of `blue`, `purple`, `pink`, `red` or `gold`, a `slot` and an optional
 `seasonId`. Never delete the file of a season that has run, because items and saves keep its id.
 
+A cosmetic also needs a drawing in `apps/web/src/art/tours`. The README there says where, and a test
+fails while one is missing.
+
 To avoid conflicts:
 
 - **Add entries in one pull request and change a schema in another.** A schema change touches every

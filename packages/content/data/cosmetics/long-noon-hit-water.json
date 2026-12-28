@@ -1,0 +1,6 @@
+{
+	"id": "long-noon-hit-water",
+	"name": "Spilled Water",
+	"description": "The most expensive way to hit a target out here.",
+	"kind": "hitEffect"
+}
