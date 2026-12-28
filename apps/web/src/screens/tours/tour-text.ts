@@ -53,6 +53,8 @@ export function rewardText(
 			return caseText(content, caseId, reward.count);
 		case 'cosmetic':
 			return 'Cosmetic';
+		case 'signatureLook':
+			return 'Signature look';
 		case 'renown':
 			return `+${whole(renownForBestRuns(state, reward.bestRuns))} Renown`;
 		case 'itemChoice':
@@ -78,6 +80,7 @@ export function newsText(entry: TourNewsEntry, content: Content): string {
 			const { reward } = entry;
 			if (reward.kind === 'itemChoice') return `${capitalize(reward.rarity)} item to choose`;
 			if (reward.kind === 'cosmetic') return 'New cosmetic';
+			if (reward.kind === 'signatureLook') return 'New signature look';
 			if (reward.kind === 'cases') return 'Cases to open';
 			// Not an amount, because the best circuit may have gone up since.
 			const { bestRuns } = reward;
