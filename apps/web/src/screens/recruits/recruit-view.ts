@@ -42,10 +42,7 @@ export function rankProgress(
 	const cups = cupsUntilRank(state, content, seat, next.id);
 	return {
 		value: (caliber - rank.caliber) / (next.caliber - rank.caliber),
-		text:
-			cups > 0
-				? `${next.name} in ${cups} ${cups === 1 ? 'cup' : 'cups'}`
-				: `${next.name} at ${next.caliber}`,
+		text: `${next.name} in ${cups} ${cups === 1 ? 'cup' : 'cups'}`,
 	};
 }
 

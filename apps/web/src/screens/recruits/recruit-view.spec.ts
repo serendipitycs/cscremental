@@ -17,14 +17,17 @@ it('says what opens each seat', () => {
 });
 
 it.each([
-	[1000, 0, 'Regular at 1100'],
-	[1275, 0.5, 'Star at 1350'],
-	[1600, 1, 'Top rank'],
-])('shows a Caliber of %d as %d of the way: %s', (caliber, value, text) => {
-	const progress = rankProgress(samples.fullTeam, content, 'entry', { ...recruit, caliber });
+	['start', 1000, 0, 'Regular in 2 cups'],
+	['fullTeam', 1275, 0.5, 'Star in 2 cups'],
+	['fullTeam', 1349, 149 / 150, 'Star in 1 cup'],
+	['lateGame', 1600, 1, 'Top rank'],
+] as const)('in %s, a Caliber of %d is %d of the way: %s', (sample, caliber, value, text) => {
+	const { run } = samples[sample];
+	const entry = { ...recruit, caliber };
+	const state = { ...samples[sample], run: { ...run, recruits: { ...run.recruits, entry } } };
+	const progress = rankProgress(state, content, 'entry', entry);
 	expect(progress.value).toBeCloseTo(value);
-	// Once the rules can tell, it counts cups instead.
-	if (!progress.text.includes(' in ')) expect(progress.text).toBe(text);
+	expect(progress.text).toBe(text);
 });
 
 describe('offersToShow', () => {
