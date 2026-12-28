@@ -56,7 +56,7 @@ export const TARGETS = {
 export interface LongGameTargets {
 	/** From ascension 5 on, like all but the circuits. */
 	readonly minutes: Target;
-	/** No single run may take longer. */
+	/** No single run may take longer, from ascension 10 on. */
 	readonly longestMinutes: number;
 	readonly climbMinutes: Target;
 	readonly casesBought: Target;

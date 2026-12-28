@@ -32,7 +32,10 @@ export function testHundredAscensions(scenario: ScenarioName, targets: LongGameT
 		it('keeps later runs as long as designed', () => {
 			const minutes = runs.map((run) => run.minutes);
 			expectOnTarget(targets.minutes, minutes);
-			expect(Math.max(...minutes)).toBeLessThanOrEqual(targets.longestMinutes);
+			// Before that, one lucky item can carry a team 13 circuits further while a run is still going on.
+			const settled = runs.filter(({ run }) => run >= 10);
+			const longest = Math.max(...settled.map((run) => run.minutes));
+			expect(longest).toBeLessThanOrEqual(targets.longestMinutes);
 		});
 
 		it('brings the team back to the top rank quickly', () => {
