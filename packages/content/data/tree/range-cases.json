@@ -1,0 +1,19 @@
+{
+	"id": "range-cases",
+	"name": "Lost and Found",
+	"description": "With a full Focus bar, each level finds 2 more cases for every 100 you get.",
+	"branch": "range",
+	"cost": "5",
+	"repeat": {
+		"costGrowth": 2,
+		"maxLevel": 5
+	},
+	"requires": ["plate-targets"],
+	"modifiers": [
+		{
+			"stat": "rangeCases",
+			"op": "add",
+			"value": "0.02"
+		}
+	]
+}

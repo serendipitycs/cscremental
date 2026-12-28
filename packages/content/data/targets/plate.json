@@ -1,0 +1,9 @@
+{
+	"id": "plate",
+	"name": "Steel Plate",
+	"description": "Big and still, and takes three hits. The last hit fills three times the Focus of a body hit.",
+	"seconds": 4,
+	"bodyRadius": 12,
+	"share": 0.16,
+	"hits": 3
+}

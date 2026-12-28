@@ -1,5 +1,5 @@
 import { sampleContent as content, samples } from '@cscremental/sim/samples';
-import type { GameState } from '@cscremental/sim';
+import { num, type GameState } from '@cscremental/sim';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
@@ -12,6 +12,7 @@ function show(state: GameState, hasTeam: boolean): string {
 		createElement(AimUpgrades, {
 			state,
 			content,
+			perSecond: num(1),
 			dispatch: () => ({ ok: false as const, reason: 'unavailable' as const }),
 			hasTeam,
 		}),

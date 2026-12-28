@@ -1,0 +1,19 @@
+{
+	"id": "starting-income",
+	"name": "Early Sponsors",
+	"description": "After ascending, each level raises what the team's free starting levels earn by 25%.",
+	"branch": "team",
+	"cost": "10",
+	"repeat": {
+		"costGrowth": 2,
+		"maxLevel": 5
+	},
+	"requires": ["automatic-ascending"],
+	"modifiers": [
+		{
+			"stat": "startingIncome",
+			"op": "multiply",
+			"value": "1.25"
+		}
+	]
+}

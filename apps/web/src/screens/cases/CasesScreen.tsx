@@ -1,16 +1,20 @@
 import type { Case, Content } from '@cscremental/content';
-import { formatReadyIn } from '@cscremental/format';
+import { formatReadyIn, formatWait } from '@cscremental/format';
 import {
 	casePrice,
+	caseStock,
 	countOf,
 	dropChances,
 	hasTreeUnlock,
-	incomePerSecond,
+	RESTOCK_SECONDS,
 	SEATS,
+	ticksUntilRestock,
+	TICKS_PER_SECOND,
 	type Command,
 	type OwnedCopy,
 } from '@cscremental/sim';
 import { useState, useSyncExternalStore } from 'react';
+import { expectedIncome } from '../../game/recent-shooting.ts';
 import { Choice } from '../../ui/Choice.tsx';
 import { Icon } from '../../ui/Icon.tsx';
 import { PriceButton } from '../../ui/PriceButton.tsx';
@@ -25,7 +29,7 @@ import { OpeningDialog, type Opening } from './OpeningDialog.tsx';
 import { bestCopy } from './summary.ts';
 import { unseenDrops } from './unseen-drops.ts';
 
-/** Offered besides 1 once the tree unlocks bulk opening. */
+/** Offered besides 1 once the tree unlocks bulk opening, or what is left when that is less. */
 const BULK_BUY = 10;
 const SIGN_FIRST = 'Cases go on sale once your whole team is signed.';
 
@@ -49,7 +53,11 @@ export function CasesScreen({ snapshot, content, dispatch }: ScreenProps) {
 	// After the first ascension, this is the only thing that keeps cases off sale.
 	const needsTeam = permanent.ascensions > 0 && SEATS.some((seat) => run.recruits[seat] === null);
 	const canBulk = hasTreeUnlock(state, content, 'bulkOpening');
-	const income = incomePerSecond(state, content);
+	const perSecond = expectedIncome(snapshot, content);
+	const stock = caseStock(state);
+	const restock = ticksUntilRestock(state);
+	const bulkCount = Math.min(BULK_BUY, stock ?? Infinity);
+	const buyCounts = canBulk && bulkCount > 1 ? [1, bulkCount] : [1];
 
 	const send = (command: Command) => {
 		const result = dispatch(command);
@@ -124,9 +132,8 @@ export function CasesScreen({ snapshot, content, dispatch }: ScreenProps) {
 									Open all {waiting}
 								</button>
 							)}
-							{(canBulk ? [1, BULK_BUY] : [1]).map((count) => {
+							{buyCounts.map((count) => {
 								const price = casePrice(state, content, chosen.id, count);
-								const perSecond = income.team.add(income.focus);
 								return (
 									price && (
 										<PriceButton
@@ -134,12 +141,14 @@ export function CasesScreen({ snapshot, content, dispatch }: ScreenProps) {
 											action={`Buy ${count} ${chosen.name}`}
 											price={amount(price)}
 											note={
-												run.money.gte(price)
-													? `Buy ${count}`
-													: (formatReadyIn({ price, money: run.money, perSecond }) ??
-														`Buy ${count}`)
+												stock === 0
+													? 'Out of stock'
+													: run.money.gte(price)
+														? `Buy ${count}`
+														: (formatReadyIn({ price, money: run.money, perSecond }) ??
+															`Buy ${count}`)
 											}
-											disabled={run.money.lt(price)}
+											disabled={stock === 0 || run.money.lt(price)}
 											onClick={() => send({ type: 'buyCases', caseId: chosen.id, count })}
 										/>
 									)
@@ -147,6 +156,16 @@ export function CasesScreen({ snapshot, content, dispatch }: ScreenProps) {
 							})}
 						</div>
 						{needsTeam && <p className="muted">{SIGN_FIRST}</p>}
+						{stock !== null && restock !== null && (
+							<p className="case-stock">
+								<strong className="number">{stock}</strong> in the shop. Next case in{' '}
+								<span className="number">{formatWait(restock / TICKS_PER_SECOND)}</span>
+								<small className="muted">
+									The shop gets one case every {RESTOCK_SECONDS} seconds you play. What you don’t
+									buy stays until you ascend.
+								</small>
+							</p>
+						)}
 						<p className="error" role="status">
 							{refused && 'That didn’t work, and nothing was spent. Try again in a moment.'}
 						</p>

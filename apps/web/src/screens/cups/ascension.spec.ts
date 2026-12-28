@@ -1,8 +1,13 @@
 import { formatNum, formatWhole } from '@cscremental/format';
-import { applyCommand, type GameState, type RunState } from '@cscremental/sim';
+import { applyCommand, TICKS_PER_SECOND, type GameState, type RunState } from '@cscremental/sim';
 import { sampleContent as content, samples } from '@cscremental/sim/samples';
 import { describe, expect, it } from 'vitest';
-import { ascensionSummary, isConfirmingAscension, missingForAscension } from './ascension.ts';
+import {
+	ascensionSummary,
+	isConfirmingAscension,
+	missingForAscension,
+	payoutProgress,
+} from './ascension.ts';
 
 const summaryOf = (state: GameState) => {
 	const { lost, kept, ...pays } = ascensionSummary(state, content, {
@@ -29,10 +34,14 @@ describe('ascensionSummary', () => {
 	});
 
 	it('pays for the finished circuit on top of what the player has', () => {
-		const { renown, circuit, renownAfter } = summaryOf(samples.lateGame);
-		expect(renown.toNumber()).toBe(730);
+		const { renown, fullRenown, circuit, renownAfter } = summaryOf(
+			withRun(samples.lateGame, { tick: 26 * 60 * TICKS_PER_SECOND }),
+		);
+		// After 26 minutes, so it pays 80% of the full amount.
+		expect(renown.toNumber()).toBe(584);
+		expect(fullRenown.toNumber()).toBe(730);
 		expect(circuit).toBe(73);
-		expect(renownAfter.toNumber()).toBe(42_730);
+		expect(renownAfter.toNumber()).toBe(42_584);
 	});
 
 	it('lists what stays, and leaves out what the player never had', () => {
@@ -51,6 +60,22 @@ describe('ascensionSummary', () => {
 			'Subbing out',
 			'Best circuit',
 		]);
+	});
+});
+
+describe('payoutProgress', () => {
+	const after = (minutes: number) =>
+		payoutProgress(withRun(samples.lateGame, { tick: minutes * 60 * TICKS_PER_SECOND }));
+
+	it('knows when the payout starts and when it is full, and then says nothing', () => {
+		expect(after(4)).toEqual({ share: 0, startsIn: '6m 00s', fullIn: '26m 00s' });
+		expect(after(10)).toEqual({ share: 0, startsIn: null, fullIn: '20m 00s' });
+		expect(after(26)).toEqual({ share: 0.8, startsIn: null, fullIn: '4m 00s' });
+		expect(after(30)).toBeNull();
+	});
+
+	it('says nothing in the first run', () => {
+		expect(payoutProgress(samples.readyToAscend)).toBeNull();
 	});
 });
 
