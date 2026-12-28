@@ -1,20 +1,14 @@
 import type { Content } from '@cscremental/content';
 import { FAVOURITE_BONUS, RANKS, type Rank, type SlotId } from '@cscremental/sim';
-
-const SLOT_NAMES: Readonly<Record<SlotId, string>> = {
-	sidearm: 'Sidearm',
-	primary: 'Primary',
-	gloves: 'Gloves',
-	blade: 'Blade',
-	emblem: 'Emblem',
-};
+import { SLOT_NAMES } from '../loadout/names.ts';
 
 const BONUS_PERCENT = Math.round(FAVOURITE_BONUS * 100);
 
-export function FavouriteSlot({ slot }: { slot: SlotId }) {
+export function FavouriteSlot({ slot, locked = false }: { slot: SlotId; locked?: boolean }) {
 	return (
 		<p className="recruit-slot">
 			<span className="muted">Favourite slot</span> {SLOT_NAMES[slot]}
+			{locked && <span className="muted">, still locked</span>}
 			<span className="muted"> · items there count {BONUS_PERCENT}% more</span>
 		</p>
 	);
@@ -25,7 +19,7 @@ export function RankItems({ rank }: { rank: Rank }) {
 	return (
 		<p className="recruit-rank-items muted">
 			Uses {rank.rarity} items at full strength
-			{rank.id !== RANKS.at(-1)?.id && '. Stronger ones work like that until the next rank'}
+			{rank.id !== RANKS.at(-1)?.id && `. Stronger ones count as ${rank.rarity} for now`}
 		</p>
 	);
 }

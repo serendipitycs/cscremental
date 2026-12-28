@@ -65,5 +65,12 @@ test.describe('on a phone', () => {
 			() => document.documentElement.scrollWidth - document.documentElement.clientWidth,
 		);
 		expect(overflow).toBeLessThanOrEqual(0);
+
+		const amounts = page.getByRole('region', { name: 'Circuit sources' }).locator('.choice span');
+		await expect(amounts).toHaveCount(3);
+		for (const amount of await amounts.all()) {
+			const { width, height } = (await amount.boundingBox())!;
+			expect(Math.min(width, height)).toBeGreaterThanOrEqual(44);
+		}
 	});
 });

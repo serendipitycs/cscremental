@@ -102,8 +102,9 @@ export function listOptions(
 }
 
 /**
- * The cheapest case, when it costs at most 45 seconds of income, as the Coach buys them. Null when
- * none is on sale or the shop is empty.
+ * The cheapest case, when it costs at most 45 seconds of income. Null when none is on sale or the
+ * shop is empty. The Coach has the same limit, but while the player shoots he also counts what hits
+ * pay, so he buys a little sooner.
  */
 export function caseToBuy(
 	state: GameState,

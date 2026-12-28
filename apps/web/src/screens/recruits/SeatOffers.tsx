@@ -2,28 +2,30 @@ import { recruitName, type Seat } from '@cscremental/content';
 import { formatReadyIn } from '@cscremental/format';
 import {
 	coachPick,
-	incomePerSecond,
-	RANKS,
+	joiningCaliber,
+	rankOf,
 	signingPrice,
+	type Num,
 	type RecruitOffer,
 	type RunState,
 } from '@cscremental/sim';
 import { PriceButton } from '../../ui/PriceButton.tsx';
 import { useFormat } from '../../ui/use-format.ts';
 import { Badge, RoleIcon } from './Badge.tsx';
-import { seatHeadingId, type PartProps } from './recruit-view.ts';
+import { isSlotLocked, seatHeadingId, type PartProps } from './recruit-view.ts';
 import { StarButton } from './StarButton.tsx';
 import { FavouriteSlot, RankItems, TraitText } from './Traits.tsx';
 
 interface Props extends PartProps {
 	readonly seat: Seat;
 	readonly offers: RunState['offers'][Seat['id']];
+	readonly perSecond: Num;
 	/** Gets the position of the offer. */
 	readonly onSign: (offer: number) => void;
 }
 
 /** The recruits to choose from for one seat. Once one is signed, the others fade. */
-export function SeatOffers({ seat, offers, onSign, ...part }: Props) {
+export function SeatOffers({ seat, offers, perSecond, onSign, ...part }: Props) {
 	const { state, content } = part;
 	const signed = state.run.recruits[seat.id];
 	const pick = state.permanent.coachUnlocked && !signed ? coachPick(state, content, seat.id) : null;
@@ -51,6 +53,7 @@ export function SeatOffers({ seat, offers, onSign, ...part }: Props) {
 							{...part}
 							seat={seat}
 							offer={offer}
+							perSecond={perSecond}
 							isPick={index === pick}
 							onSign={() => onSign(index)}
 						/>
@@ -64,23 +67,28 @@ export function SeatOffers({ seat, offers, onSign, ...part }: Props) {
 interface OfferProps extends PartProps {
 	readonly seat: Seat;
 	readonly offer: RecruitOffer;
+	readonly perSecond: Num;
 	readonly isPick: boolean;
 	readonly onSign: () => void;
 }
 
-function Offer({ seat, offer, isPick, onSign, ...part }: OfferProps) {
+function Offer({ seat, offer, perSecond, isPick, onSign, ...part }: OfferProps) {
 	const { state, content } = part;
 	const signed = state.run.recruits[seat.id];
+	const rank = rankOf(joiningCaliber(state.run));
 	return (
 		<article className={isPick ? 'recruit-offer is-pick' : 'recruit-offer'}>
-			<Badge aliasId={offer.aliasId} seat={seat.id} rank={RANKS[0]} />
+			<Badge aliasId={offer.aliasId} seat={seat.id} rank={rank} />
 			<div className="recruit-offer-text">
 				<div className="recruit-offer-name">
 					<h3>{recruitName(content, offer.aliasId, seat.id)}</h3>
 					{isPick && <p className="recruit-pick">Coach&apos;s pick</p>}
 				</div>
-				<FavouriteSlot slot={offer.favouriteSlot} />
-				<RankItems rank={RANKS[0]} />
+				<FavouriteSlot
+					slot={offer.favouriteSlot}
+					locked={isSlotLocked(state, content, offer.favouriteSlot)}
+				/>
+				<RankItems rank={rank} />
 				<TraitText traitId={offer.traitId} content={content} />
 			</div>
 			<StarButton {...part} aliasId={offer.aliasId} seat={seat.id} />
@@ -88,15 +96,22 @@ function Offer({ seat, offer, isPick, onSign, ...part }: OfferProps) {
 				{signed ? (
 					<p>{signed.aliasId === offer.aliasId ? 'Signed' : 'Passed'}</p>
 				) : (
-					<SignButton {...part} seat={seat} aliasId={offer.aliasId} onSign={onSign} />
+					<SignButton {...part} {...{ seat, perSecond, onSign }} aliasId={offer.aliasId} />
 				)}
 			</div>
 		</article>
 	);
 }
 
-function SignButton(props: PartProps & { seat: Seat; aliasId: string; onSign: () => void }) {
-	const { state, content, seat, aliasId, onSign } = props;
+interface SignProps extends PartProps {
+	readonly seat: Seat;
+	readonly aliasId: string;
+	readonly perSecond: Num;
+	readonly onSign: () => void;
+}
+
+function SignButton(props: SignProps) {
+	const { state, content, seat, aliasId, perSecond, onSign } = props;
 	const { amount } = useFormat();
 	const { money } = state.run;
 	const price = signingPrice(state, content, seat.id);
@@ -108,9 +123,8 @@ function SignButton(props: PartProps & { seat: Seat; aliasId: string; onSign: ()
 			</button>
 		);
 	}
-	const { team, focus } = incomePerSecond(state, content);
 	const canPay = money.gte(price);
-	const readyIn = formatReadyIn({ price, money, perSecond: team.add(focus) });
+	const readyIn = formatReadyIn({ price, money, perSecond });
 	return (
 		<PriceButton
 			action={action}

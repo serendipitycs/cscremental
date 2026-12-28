@@ -62,6 +62,12 @@ describe('first run of an idle player', () => {
 		const report = play(content, PLAYERS.idle, options);
 		expect(report.notBuilt).toEqual([]);
 		expect(describeMiss(TARGETS.idleAscension, report.ascendedAt)).toBeNull();
+
+		// Nobody else buys cases by then, and only the first circuit still gives one for free.
+		const byCoach = report.moments.filter(
+			({ event, minute }) => event.type === 'casesOpened' && minute > report.teamCompletedAt!,
+		);
+		expect(byCoach.length).toBeGreaterThan(3);
 	});
 
 	it('never fills the team after stopping at minute 15', () => {
