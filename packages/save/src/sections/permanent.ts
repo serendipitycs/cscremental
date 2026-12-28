@@ -57,6 +57,25 @@ const addWearAndLoadouts: Migration = (data) => {
 	};
 };
 
+const permanentV2 = z.looseObject({
+	spares: z.record(z.string(), z.object({ count: z.int().min(0), bestWear: z.number() })),
+});
+
+/**
+ * Splits spare copies into groups of 30 with a best wear each. Version 2 only knew the best of all,
+ * which goes to the first group. The others get the worst, as they would have in version 2.
+ */
+const addWearsOfWaitingSpares: Migration = (data) => {
+	const old = permanentV2.parse(data);
+	// Not SPARES_PER_ITEM, because a released migration must not change along with the rules.
+	const laterGroups = (count: number) => Math.max(0, Math.ceil(count / 30) - 1);
+	const spares = Object.entries(old.spares).map(([rarity, { count, bestWear }]) => [
+		rarity,
+		{ count, bestWear, laterWears: Array.from({ length: laterGroups(count) }, () => 1) },
+	]);
+	return { ...old, spares: Object.fromEntries(spares) as unknown };
+};
+
 const wear = z.number().min(0).max(1);
 
 const copy = z.object({
@@ -79,7 +98,7 @@ const loadout = z.object({
 	blade: equipped,
 	emblem: equipped,
 });
-const spares = z.object({ count, bestWear: wear });
+const spares = z.object({ count, bestWear: wear, laterWears: z.array(wear) });
 
 const isUnique = (values: readonly unknown[]) => new Set(values).size === values.length;
 
@@ -90,7 +109,7 @@ const equippedIds = ({ loadouts }: Pick<PermanentState, 'loadouts'>) =>
 
 export const permanentSection: Section<PermanentState> = {
 	name: 'permanent',
-	migrations: [addWearAndLoadouts],
+	migrations: [addWearAndLoadouts, addWearsOfWaitingSpares],
 	schema: z
 		.object({
 			rng: rngState,

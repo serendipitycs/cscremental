@@ -10,7 +10,7 @@ import { casePrice, newestCase } from './price.ts';
 import { caseStock } from './stock.ts';
 
 export { dropChances, type DropChance } from './drops.ts';
-export { CIRCUIT_FEE_GROWTH, RANGE_CASES, RESTOCK_SECONDS } from './numbers.ts';
+export { RANGE_CASES, RESTOCK_SECONDS } from './numbers.ts';
 export { casePrice } from './price.ts';
 export { caseStock, ticksUntilRestock } from './stock.ts';
 
@@ -65,11 +65,13 @@ export const caseRules: FeatureRules<CaseCommand> = {
 	onEvent: (state, event, rules) => {
 		if (event.type === 'cupWon') {
 			const caseId = event.cupId && rules.content.cups.get(event.cupId)?.rewardCaseId;
-			return caseId ? giveCase(state, caseId, 'cup', rules) : state;
+			return caseId ? giveCases(state, caseId, 1, 'cup', rules) : state;
 		}
 		if (event.type === 'circuitWon' && event.isNewBest) {
 			const lootCase = newestCase(state, rules.content);
-			return lootCase ? giveCase(state, lootCase.id, 'newBestCircuit', rules) : state;
+			if (!lootCase) return state;
+			// Circuits that the team skipped count too, once it wins one above them.
+			return giveCases(state, lootCase.id, event.newCircuits, 'newBestCircuit', rules);
 		}
 		return event.type === 'autoAscended' ? openWaitingCases(state, rules) : state;
 	},
@@ -109,14 +111,15 @@ function openWaitingCases(state: GameState, { content, emit }: Rules): GameState
 	return next;
 }
 
-function giveCase(
+function giveCases(
 	state: GameState,
 	caseId: string,
+	count: number,
 	reason: 'cup' | 'newBestCircuit',
 	rules: Rules,
 ): GameState {
-	rules.emit({ type: 'freeCase', caseId, count: 1, reason });
-	return addRangeCases(addCases(state, caseId, 1), caseId, 1, rules);
+	rules.emit({ type: 'freeCase', caseId, count, reason });
+	return addRangeCases(addCases(state, caseId, count), caseId, count, rules);
 }
 
 /** Call it for every case except those from aiming, which don't earn more of themselves. */

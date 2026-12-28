@@ -1,6 +1,7 @@
 import type { AscendEvent } from './ascend/index.ts';
 import type { AwayEvent } from './away/index.ts';
 import type { CaseEvent } from './cases/index.ts';
+import type { CircuitEvent } from './circuits/index.ts';
 import type { CupEvent } from './cups/index.ts';
 import type { ItemEvent } from './items/index.ts';
 import type { RangeEvent } from './range/index.ts';
@@ -15,6 +16,7 @@ export type GameEvent =
 	| AscendEvent
 	| AwayEvent
 	| CaseEvent
+	| CircuitEvent
 	| CupEvent
 	| ItemEvent
 	| RangeEvent

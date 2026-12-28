@@ -1,8 +1,8 @@
 import type { Case, Content } from '@cscremental/content';
+import { circuitFee } from '../circuits/index.ts';
 import { num, type Num } from '../num.ts';
 import { levelPrice } from '../price.ts';
-import type { GameState } from '../state.ts';
-import { CIRCUIT_FEE_GROWTH } from './numbers.ts';
+import { SEATS, type GameState } from '../state.ts';
 
 /** The price of the next cases, or null while they aren't on sale. */
 export function casePrice(
@@ -27,9 +27,13 @@ export function newestCase(state: GameState, content: Content): Case | null {
 	return newest;
 }
 
-/** After the first ascension, every case is on sale from the start. */
+/**
+ * After the first ascension, every case is on sale once the team is signed. Until then it isn't placed
+ * yet, so prices would still be those of Circuit 1, while items already raise the pay for every hit.
+ */
 function isOnSale({ run, permanent }: GameState, content: Content, lootCase: Case): boolean {
-	return permanent.ascensions > 0 || openingCup(content, lootCase) < run.cupsWon;
+	if (permanent.ascensions > 0) return SEATS.every((seat) => run.recruits[seat]);
+	return openingCup(content, lootCase) < run.cupsWon;
 }
 
 /** Its position among the cups, or -1 when the case is on sale from the start. */
@@ -39,11 +43,10 @@ function openingCup({ cups }: Content, { opensAfterCupId }: Case): number {
 
 function priceRule({ run, permanent }: GameState, content: Content, lootCase: Case) {
 	const { price, priceGrowth = 1, laterRuns } = lootCase;
-	const championship = [...content.cups.values()].at(-1);
-	if (!laterRuns || !championship || permanent.ascensions === 0) {
+	// Without discounts on cups, which shouldn't make cases cheaper too.
+	const fee = circuitFee(content, run.startCircuit);
+	if (!laterRuns || !fee || permanent.ascensions === 0) {
 		return { first: num(price), growth: priceGrowth };
 	}
-	// Without discounts on cups, which shouldn't make cases cheaper too.
-	const fee = levelPrice(championship.entryFee, CIRCUIT_FEE_GROWTH, run.startCircuit - 1);
 	return { first: fee.mul(laterRuns.feeShare), growth: laterRuns.priceGrowth };
 }

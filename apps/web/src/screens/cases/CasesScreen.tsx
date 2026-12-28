@@ -8,6 +8,7 @@ import {
 	hasTreeUnlock,
 	incomePerSecond,
 	RESTOCK_SECONDS,
+	SEATS,
 	ticksUntilRestock,
 	TICKS_PER_SECOND,
 	type Command,
@@ -30,6 +31,7 @@ import { unseenDrops } from './unseen-drops.ts';
 
 /** Offered besides 1 once the tree unlocks bulk opening, or what is left when that is less. */
 const BULK_BUY = 10;
+const SIGN_FIRST = 'Cases go on sale once your whole team is signed.';
 
 export function CasesScreen({ snapshot, content, dispatch }: ScreenProps) {
 	const { state } = snapshot;
@@ -48,6 +50,8 @@ export function CasesScreen({ snapshot, content, dispatch }: ScreenProps) {
 		cases.find(({ id }) => waitingFor(id) > 0) ??
 		cases[0];
 	const waiting = chosen ? waitingFor(chosen.id) : 0;
+	// After the first ascension, this is the only thing that keeps cases off sale.
+	const needsTeam = permanent.ascensions > 0 && SEATS.some((seat) => run.recruits[seat] === null);
 	const canBulk = hasTreeUnlock(state, content, 'bulkOpening');
 	const income = incomePerSecond(state, content);
 	const stock = caseStock(state);
@@ -152,6 +156,7 @@ export function CasesScreen({ snapshot, content, dispatch }: ScreenProps) {
 								);
 							})}
 						</div>
+						{needsTeam && <p className="muted">{SIGN_FIRST}</p>}
 						{stock !== null && restock !== null && (
 							<p className="case-stock">
 								<strong className="number">{stock}</strong> in the shop. Next case in{' '}
@@ -171,7 +176,11 @@ export function CasesScreen({ snapshot, content, dispatch }: ScreenProps) {
 			) : (
 				<section className="unbuilt">
 					<Icon name="cases" />
-					<p>No cases right now. Winning cups and reaching a new best circuit give free ones.</p>
+					<p>
+						{needsTeam
+							? SIGN_FIRST
+							: 'No cases right now. Winning cups and reaching a new best circuit give free ones.'}
+					</p>
 				</section>
 			)}
 

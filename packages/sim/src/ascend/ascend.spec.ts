@@ -148,7 +148,8 @@ describe('when ascending is possible', () => {
 
 	it('opens with the Championship, which pays the first 10 Renown', () => {
 		const state = samples.readyToAscend;
-		const oneCupLeft = { ...state, run: { ...state.run, cupsWon: content.cups.size - 1 } };
+		const cupsWon = content.cups.size - 1;
+		const oneCupLeft = { ...state, run: { ...state.run, circuit: 1, cupsWon } };
 		expect(canAscend(oneCupLeft, content)).toBe(false);
 		expect(canAscend(state, content)).toBe(true);
 		expect(renownOnAscend(state, content).toNumber()).toBe(10);
