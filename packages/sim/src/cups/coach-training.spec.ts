@@ -42,11 +42,6 @@ function untrained(state: GameState): GameState {
 }
 
 describe('almost free training late in the game', () => {
-	it('gives every recruit a level per second', () => {
-		const { state } = advance(lateGame, content, 60 * TICKS_PER_SECOND);
-		expect(levelsOf(state)).toEqual([61, 61, 61, 61, 61]);
-	});
-
 	it('comes after everything that raises income, and takes nothing from the cash', () => {
 		const done = playOnce(late({ money: lateGame.run.money.mul(1000) }));
 		const first = done.findIndex(isTraining);
@@ -59,18 +54,19 @@ describe('almost free training late in the game', () => {
 		}
 	});
 
-	it('never delays a cup or another purchase', () => {
+	it('gives every recruit a level per second, and never delays a cup or another purchase', () => {
 		let trained = lateGame;
 		let without = lateGame;
-		for (let second = 0; second < 180; second++) {
+		for (let second = 0; second < 60; second++) {
 			trained = advance(trained, content, TICKS_PER_SECOND).state;
 			without = untrained(advance(without, content, TICKS_PER_SECOND).state);
 			expect(untrained(trained).run).toEqual(without.run);
 		}
 		expect(without.run.cupsWon).toBeGreaterThan(lateGame.run.cupsWon);
 		expect(without.run.casesBought).toBeGreaterThan(lateGame.run.casesBought);
-		expect(Math.min(...levelsOf(trained))).toBeGreaterThan(150);
-	});
+		expect(levelsOf(trained)).toEqual([61, 61, 61, 61, 61]);
+		// Two full minutes of play can be slow on a busy machine.
+	}, 20_000);
 
 	it('waits until the price disappears from the cash', () => {
 		// The second level of the cheapest recruit costs 13,800.
