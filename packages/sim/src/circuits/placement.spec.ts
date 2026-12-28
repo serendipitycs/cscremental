@@ -12,13 +12,8 @@ import { RANKS, rankOf } from '../recruits/index.ts';
 import { samples } from '../samples.fixture.ts';
 import { createRunState, openGame, SEATS, type GameState, type RunState } from '../state.ts';
 import { advance } from '../tick.ts';
-import {
-	circuitRules,
-	circuitsGained,
-	placementCircuit,
-	sourceIncome,
-	type CircuitEvent,
-} from './index.ts';
+import { TICKS_PER_SECOND } from '../time.ts';
+import { circuitRules, circuitsGained, placementCircuit, sourceIncome } from './index.ts';
 
 afterEach(() => {
 	vi.restoreAllMocks();
@@ -232,25 +227,36 @@ it('raises only what the free levels of sources earn with a stronger start', () 
 	expect(gainWith(70).div(free).toNumber()).toBeCloseTo(0.5);
 });
 
-/** Item power like that of a player around ascension 100, in the real game with the Coach alone. */
-it('climbs to the top rank in about ten minutes, moving up at every rank', () => {
-	giveItems([41, 55, 75, 88, 98]);
-	const start = team(1000);
-	let state = openGame(createRunState(), {
-		...start.permanent,
-		ascensions: 100,
-		coachUnlocked: true,
-		subOutUnlocked: true,
-	});
-	const placed: CircuitEvent[] = [];
-	let minute = 0;
-	while (placed.length < 5 && minute < 20) {
-		const result = advance(state, content, 60 * 10);
-		state = result.state;
-		minute++;
-		for (const event of result.events) if (event.type === 'teamPlaced') placed.push(event);
-	}
-	expect(placed.map(({ circuit }) => circuit)).toEqual([27, 41, 61, 74, 94]);
-	expect(minute).toBeGreaterThanOrEqual(7);
-	expect(minute).toBeLessThanOrEqual(14);
-});
+/** A whole run without input, with item power like that of a player around ascension 100. */
+it(
+	'climbs in about ten minutes, and buys about 25 cases in the whole run',
+	{ timeout: 60_000 },
+	() => {
+		giveItems([41, 55, 75, 88, 98]);
+		let state = openGame(createRunState(), {
+			...team(1000).permanent,
+			treeLevels: { 'auto-ascend': 1 },
+			ascensions: 100,
+			coachUnlocked: true,
+			subOutUnlocked: true,
+		});
+		const placed: { readonly circuit: number; readonly minute: number }[] = [];
+		let ended: RunState | null = null;
+		for (let minute = 1; !ended && minute <= 90; minute++) {
+			const result = advance(state, content, 60 * TICKS_PER_SECOND);
+			state = result.state;
+			for (const event of result.events) {
+				if (event.type === 'teamPlaced' && !ended) placed.push({ circuit: event.circuit, minute });
+				if (event.type === 'ascended') ended ??= event.previousRun;
+			}
+		}
+		expect(placed.map(({ circuit }) => circuit)).toEqual([27, 41, 61, 74, 94]);
+		expect(placed.at(-1)!.minute).toBeGreaterThanOrEqual(7);
+		expect(placed.at(-1)!.minute).toBeLessThanOrEqual(14);
+
+		// The model buys 25. With case prices that stay at the first placement, it buys 361.
+		expect(ended?.startCircuit).toBe(94);
+		expect(ended?.casesBought).toBeGreaterThanOrEqual(20);
+		expect(ended?.casesBought).toBeLessThanOrEqual(30);
+	},
+);
