@@ -1,0 +1,477 @@
+import { buildContent } from '@cscremental/content';
+import { describe, expect, it } from 'vitest';
+import { renownForBestRuns } from '../ascend/index.ts';
+import { casePrice, newestCase } from '../cases/index.ts';
+import { applyCommand, type Command } from '../commands.ts';
+import { content as plainContent, contentFiles } from '../content.fixture.ts';
+import { coachRules } from '../cups/coach.ts';
+import { nextCup } from '../cups/index.ts';
+import { createEngine } from '../engine.ts';
+import type { GameEvent } from '../events.ts';
+import { incomePerSecond, teamIncome } from '../income.ts';
+import { copies, copy, equip } from '../items/items.fixture.ts';
+import { num } from '../num.ts';
+import { samples } from '../samples.fixture.ts';
+import { createGameState, type GameState, type PermanentState, type RunState } from '../state.ts';
+import { advance } from '../tick.ts';
+import { TICKS_PER_SECOND } from '../time.ts';
+import type { TourState } from './state.ts';
+import { tourSamples } from './samples.fixture.ts';
+import { tourContent, tourFiles } from './tours.fixture.ts';
+
+const IN_SEASON = '2027-01-20';
+const BETWEEN = '2027-02-24';
+
+interface Changes {
+	readonly run?: Partial<RunState>;
+	readonly permanent?: Partial<PermanentState>;
+	readonly tours?: Partial<TourState>;
+}
+
+function change(state: GameState, { run, permanent, tours }: Changes): GameState {
+	const next = { ...state.permanent, ...permanent };
+	return {
+		...state,
+		run: { ...state.run, ...run },
+		permanent: tours ? { ...next, tours: { ...next.tours!, ...tours } } : next,
+	};
+}
+
+/** A late game whose only contract is this one. */
+const waitingFor = (contractId: string, progress = 0, changes: Changes = {}) =>
+	change(tourSamples.tourStart, {
+		...changes,
+		permanent: { latestDay: IN_SEASON, ...changes.permanent },
+		tours: { contracts: [{ contractId, progress }], ...changes.tours },
+	});
+
+function apply(state: GameState, command: Command, content = tourContent) {
+	const result = applyCommand(state, content, command);
+	if (!result.ok) throw new Error(result.reason);
+	return result;
+}
+
+function refusal(state: GameState, command: Command) {
+	const result = applyCommand(state, tourContent, command);
+	return result.ok ? null : result.reason;
+}
+
+/** What the rules do when another feature emits `event`. */
+function react(state: GameState, event: GameEvent, content = tourContent) {
+	const { rules, events, deliver } = createEngine(content);
+	rules.emit(event);
+	return { state: deliver(state), events: events.slice(1) };
+}
+
+const visit = (state: GameState, today: string, content = tourContent, seconds = 0) =>
+	apply(state, { type: 'returnFromAway', seconds, today }, content);
+
+const progressOf = ({ permanent }: GameState) => permanent.tours!.contracts[0]?.progress;
+const contractCount = ({ permanent }: GameState) => permanent.tours?.contracts.length ?? null;
+const typesOf = (events: readonly GameEvent[]) => events.map(({ type }) => type);
+
+const cupWon: GameEvent = { type: 'cupWon', cupId: null, circuit: 74 };
+const hit = (change: Partial<Extract<GameEvent, { type: 'targetHit' }>> = {}): GameEvent => ({
+	type: 'targetHit',
+	targetId: 1,
+	zone: 'body',
+	completes: null,
+	pay: num(0),
+	streak: 1,
+	focusGain: 0,
+	focus: 0,
+	...change,
+});
+
+describe('opening Tours', () => {
+	it('happens at the first ascension', () => {
+		const ready = change(samples.readyToAscend, { permanent: { latestDay: IN_SEASON } });
+		const { state } = apply(ready, { type: 'ascend' });
+		expect(state.permanent.ascensions).toBe(1);
+		expect(contractCount(state)).toBe(3);
+	});
+
+	it('waits for the first day when the game has never seen one', () => {
+		const { state } = apply(samples.readyToAscend, { type: 'ascend' });
+		expect(state.permanent.tours).toBeNull();
+		expect(contractCount(visit(state, IN_SEASON).state)).toBe(3);
+	});
+
+	it('happens at once for a player who ascended before the update, also on the same day', () => {
+		const old = change(samples.lateGame, { permanent: { latestDay: IN_SEASON } });
+		expect(contractCount(visit(old, IN_SEASON).state)).toBe(3);
+	});
+
+	it('does nothing in the first run', () => {
+		const { state } = visit(samples.fullTeam, IN_SEASON);
+		expect(state.permanent.tours).toBeNull();
+		expect(refusal(state, { type: 'swapContract', contractId: 'two-cups' })).toBe('locked');
+		expect(refusal(state, { type: 'chooseTourItem', itemId: 'harbor-blade' })).toBe('locked');
+	});
+
+	it('changes nothing about a later ascension', () => {
+		const state = change(tourSamples.tourItemChoice, { run: { tick: 60 * 60 * TICKS_PER_SECOND } });
+		expect(apply(state, { type: 'ascend' }).state.permanent.tours).toEqual(state.permanent.tours);
+	});
+});
+
+describe('content without a season', () => {
+	const onlyContracts = buildContent({
+		...contentFiles,
+		...Object.fromEntries(
+			Object.entries(tourFiles).filter(
+				([file]) => file.startsWith('contracts/') && !/harbor|summit/.test(file),
+			),
+		),
+	});
+
+	it('plays exactly like content without contracts', () => {
+		// A cup is about to be won, so that one second a day has something to count.
+		const { ticks } = nextCup(samples.lateGame, plainContent)!;
+		const start = change(samples.lateGame, { run: { activeCup: { elapsedTicks: ticks - 5 } } });
+		const play = (content: typeof plainContent) => {
+			let next = visit(start, IN_SEASON, content, 3600);
+			const events = [...next.events];
+			for (const day of ['2027-01-21', '2027-01-30']) {
+				const passed = advance(next.state, content, TICKS_PER_SECOND);
+				next = visit(passed.state, day, content);
+				events.push(...passed.events, ...next.events);
+			}
+			return { state: next.state, events };
+		};
+		const played = play(onlyContracts);
+		expect(typesOf(played.events)).toContain('cupWon');
+		expect(played.state.permanent.tours).toBeNull();
+		expect(played).toEqual(play(plainContent));
+	});
+
+	it('gives nothing at the first ascension either', () => {
+		const ready = change(samples.readyToAscend, { permanent: { latestDay: IN_SEASON } });
+		const { state } = apply(ready, { type: 'ascend' }, onlyContracts);
+		expect(state.permanent.tours).toBeNull();
+	});
+});
+
+describe('new days', () => {
+	it('bring contracts, and a new swap', () => {
+		const { state } = visit(waitingFor('two-cups'), IN_SEASON);
+		expect(contractCount(state)).toBe(1);
+		const used = change(state, { tours: { swapUsed: true } });
+		const next = visit(used, '2027-01-21').state;
+		expect(contractCount(next)).toBe(4);
+		expect(next.permanent.tours!.swapUsed).toBe(false);
+	});
+
+	it('count from the last day seen, so missed days bring no more than fit', () => {
+		expect(contractCount(visit(waitingFor('two-cups'), '2027-01-25').state)).toBe(6);
+	});
+});
+
+describe('swapContract', () => {
+	it('puts another one in its place, once a day', () => {
+		const swap = (contractId: string): Command => ({ type: 'swapContract', contractId });
+		const { state } = apply(tourSamples.tourStart, swap('two-cups'));
+		const ids = state.permanent.tours!.contracts.map(({ contractId }) => contractId);
+		expect(ids).toHaveLength(3);
+		expect(ids[1]).not.toBe('two-cups');
+		expect(refusal(state, swap('headshots'))).toBe('unavailable');
+		expect(refusal(tourSamples.tourStart, swap('ghost'))).toBe('unknown-id');
+	});
+});
+
+describe('counting what happens', () => {
+	it('counts hits in the head and hits in a row', () => {
+		expect(progressOf(react(waitingFor('headshots'), hit({ zone: 'head' })).state)).toBe(1);
+		expect(progressOf(react(waitingFor('headshots'), hit()).state)).toBe(0);
+		expect(progressOf(react(waitingFor('streak'), hit({ streak: 7 })).state)).toBe(7);
+	});
+
+	it('counts training, whether the player or the Coach does it', () => {
+		const start = waitingFor('level-30', 0, { run: { money: num('1e200') } });
+		const train = { type: 'train', seat: 'entry', levels: 1 } as const;
+		const { state, events } = apply(start, train);
+		expect(events).toEqual([{ type: 'recruitTrained', seat: 'entry', level: 2 }]);
+		expect(progressOf(state)).toBe(2);
+		expect(applyCommand(change(start, { run: { money: num(0) } }), tourContent, train).ok).toBe(
+			false,
+		);
+	});
+
+	describe('cups', () => {
+		it('counts one that is won', () => {
+			const { state, events } = react(waitingFor('two-cups', 1), cupWon);
+			expect(events).toContainEqual({ type: 'contractFinished', contractId: 'two-cups' });
+			expect(contractCount(state)).toBe(0);
+			expect(state.permanent.tours!.seasons.harbor!.marks).toBe(1);
+		});
+
+		const noItems = createGameState('empty').permanent.loadouts;
+		const wearing = (contractId: string, itemId: string, slot: 'sidearm' | 'blade') =>
+			equip(
+				waitingFor(contractId, 0, {
+					permanent: { inventory: [copy(1, itemId)], loadouts: noItems, treeLevels: {} },
+				}),
+				slot,
+				[1],
+			);
+		const finishes = (state: GameState) =>
+			typesOf(react(state, cupWon).events).includes('contractFinished');
+
+		it('counts items that work, so not those in a closed slot or without a player', () => {
+			expect(finishes(wearing('tour-cup-item', 'harbor-sidearm', 'sidearm'))).toBe(true);
+			expect(finishes(wearing('tour-cup-item', 'blue-sidearm', 'sidearm'))).toBe(false);
+			expect(finishes(wearing('tour-cup-item', 'harbor-blade', 'blade'))).toBe(false);
+			expect(finishes(wearing('blue-cup', 'blue-sidearm', 'sidearm'))).toBe(true);
+
+			const worn = wearing('tour-cup-item', 'harbor-sidearm', 'sidearm');
+			const recruits = { ...worn.run.recruits, entry: null };
+			expect(finishes(change(worn, { run: { recruits } }))).toBe(false);
+		});
+	});
+
+	describe('income', () => {
+		const start = waitingFor('income-600');
+
+		it('counts one second per second, and more with Focus', () => {
+			expect(progressOf(advance(start, tourContent, 10 * TICKS_PER_SECOND).state)).toBeCloseTo(10);
+			const range = { ...start.session.range, focus: 1, ticksSinceShot: 0 };
+			const focused = {
+				...start,
+				run: { ...start.run, player: { seat: 'sniper' as const, isIn: true } },
+				session: { ...start.session, range },
+			};
+			const { team, focus } = incomePerSecond(focused, tourContent);
+			const expected = team.add(focus).div(team).toNumber() / TICKS_PER_SECOND;
+			expect(expected).toBeGreaterThan(1 / TICKS_PER_SECOND);
+			expect(progressOf(advance(focused, tourContent, 1).state)).toBeCloseTo(expected, 3);
+		});
+
+		it('counts the pay for hits', () => {
+			const pay = teamIncome(start, tourContent).mul(2.5);
+			expect(progressOf(react(start, hit({ pay })).state)).toBeCloseTo(2.5);
+		});
+
+		it('counts nothing without a team, because there is nothing to measure it in', () => {
+			const alone = change(start, { run: { recruits: samples.start.run.recruits } });
+			expect(progressOf(advance(alone, tourContent, 10).state)).toBe(0);
+			expect(progressOf(react(alone, hit({ pay: num(100) })).state)).toBe(0);
+		});
+
+		it('leaves out what the closed game earned', () => {
+			const { state, events } = visit(start, IN_SEASON, tourContent, 2 * 60 * 60);
+			expect(typesOf(events)).toContain('awayIncomePaid');
+			expect(progressOf(state)).toBe(0);
+		});
+	});
+});
+
+describe('rewards', () => {
+	/** One cup away from a Mark, with this many already. */
+	const oneCupBefore = (marks: number, day = IN_SEASON) =>
+		waitingFor('two-cups', 1, {
+			permanent: { latestDay: day, unopenedCases: {} },
+			tours: {
+				seasons: { harbor: { marks, finishedWeeklies: [], weeklyProgress: 0 } },
+				offSeason: { marks, weekly: null },
+			},
+		});
+	const win = (state: GameState, content = tourContent) => react(state, cupWon, content);
+
+	it('gives the Tour case of a tier', () => {
+		const { state, events } = win(oneCupBefore(5));
+		expect(state.permanent.unopenedCases).toEqual({ 'harbor-box': 1 });
+		expect(events).toEqual([
+			{ type: 'contractFinished', contractId: 'two-cups' },
+			{ type: 'tourReward', reward: { kind: 'cases', caseId: 'harbor-box', count: 1 } },
+			{ type: 'freeCase', caseId: 'harbor-box', count: 1, reason: 'tour' },
+		]);
+		expect(state.run.casesBought).toBe(oneCupBefore(5).run.casesBought);
+	});
+
+	it('gives Renown for as many full runs at the best circuit', () => {
+		const start = oneCupBefore(14);
+		const { state } = win(start);
+		expect(renownForBestRuns(start, 1).toNumber()).toBe(950);
+		expect(state.permanent.renown.sub(start.permanent.renown).toNumber()).toBe(950);
+	});
+
+	it('gives a cosmetic without changing anything else', () => {
+		const { state, events } = win(oneCupBefore(2));
+		expect(typesOf(events)).toEqual(['contractFinished', 'tourReward']);
+		expect({ ...state.permanent, tours: null }).toEqual({
+			...oneCupBefore(2).permanent,
+			tours: null,
+		});
+	});
+
+	it('gives the newest normal case between seasons, also while no team is signed', () => {
+		const late = { ...(contentFiles['cases/box.json'] as object), id: 'late' };
+		const content = buildContent({
+			...contentFiles,
+			...tourFiles,
+			'cases/late.json': { ...late, opensAfterCupId: 'championship' },
+		});
+		const start = change(oneCupBefore(5, BETWEEN), {
+			run: { recruits: samples.start.run.recruits },
+		});
+		expect(newestCase(start, content)).toBeNull();
+		expect(win(start, content).state.permanent.unopenedCases).toEqual({ late: 1 });
+	});
+});
+
+describe('chooseTourItem', () => {
+	const choose = (itemId: string): Command => ({ type: 'chooseTourItem', itemId });
+
+	it('comes with its tier, and gives one item of that season and rarity', () => {
+		const before = waitingFor('two-cups', 1, {
+			tours: { seasons: { harbor: { marks: 29, finishedWeeklies: [], weeklyProgress: 0 } } },
+		});
+		const { state } = react(before, cupWon);
+		expect(state.permanent.tours!.itemChoices).toEqual([{ seasonId: 'harbor', rarity: 'pink' }]);
+
+		for (const itemId of ['harbor-sidearm', 'summit-gloves', 'pink-gloves']) {
+			expect(refusal(state, choose(itemId))).toBe('unavailable');
+		}
+		expect(refusal(state, choose('ghost'))).toBe('unknown-id');
+
+		const result = apply(state, choose('harbor-gloves'));
+		const added = result.state.permanent.inventory.at(-1)!;
+		expect(added).toMatchObject({
+			id: state.permanent.nextCopyId,
+			itemId: 'harbor-gloves',
+			stars: 1,
+			origin: { kind: 'tour', seasonId: 'harbor' },
+		});
+		expect(result.events).toEqual([{ type: 'tourItemChosen', copy: added }]);
+		expect(result.state.permanent.tours!.itemChoices).toEqual([]);
+		expect(refusal(result.state, choose('harbor-gloves'))).toBe('unavailable');
+	});
+
+	it('works after the season, and never changes what cases drop', () => {
+		const { state } = visit(tourSamples.tourItemChoice, BETWEEN);
+		const next = apply(state, choose('harbor-gloves')).state.permanent;
+		expect(next.rng).toEqual(state.permanent.rng);
+		expect(next.tours!.rng).not.toEqual(state.permanent.tours!.rng);
+	});
+
+	it('uses up one choice at a time', () => {
+		const choice = { seasonId: 'harbor', rarity: 'pink' } as const;
+		const state = change(tourSamples.tourItemChoice, { tours: { itemChoices: [choice, choice] } });
+		expect(apply(state, choose('harbor-gloves')).state.permanent.tours!.itemChoices).toEqual([
+			choice,
+		]);
+	});
+});
+
+describe('Tour cases in the shop', () => {
+	const state = change(tourSamples.tourStart, {
+		run: { money: num('1e200'), tick: 2 * 60 * 60 * TICKS_PER_SECOND },
+	});
+	const on = (latestDay: string) => change(state, { permanent: { latestDay } });
+	const isSold = (at: GameState, caseId = 'harbor-box') =>
+		casePrice(at, tourContent, caseId) !== null;
+	const buy = (caseId: string): Command => ({ type: 'buyCases', caseId, count: 1 });
+
+	it('are only sold during their season', () => {
+		const days = ['2027-01-10', '2027-01-11', '2027-02-21', '2027-02-22', '2027-03-01'];
+		expect(days.map((day) => isSold(on(day)))).toEqual([false, true, true, false, false]);
+		expect(isSold(on('2027-03-01'), 'summit-box')).toBe(true);
+		expect(days.every((day) => isSold(on(day), 'box'))).toBe(true);
+		expect(refusal(on(BETWEEN), buy('harbor-box'))).toBe('locked');
+	});
+
+	it('need open Tours and a full team', () => {
+		expect(isSold(change(state, { permanent: { tours: null } }))).toBe(false);
+		const recruits = { ...state.run.recruits, leader: null };
+		expect(isSold(change(state, { run: { recruits } }))).toBe(false);
+		const firstRun = change(samples.readyToAscend, { permanent: { latestDay: IN_SEASON } });
+		expect(isSold(firstRun)).toBe(false);
+	});
+
+	it('share the rising price with normal ones', () => {
+		const price = (at: GameState, caseId: string) => casePrice(at, tourContent, caseId)!;
+		expect(price(state, 'harbor-box').div(price(state, 'box')).toNumber()).toBeCloseTo(1);
+		const next = apply(state, buy('harbor-box')).state;
+		expect(next.run.casesBought).toBe(state.run.casesBought + 1);
+		expect(price(next, 'box').div(price(state, 'box')).toNumber()).toBeCloseTo(1.6);
+	});
+
+	it('can be opened after the season', () => {
+		const later = change(on(BETWEEN), { permanent: { unopenedCases: { 'harbor-box': 1 } } });
+		const { state: opened } = apply(later, { type: 'openCases', caseId: 'harbor-box', count: 1 });
+		expect(opened.permanent.unopenedCases).toEqual({ 'harbor-box': 0 });
+	});
+
+	it('are never the free case for a new best circuit', () => {
+		const won: GameEvent = { type: 'circuitWon', circuit: 96, isNewBest: true, newCircuits: 1 };
+		const { events } = react(state, won);
+		expect(events.filter(({ type }) => type === 'freeCase')).toEqual([
+			{ type: 'freeCase', caseId: 'box', count: 1, reason: 'newBestCircuit' },
+		]);
+	});
+
+	it('are left to the player by the Coach, even when they cost less', () => {
+		const priced = (file: unknown, feeShare: number) => ({
+			...(file as object),
+			laterRuns: { feeShare, priceGrowth: 1.6 },
+		});
+		const cheap = buildContent({
+			...contentFiles,
+			...tourFiles,
+			'cases/box.json': priced(contentFiles['cases/box.json'], 1e-8),
+			'cases/harbor-box.json': priced(tourFiles['cases/harbor-box.json'], 1e-9),
+		});
+		const bought: string[] = [];
+		const { rules } = createEngine(cheap);
+		const start = { ...state, run: { ...state.run, tick: 3600 * TICKS_PER_SECOND } };
+		coachRules.onTick!(start, {
+			...rules,
+			apply: (before, command) => {
+				if (command.type === 'buyCases') bought.push(command.caseId);
+				return rules.apply(before, command);
+			},
+		});
+		expect(bought.length).toBeGreaterThan(0);
+		expect(new Set(bought)).toEqual(new Set(['box']));
+	});
+});
+
+describe('items from a Tour', () => {
+	const blades = [copy(1, 'harbor-blade'), ...copies(2, 'purple-blade', [0.2, 0.3])];
+	const owning = (latestDay: string, inventory = blades) => {
+		const { loadouts } = createGameState('empty').permanent;
+		return change(tourSamples.tourStart, { permanent: { latestDay, inventory, loadouts } });
+	};
+	const combine = (...copyIds: [number, number, number]): Command => ({
+		type: 'combineCopies',
+		copyIds,
+	});
+
+	it('can gain stars from normal copies once their season is over', () => {
+		const { state } = apply(owning(BETWEEN), combine(1, 2, 3));
+		expect(state.permanent.inventory).toEqual([copy(1, 'harbor-blade', { stars: 2, wear: 0.2 })]);
+		expect(refusal(owning(IN_SEASON), combine(1, 2, 3))).toBe('unavailable');
+	});
+
+	it('are never used up for a normal one, and need the same slot, rarity and stars', () => {
+		expect(refusal(owning(BETWEEN), combine(2, 1, 3))).toBe('unavailable');
+		for (const other of [
+			copy(3, 'purple-gloves'),
+			copy(3, 'pink-blade'),
+			copy(3, 'purple-blade', { stars: 2 }),
+			copy(3, 'summit-blade'),
+		]) {
+			const inventory = [...blades.slice(0, 2), other];
+			expect(refusal(owning(BETWEEN, inventory), combine(1, 2, 3))).toBe('unavailable');
+		}
+	});
+
+	it('never go to the spare copies, which only pay for normal items', () => {
+		const golds = copies(11, 'gold-sidearm', [0, 0, 0, 0, 0], 5);
+		const start = owning(IN_SEASON, [...golds, copy(1, 'harbor-sidearm'), copy(2, 'blue-sidearm')]);
+		const { inventory } = react(start, { type: 'casesOpened', caseId: 'box', copies: [] }).state
+			.permanent;
+		expect(inventory.map(({ id }) => id)).toContain(1);
+		expect(inventory.map(({ id }) => id)).not.toContain(2);
+	});
+});

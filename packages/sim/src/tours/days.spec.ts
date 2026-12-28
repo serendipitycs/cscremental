@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { laterDay } from '../away/calendar.ts';
 import { seedRng } from '../rng.ts';
-import type { OwnedCopy } from '../state.ts';
+import { SLOTS, type OwnedCopy, type SlotId } from '../state.ts';
 import { enterDay, openTours, swapContract } from './days.ts';
 import { TOURS } from './numbers.ts';
 import { openWeekly, recordFact } from './progress.ts';
@@ -29,15 +29,16 @@ interface Game {
 }
 
 const open = (day: string, seed = 'seed', inventory: readonly OwnedCopy[] = []): Game => ({
-	tours: openTours(tourContent, { rng: seedRng(seed), day, inventory }),
+	tours: openTours(tourContent, { rng: seedRng(seed), day, inventory, openSlots: SLOTS }),
 	latestDay: day,
 });
 const enter = (
 	{ tours, latestDay }: Game,
 	today: string,
 	inventory: readonly OwnedCopy[] = [],
+	openSlots: readonly SlotId[] = SLOTS,
 ): Game => ({
-	tours: enterDay(tours, tourContent, { latestDay, today, inventory }),
+	tours: enterDay(tours, tourContent, { latestDay, today, inventory, openSlots }),
 	latestDay: laterDay(latestDay, today),
 });
 const withoutContracts = ({ tours, latestDay }: Game): Game => ({
@@ -113,9 +114,29 @@ describe('daily contracts', () => {
 	});
 });
 
+describe('a contract for an item from the Tour', () => {
+	it('only comes up with one that fits an open slot', () => {
+		const comesUp = (inventory: readonly OwnedCopy[], openSlots: readonly SlotId[]) =>
+			SEEDS.some((seed) => {
+				const start = withoutContracts(open('2027-01-20', seed));
+				return idsOf(enter(start, '2027-01-22', inventory, openSlots)).includes('tour-cup-item');
+			});
+		const blade = [owned('harbor-blade')];
+		expect(comesUp(blade, ['sidearm', 'blade'])).toBe(true);
+		expect(comesUp(blade, ['sidearm', 'primary'])).toBe(false);
+		expect(comesUp([...blade, owned('harbor-sidearm')], ['sidearm'])).toBe(true);
+		expect(comesUp([owned('summit-sidearm')], ['sidearm'])).toBe(false);
+	});
+});
+
 describe('swapping', () => {
 	const swap = ({ tours, latestDay }: Game, contractId: string) =>
-		swapContract(tours, tourContent, { contractId, day: latestDay, inventory: [] });
+		swapContract(tours, tourContent, {
+			contractId,
+			day: latestDay,
+			inventory: [],
+			openSlots: SLOTS,
+		});
 
 	it('puts a new one that needs no aiming in the same place, once a day', () => {
 		for (const seed of SEEDS) {

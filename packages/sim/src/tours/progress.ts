@@ -82,6 +82,13 @@ export function openWeekly(
 	return contractId === undefined ? null : { contractId, progress: weeklyProgress };
 }
 
+/** Whether any contract to play now counts money, because working that out takes time on every tick. */
+export function countsIncome(tours: TourState, content: Content, day: string): boolean {
+	return [...tours.contracts, openWeekly(tours, content, day)].some(
+		(waiting) => waiting && content.contracts.get(waiting.contractId)?.goal.kind === 'income',
+	);
+}
+
 /** Finished tiers of the season's track. */
 export function tiersReached(season: Season, marks: number): number {
 	return Math.min(season.track.length, Math.floor(marks / TOURS.marksPerTier));

@@ -1,5 +1,6 @@
 import type { Content, Season } from '@cscremental/content';
 import { dayNumber } from '../away/calendar.ts';
+import type { GameState } from '../state.ts';
 
 const DAYS_PER_WEEK = 7;
 
@@ -12,6 +13,23 @@ export function seasonOn(content: Content, day: string): Season | null {
 		if (dayOfSeason(season, day) >= 0 && seasonDaysLeft(season, day) > 0) return season;
 	}
 	return null;
+}
+
+/** The season that the player is in, or null between seasons and until Tours open. */
+export function currentSeason({ permanent }: GameState, content: Content): Season | null {
+	const { tours, latestDay } = permanent;
+	return tours && latestDay !== null ? seasonOn(content, latestDay) : null;
+}
+
+/** False before the season starts, and for one that content doesn't have. */
+export function hasSeasonEnded({ seasons }: Content, seasonId: string, day: string): boolean {
+	const season = seasons.get(seasonId);
+	return season !== undefined && seasonDaysLeft(season, day) <= 0;
+}
+
+/** True for the case of any season, past ones too. */
+export function isTourCase({ seasons }: Content, caseId: string): boolean {
+	return [...seasons.values()].some((season) => season.caseId === caseId);
 }
 
 /** The next season whose date is known, or null. */

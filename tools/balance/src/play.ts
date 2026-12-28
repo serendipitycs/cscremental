@@ -86,7 +86,8 @@ export function play(content: Content, player: Player, options: PlayOptions): Pl
 		newEvents.push(...events);
 		for (const event of events) {
 			if (event.type === 'targetHit') earned.aiming = earned.aiming.add(event.pay);
-			else if (event.type !== 'shotMissed') {
+			// Training is too frequent to list, and the samples show the levels.
+			else if (event.type !== 'shotMissed' && event.type !== 'recruitTrained') {
 				const { cupsWon } = event.type === 'ascended' ? event.previousRun : state.run;
 				moments.push({ minute: second / 60, event, cupsWon });
 			}

@@ -43,6 +43,13 @@ export const ascendRules: FeatureRules<AscendCommand> = {
 			};
 		},
 	},
+
+	onEvent: (state, event) => {
+		if (event.type !== 'tourReward' || event.reward.kind !== 'renown') return state;
+		const { permanent } = state;
+		const renown = permanent.renown.add(renownForBestRuns(state, event.reward.bestRuns));
+		return { ...state, permanent: { ...permanent, renown } };
+	},
 };
 
 /**
@@ -65,6 +72,11 @@ export function renownOnAscend(state: GameState, content: Content): Num {
 /** What ascending in the same circuit pays once the payout has built up. */
 export function fullRenownOnAscend(state: GameState, content: Content): Num {
 	return num(fullPay(state, content));
+}
+
+/** What full runs to the best circuit so far would pay. A Tour gives Renown in this unit. */
+export function renownForBestRuns({ permanent }: GameState, bestRuns: number): Num {
+	return num(Math.floor(permanent.bestCircuit * RENOWN_PER_CIRCUIT * bestRuns));
 }
 
 export interface RenownBuildUp {
