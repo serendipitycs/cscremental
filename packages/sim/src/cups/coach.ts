@@ -40,7 +40,8 @@ export const coachRules: FeatureRules<never> = {
 /**
  * Trains every recruit by up to `levels`, as long as it costs almost nothing. Late in a run it no
  * longer raises income, because an amount keeps only about 15 digits, so nothing else would train
- * them. The price disappears from the cash in the same way, so this never delays another purchase.
+ * them. The price disappears from the cash in the same way, so this practically never delays another
+ * purchase.
  */
 function trainAlmostFree(state: GameState, { content, apply }: Rules, levels: number): GameState {
 	let next = state;

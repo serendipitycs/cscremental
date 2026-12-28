@@ -1,12 +1,21 @@
 import { recruitName, type Content } from '@cscremental/content';
-import { countOf, nextCup, SEATS, type GameState } from '@cscremental/sim';
+import { countOf, nextCup, SEATS, trainingPrice, type GameState, type Num } from '@cscremental/sim';
 import { cupName } from '../cups/cup-text.ts';
+
+/** Training that cost less than this share of the away pay is left out. */
+const WORTH_NAMING = 0.001;
 
 /**
  * What changed while the welcome-back summary was open. The Coach spends as soon as the game runs,
- * so the cash behind the summary can be far below the away pay.
+ * so the cash behind the summary can be far below the away pay. Late in the game he also trains
+ * recruits for almost nothing, which doesn't explain where the pay went.
  */
-export function coachPurchases(before: GameState, after: GameState, content: Content): string[] {
+export function coachPurchases(
+	before: GameState,
+	after: GameState,
+	content: Content,
+	awayPay: Num,
+): string[] {
 	const bought: string[] = [];
 
 	for (const upgrade of content.aimUpgrades.values()) {
@@ -21,6 +30,8 @@ export function coachPurchases(before: GameState, after: GameState, content: Con
 		const now = after.run.recruits[seat];
 		if (!start || !now || now.trainingLevel <= start.trainingLevel) continue;
 		const gained = now.trainingLevel - start.trainingLevel;
+		const price = trainingPrice(before, content, seat, gained);
+		if (price?.lt(awayPay.mul(WORTH_NAMING))) continue;
 		const name = recruitName(content, now.aliasId, seat);
 		bought.push(gained === 1 ? `training for ${name}` : `training for ${name} ×${gained}`);
 	}
