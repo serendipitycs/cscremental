@@ -397,6 +397,14 @@ describe('contract and season content', () => {
 		expect([...content.seasons.keys()]).toEqual(['b-first', 'a-second']);
 	});
 
+	it('lets a season name its Tour cup and the rival there', () => {
+		const cup = { name: 'Harbor Cup', rival: { name: 'Gulls', description: 'Test' } };
+		const content = buildContent(withSeasons(season('one', '2027-01-11', { cup })));
+		expect(content.seasons.get('one')?.cup).toEqual(cup);
+		const nameless = season('one', '2027-01-11', { cup: { name: 'Harbor Cup' } });
+		expect(issuesOf(withSeasons(nameless))).toHaveLength(1);
+	});
+
 	it('rejects seasons that overlap, also across a year and a leap day', () => {
 		const pair = (first: string, second: string) =>
 			issuesOf(withSeasons(season('one', first), season('two', second)));
