@@ -1,0 +1,69 @@
+import { formatNum } from '@cscremental/format';
+import type { GameState, RunState } from '@cscremental/sim';
+import { sampleContent as content, samples } from '@cscremental/sim/samples';
+import { describe, expect, it } from 'vitest';
+import { ascensionSummary, missingForAscension } from './ascension.ts';
+
+const summaryOf = (state: GameState) => {
+	const { lost, kept, ...pays } = ascensionSummary(state, content, (value) => formatNum(value));
+	const byLabel = (lines: typeof lost) =>
+		Object.fromEntries(lines.map(({ label, detail }) => [label, detail]));
+	return { lost: byLabel(lost), kept: byLabel(kept), ...pays };
+};
+const withRun = (state: GameState, run: Partial<RunState>): GameState => ({
+	...state,
+	run: { ...state.run, ...run },
+});
+
+describe('ascensionSummary', () => {
+	it('names everything the first ascension clears', () => {
+		const { lost } = summaryOf(samples.readyToAscend);
+		expect(lost['Your team']).toMatch(/^Sample_4, Sample_10, .* training and Caliber$/);
+		expect(lost.Cash).toBe('3.40B');
+		expect(lost['Aim upgrades']).toBe('48 levels');
+		expect(lost.Cups).toBe('6 wins in this run, and your place in Circuit 1');
+		expect(lost).toHaveProperty('Case price');
+	});
+
+	it('pays for the finished circuit on top of what the player has', () => {
+		const { renown, circuit, renownAfter } = summaryOf(samples.lateGame);
+		expect(renown.toNumber()).toBe(730);
+		expect(circuit).toBe(73);
+		expect(renownAfter.toNumber()).toBe(42_730);
+	});
+
+	it('lists what stays, and leaves out what the player never had', () => {
+		expect(summaryOf(samples.lateGame).kept).toEqual({
+			Items: '52 copies and all loadouts',
+			'Unopened cases': '14',
+			Renown: '42.0K',
+			'Ascension tree': '15 levels',
+			'The Coach': 'Works from the first minute',
+			'Subbing out': 'No cup needs you to shoot',
+			'Starred recruits': '1 alias',
+			'Best circuit': 'Circuit 95',
+		});
+		expect(Object.keys(summaryOf(samples.readyToAscend).kept)).toEqual([
+			'The Coach',
+			'Subbing out',
+			'Best circuit',
+		]);
+	});
+});
+
+describe('missingForAscension', () => {
+	it('counts the cups up to the last one of the first circuit', () => {
+		expect(missingForAscension(samples.fullTeam, content)).toBe(
+			'Win 2 more cups to ascend. The last one is the championship.',
+		);
+		expect(missingForAscension(withRun(samples.fullTeam, { cupsWon: 5 }), content)).toBe(
+			'Win the championship to ascend.',
+		);
+	});
+
+	it('asks for one cup when a later run starts above finished circuits', () => {
+		expect(missingForAscension(samples.newTeam, content)).toBe(
+			'Win one cup in this run to ascend.',
+		);
+	});
+});

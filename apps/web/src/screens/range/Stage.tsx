@@ -1,0 +1,109 @@
+import { LANES, RANGE_HEIGHT, RANGE_WIDTH, type RangeState } from '@cscremental/sim';
+import { Backdrop, Lanes } from './Backdrop.tsx';
+import { FallenTargets, Impacts } from './Impacts.tsx';
+import { TargetDrawing } from './targets/index.tsx';
+import type { ShownImpact } from './use-impacts.ts';
+import type { useShooting } from './use-shooting.ts';
+
+interface Props {
+	range: RangeState;
+	impacts: readonly ShownImpact[];
+	shooting: Pick<ReturnType<typeof useShooting>, 'shoot' | 'stageHandlers'>;
+	isNew: boolean;
+	/** Set while the player is out of the team, because nobody can shoot then. */
+	onSubIn: (() => void) | null;
+}
+
+const HOW_TO = {
+	mouse: 'Click the targets. Heads pay double.',
+	touch: 'Tap the targets. Heads pay double.',
+	lanes: 'When a lane lights up, press its number or tap it.',
+};
+const HOW_TO_RELOAD = {
+	mouse: 'Empty. Click or press R to reload.',
+	touch: 'Empty. Tap to reload.',
+	lanes: 'Empty. Press any lane to reload.',
+};
+/** A target dims for this long before it leaves. */
+const LEAVING_TICKS = 4;
+
+export function Stage({ range, impacts, shooting, isNew, onSubIn }: Props) {
+	const { mode, targets, ammo, reloadTicksLeft } = range;
+	const isReloading = reloadTicksLeft !== null;
+	const lit = new Set(targets.map(({ lane }) => lane));
+	const message = onSubIn ? null : messageFor(range, isNew);
+
+	return (
+		<div
+			className={isReloading || ammo === 0 ? 'range-stage range-stage-empty' : 'range-stage'}
+			role="group"
+			aria-label="Aim range"
+			data-testid="range-stage"
+			// A long press opens a menu on touch screens, right in the middle of holding to fire.
+			onContextMenu={(event) => event.preventDefault()}
+			{...shooting.stageHandlers}
+		>
+			<svg viewBox={`0 0 ${RANGE_WIDTH} ${RANGE_HEIGHT}`} aria-hidden="true">
+				<Backdrop />
+				{mode === 'lanes' && <Lanes lit={lit} />}
+				<FallenTargets impacts={impacts} />
+				{targets.map((target) => (
+					<g
+						key={target.id}
+						data-target={target.id}
+						transform={`translate(${target.body.x} ${target.body.y})`}
+					>
+						<g
+							className={
+								target.lifeTicks - target.ageTicks <= LEAVING_TICKS
+									? 'target target-leaving'
+									: 'target'
+							}
+						>
+							<TargetDrawing target={target} />
+						</g>
+					</g>
+				))}
+				<Impacts impacts={impacts} />
+			</svg>
+			{mode === 'lanes' && (
+				<div className="range-lane-keys">
+					{Array.from({ length: LANES }, (_, lane) => (
+						<button
+							key={lane}
+							type="button"
+							aria-label={`Lane ${lane + 1}${lit.has(lane) ? ', target up' : ''}`}
+							onClick={(event) => {
+								// A click by pointer has already fired on press. Enter and Space count no clicks.
+								if (event.detail === 0) shooting.shoot({ lane });
+							}}
+						>
+							<kbd>{lane + 1}</kbd>
+						</button>
+					))}
+				</div>
+			)}
+			{onSubIn && (
+				<div className="range-closed">
+					<p>Your team plays without you. Sub in to shoot and fill your Focus.</p>
+					<button
+						type="button"
+						className="primary"
+						// The press is for the button and not a shot at the range behind it.
+						onPointerDown={(event) => event.stopPropagation()}
+						onClick={onSubIn}
+					>
+						Sub in
+					</button>
+				</div>
+			)}
+			{message !== null && <p className="range-message">{message}</p>}
+		</div>
+	);
+}
+
+function messageFor({ mode, ammo, reloadTicksLeft }: RangeState, isNew: boolean): string | null {
+	if (reloadTicksLeft !== null) return 'Reloading';
+	if (ammo === 0) return HOW_TO_RELOAD[mode];
+	return isNew ? HOW_TO[mode] : null;
+}
