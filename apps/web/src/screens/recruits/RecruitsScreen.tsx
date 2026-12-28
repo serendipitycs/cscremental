@@ -8,6 +8,7 @@ import {
 	type SeatId,
 } from '@cscremental/sim';
 import { useEffect, useRef, useState } from 'react';
+import { expectedIncome } from '../../game/recent-shooting.ts';
 import type { ScreenProps } from '../../ui/screens.ts';
 import { PlayerPanel } from './PlayerPanel.tsx';
 import { offersToShow, seatHeadingId } from './recruit-view.ts';
@@ -21,6 +22,7 @@ type Props = Pick<ScreenProps, 'snapshot' | 'content' | 'dispatch'>;
 export function RecruitsScreen({ snapshot, content, dispatch }: Props) {
 	const { state } = snapshot;
 	const { recruits, offers } = state.run;
+	const perSecond = expectedIncome(snapshot, content);
 
 	const [shownOffers, setShownOffers] = useState(offers);
 	const nextOffers = offersToShow(shownOffers, offers);
@@ -67,6 +69,7 @@ export function RecruitsScreen({ snapshot, content, dispatch }: Props) {
 							key={seat.id}
 							seat={seat}
 							offers={nextOffers[seat.id]}
+							perSecond={perSecond}
 							state={state}
 							content={content}
 							dispatch={dispatch}

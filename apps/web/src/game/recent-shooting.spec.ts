@@ -26,7 +26,7 @@ async function openRange({ content, startFrom } = firstRun) {
 	};
 	const recent = () => session.getSnapshot().recentShooting ?? null;
 	const state = () => session.getSnapshot().state;
-	const expected = () => expectedIncome(state(), content, recent()).toNumber();
+	const expected = () => expectedIncome(session.getSnapshot(), content).toNumber();
 	const idle = () => incomePerSecond(state(), content).team.toNumber();
 	return { session, time, shoot, recent, state, expected, idle };
 }

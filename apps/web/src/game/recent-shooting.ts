@@ -25,16 +25,20 @@ export interface RecentShooting {
 	readonly focus: number;
 }
 
-/** Income per second for estimates. It follows the player's shooting, but not every single shot. */
-export function expectedIncome(
-	state: GameState,
-	content: Content,
-	shooting: RecentShooting | null,
-): Num {
+interface Playing {
+	readonly state: GameState;
+	readonly recentShooting?: RecentShooting | null;
+}
+
+/**
+ * Income per second for every "ready in" time, so that they all agree. It follows the player's
+ * shooting, but not every single shot.
+ */
+export function expectedIncome({ state, recentShooting }: Playing, content: Content): Num {
 	const { session } = state;
-	const range = { ...session.range, focus: shooting?.focus ?? session.range.focus };
+	const range = { ...session.range, focus: recentShooting?.focus ?? session.range.focus };
 	const { team, focus } = incomePerSecond({ ...state, session: { ...session, range } }, content);
-	return team.add(focus).add(shooting?.hitPay ?? 0);
+	return team.add(focus).add(recentShooting?.hitPay ?? 0);
 }
 
 interface Sample {

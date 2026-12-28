@@ -4,9 +4,9 @@ import {
 	aimUpgradePrice,
 	bodyHitPay,
 	countOf,
-	incomePerSecond,
 	num,
 	type GameState,
+	type Num,
 } from '@cscremental/sim';
 import { PriceButton } from '../../ui/PriceButton.tsx';
 import type { ScreenProps } from '../../ui/screens.ts';
@@ -15,14 +15,14 @@ import { useFormat } from '../../ui/use-format.ts';
 interface Props {
 	state: GameState;
 	content: Content;
+	perSecond: Num;
 	dispatch: ScreenProps['dispatch'];
 	hasTeam: boolean;
 }
 
-export function AimUpgrades({ state, content, dispatch, hasTeam }: Props) {
+export function AimUpgrades({ state, content, perSecond, dispatch, hasTeam }: Props) {
 	const { amount } = useFormat();
 	const { money, upgradeLevels } = state.run;
-	const { team, focus } = incomePerSecond(state, content);
 	const pay = bodyHitPay(state, content);
 	const upgrades = [...content.aimUpgrades.values()].sort((a, b) =>
 		num(a.baseCost).cmp(b.baseCost),
@@ -48,7 +48,7 @@ export function AimUpgrades({ state, content, dispatch, hasTeam }: Props) {
 					const missing = requires.find((other) => countOf(upgradeLevels, other) === 0);
 					const price = aimUpgradePrice(state, upgrade);
 					const nextPay = isMax ? pay : payAfter(upgrade);
-					const readyIn = formatReadyIn({ price, money, perSecond: team.add(focus) });
+					const readyIn = formatReadyIn({ price, money, perSecond });
 					const note =
 						missing !== undefined
 							? `needs ${content.aimUpgrades.get(missing)?.name ?? missing}`
