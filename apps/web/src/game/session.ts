@@ -141,9 +141,12 @@ export class GameSession {
 			void this.save();
 			return 0;
 		}
-		this.#paidUntil = payUntil(this.#paidUntil, now);
+		const stoodStill = unpaid - milliseconds > CLOCK_DIFFERENCE_MILLISECONDS;
+		const played = Math.min(stoodStill ? unpaid : milliseconds, MAX_CATCH_UP_MILLISECONDS);
+		// Moves on even while the clock is behind. Otherwise correcting it would pay this time again.
+		this.#paidUntil = payUntil(this.#paidUntil + played, now);
 		if (calendarDay(now) !== this.#today) this.#enterDay(now);
-		return unpaid - milliseconds > CLOCK_DIFFERENCE_MILLISECONDS ? unpaid : milliseconds;
+		return played;
 	}
 
 	passTime(milliseconds: number): void {

@@ -139,6 +139,64 @@ describe('a changed clock', () => {
 		expect(playedMinutes(session)).toBeCloseTo(2);
 	});
 
+	describe.each([
+		['3 hours', 3 * HOUR],
+		['30 seconds', 30 * SECOND],
+	])('set back by %s, played for ten minutes and corrected', (_, setBack) => {
+		/** Ticks once a minute, like a tab in the background. */
+		const playBehind = async () => {
+			const device = createDevice();
+			const session = await device.open();
+			device.tick(session, 0, -setBack);
+			for (let minute = 0; minute < 10; minute++) device.tick(session, MINUTE);
+			return { device, session };
+		};
+
+		it('pays that time once when the game is open', async () => {
+			const { device, session } = await playBehind();
+			for (let round = 1; round <= 3; round++) {
+				device.tick(session, 0, setBack);
+				expect(playedMinutes(session)).toBeCloseTo(round * 10);
+				expect(session.getSnapshot().timeAway).toBeNull();
+				device.tick(session, 0, -setBack);
+				for (let minute = 0; minute < 10; minute++) device.tick(session, MINUTE);
+			}
+		});
+
+		it('pays that time once when the game is closed', async () => {
+			const { device, session } = await playBehind();
+			const reopened = await device.reopenAt(session, device.now + setBack);
+			expect(playedMinutes(reopened)).toBeCloseTo(10);
+			expect(reopened.getSnapshot().timeAway).toBeNull();
+		});
+
+		it('still pays for time away after the correction', async () => {
+			const { device, session } = await playBehind();
+			device.tick(session, 0, setBack);
+			const reopened = await device.reopenAt(session, device.now + HOUR);
+			expect(playedMinutes(reopened)).toBeCloseTo(10 + 30);
+		});
+	});
+
+	it('pays for a sleep that happened while it was behind, once it is corrected', async () => {
+		const device = createDevice();
+		const session = await device.open();
+		device.tick(session, 0, -3 * HOUR);
+		// Only five minutes of the sleep are caught up, because the clock shows no time away.
+		device.tick(session, HOUR);
+		expect(playedMinutes(session)).toBeCloseTo(5);
+		device.tick(session, 0, 3 * HOUR);
+		expect(playedMinutes(session)).toBeCloseTo(5 + 55 / 2);
+	});
+
+	it('pays again after a while when a clock that was ahead stays corrected', async () => {
+		const device = createDevice(NOON + 3 * HOUR);
+		let session = await device.open();
+		for (let minute = 0; minute < 10; minute++) device.tick(session, MINUTE);
+		session = await device.reopenAt(session, device.now + 4 * HOUR);
+		expect(playedMinutes(session)).toBeCloseTo(10 + 30);
+	});
+
 	it('starts again from now after it was more than a day ahead', async () => {
 		const device = createDevice(NOON + 400 * DAY);
 		let session = await device.open();
