@@ -5,6 +5,7 @@ import { casePrice, newestCase } from '../cases/index.ts';
 import { applyCommand, type Command } from '../commands.ts';
 import { content as plainContent, contentFiles } from '../content.fixture.ts';
 import { coachRules } from '../cups/coach.ts';
+import { nextCup } from '../cups/index.ts';
 import { createEngine } from '../engine.ts';
 import type { GameEvent } from '../events.ts';
 import { incomePerSecond, teamIncome } from '../income.ts';
@@ -125,17 +126,21 @@ describe('content without a season', () => {
 	});
 
 	it('plays exactly like content without contracts', () => {
+		// A cup is about to be won, so that one second a day has something to count.
+		const { ticks } = nextCup(samples.lateGame, plainContent)!;
+		const start = change(samples.lateGame, { run: { activeCup: { elapsedTicks: ticks - 5 } } });
 		const play = (content: typeof plainContent) => {
-			let next = visit(samples.lateGame, IN_SEASON, content, 3600);
+			let next = visit(start, IN_SEASON, content, 3600);
 			const events = [...next.events];
 			for (const day of ['2027-01-21', '2027-01-30']) {
-				const passed = advance(next.state, content, 60 * TICKS_PER_SECOND);
+				const passed = advance(next.state, content, TICKS_PER_SECOND);
 				next = visit(passed.state, day, content);
 				events.push(...passed.events, ...next.events);
 			}
 			return { state: next.state, events };
 		};
 		const played = play(onlyContracts);
+		expect(typesOf(played.events)).toContain('cupWon');
 		expect(played.state.permanent.tours).toBeNull();
 		expect(played).toEqual(play(plainContent));
 	});
