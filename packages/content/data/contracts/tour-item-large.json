@@ -1,6 +1,6 @@
 {
 	"id": "tour-item-large",
-	"name": "Team Uniform",
+	"name": "Full Kit",
 	"description": "Win 3 cups with an item from this Tour equipped.",
 	"cadence": "daily",
 	"type": "loadout",

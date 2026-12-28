@@ -290,13 +290,15 @@ function findAliasIssues(aliases: readonly Alias[]): string[] {
 /** Every day needs enough to deal, also between seasons and for players who don't aim. */
 function findContractIssues({ contracts, seasons }: Content): string[] {
 	const issues: string[] = [];
-	for (const { id, cadence, type, seasonId } of contracts.values()) {
+	for (const { id, cadence, type, goal, seasonId } of contracts.values()) {
 		if (seasonId !== undefined && !seasons.has(seasonId)) {
 			issues.push(`contracts/${id}.json: unknown season "${seasonId}"`);
 		}
-		// A weekly one can't be swapped, so it would block players who don't aim.
-		if (cadence === 'weekly' && type === 'range') {
-			issues.push(`contracts/${id}.json: a weekly contract can't need aiming`);
+		// Weekly ones come in order and can't be swapped, so one that a player can't do blocks the rest.
+		if (cadence !== 'weekly') continue;
+		if (type === 'range') issues.push(`contracts/${id}.json: a weekly one can't need aiming`);
+		if (needsTourItem(goal)) {
+			issues.push(`contracts/${id}.json: a weekly one can't need an item from the Tour`);
 		}
 	}
 
@@ -316,9 +318,11 @@ function findContractIssues({ contracts, seasons }: Content): string[] {
 }
 
 function needsSeason({ seasonId, goal }: Contract): boolean {
-	const usesTour =
-		goal.kind === 'tourCups' || (goal.kind === 'cupsWearing' && goal.wearing === 'tourItem');
-	return seasonId !== undefined || usesTour;
+	return seasonId !== undefined || goal.kind === 'tourCups' || needsTourItem(goal);
+}
+
+function needsTourItem(goal: Contract['goal']): boolean {
+	return goal.kind === 'cupsWearing' && goal.wearing === 'tourItem';
 }
 
 function findSeasonIssues({ seasons, contracts, cases, items }: Content): string[] {

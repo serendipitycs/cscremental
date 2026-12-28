@@ -1,6 +1,6 @@
 {
-	"id": "streak-large",
-	"name": "Locked In",
+	"id": "streak",
+	"name": "On a Roll",
 	"description": "Reach a streak of 20 hits in the aim range.",
 	"cadence": "daily",
 	"type": "range",

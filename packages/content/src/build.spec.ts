@@ -470,10 +470,24 @@ describe('contract and season content', () => {
 		]);
 	});
 
-	it('rejects weekly contracts that need aiming', () => {
+	it('rejects weekly contracts that need aiming or a Tour item, in a season and between them', () => {
 		const aiming = { type: 'range', goal: { kind: 'streak', target: 20 } };
-		const files = { ...base, 'contracts/extra.json': weekly('extra', aiming) };
-		expect(issuesOf(files)).toEqual(["contracts/extra.json: a weekly contract can't need aiming"]);
+		const tourItem = {
+			type: 'loadout',
+			goal: { kind: 'cupsWearing', wearing: 'tourItem', target: 1 },
+		};
+		for (const seasonId of [undefined, 'one']) {
+			expect(
+				issuesOf({
+					...withSeasons(season('one', '2027-01-11')),
+					'contracts/week-1.json': weekly('week-1', { ...aiming, seasonId }),
+					'contracts/week-2.json': weekly('week-2', { ...tourItem, seasonId }),
+				}),
+			).toEqual([
+				"contracts/week-1.json: a weekly one can't need aiming",
+				"contracts/week-2.json: a weekly one can't need an item from the Tour",
+			]);
+		}
 	});
 
 	it('says the target of every shipped contract in its text', () => {
