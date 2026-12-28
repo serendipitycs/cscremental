@@ -31,27 +31,30 @@ address it prints.
 
 ## Commands
 
-| Command                    | What it does                                           |
-| -------------------------- | ------------------------------------------------------ |
-| `npm run dev`              | Starts the app with hot reload                         |
-| `npm run check`            | Runs everything CI runs on a pull request              |
-| `npm test`                 | Runs the unit tests                                    |
-| `npm run lint`             | Runs ESLint, including the package boundary rules      |
-| `npm run format`           | Formats every file                                     |
-| `npm run typecheck`        | Type checks every package                              |
-| `npm run test:balance`     | Checks the game's pacing against its targets           |
-| `npm run test:browser`     | Plays the production build in Chromium                 |
-| `npm run test:long`        | Checks pacing over a week of play. CI runs it daily    |
-| `npm run content:validate` | Checks every content file and the links between them   |
-| `npm run balance`          | Plays the game without a UI and prints the progression |
-| `npm run build`            | Builds the site into `apps/web/dist`                   |
-| `npm run preview`          | Builds the site, then serves it locally                |
+| Command                    | What it does                                          |
+| -------------------------- | ----------------------------------------------------- |
+| `npm run dev`              | Starts the app with hot reload                        |
+| `npm run check`            | Runs everything CI runs on a pull request             |
+| `npm test`                 | Runs the unit tests                                   |
+| `npm run lint`             | Runs ESLint, including the package boundary rules     |
+| `npm run format`           | Formats every file                                    |
+| `npm run typecheck`        | Type checks every package                             |
+| `npm run test:balance`     | Checks the game's pacing against its targets          |
+| `npm run test:browser`     | Plays the production build in Chromium                |
+| `npm run test:long`        | Checks pacing with many seeds. CI runs it daily       |
+| `npm run content:validate` | Checks every content file and the links between them  |
+| `npm run balance`          | Plays a first run without a UI and prints how it went |
+| `npm run build`            | Builds the site into `apps/web/dist`                  |
+| `npm run preview`          | Builds the site, then serves it locally               |
 
 The browser test downloads its own Chromium the first time. On a bare Linux machine, run
 `npx playwright install-deps chromium` once if the browser doesn't start.
 
-`npm run balance` takes options after `--`, such as
-`npm run balance -- --minutes 120 --actions-per-second 4 --seed other`.
+`npm run balance` plays as a `typical` player. After `--` it takes other options, such as
+`npm run balance -- --player idle --minutes 120 --seed other`:
+
+- `--player` is `beginner`, `typical`, `expert` or `idle`, who stops aiming once the team is full.
+- `--stops-aiming 15` makes any of them stop aiming at that minute.
 
 ## Layout
 
