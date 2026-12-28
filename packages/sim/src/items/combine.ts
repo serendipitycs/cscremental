@@ -134,6 +134,8 @@ function spareUseless(state: GameState, rules: Rules): GameState | null {
 		const item = content.items.get(copy.itemId);
 		// There is no rarity after gold to exchange them for.
 		if (!item || item.rarity === 'gold' || copy.locked || needed.has(copy.id)) return false;
+		// Spares only pay for normal items, so a copy from a Tour would be lost for good.
+		if (item.seasonId !== undefined) return false;
 		// Three of them could still raise the item that the player chose.
 		if (pinnedItems.has(item.id)) return false;
 		const weakest = strongest.get(item.slot)![SEATS.length - 1];

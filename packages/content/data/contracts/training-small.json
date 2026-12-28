@@ -1,0 +1,11 @@
+{
+	"id": "training-small",
+	"name": "First Drills",
+	"description": "Train one recruit to level 10.",
+	"cadence": "daily",
+	"type": "team",
+	"goal": {
+		"kind": "trainingLevel",
+		"target": 10
+	}
+}

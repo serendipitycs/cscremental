@@ -62,6 +62,14 @@ describe('unusable saves', () => {
 	const equip = (copyId: number) =>
 		save.replace('"sidearm":null', `"sidearm":{"copyId":${copyId},"pinned":false}`);
 
+	const toursWith = (marks: string) =>
+		`{"rng":[1,2,3,4],"contracts":[],"swapUsed":false,"seasons":{},"offSeason":{${marks},"weekly":null},"itemChoices":[],"looks":{}}`;
+
+	it('starts from a good save, also with Tours', () => {
+		const withTours = save.replace('"tours":null', `"tours":${toursWith('"marks":1')}`);
+		expect(deserializeGame(withTours).state.permanent.tours?.offSeason.marks).toBe(1);
+	});
+
 	it.each([
 		['invalid JSON', '{'],
 		['a missing header', '{}'],
@@ -80,6 +88,8 @@ describe('unusable saves', () => {
 		['a missing seat', save.replace('"recruits":{"entry":null,', '"recruits":{')],
 		['an unknown seat', save.replace('"seat":"leader"', '"seat":"coach"')],
 		['an impossible day', save.replace('"latestDay":null', '"latestDay":"2026-02-30"')],
+		['an unknown medal', save.replace('"medals":{}', '"medals":{"a":"wood"}')],
+		['negative Marks', save.replace('"tours":null', `"tours":${toursWith('"marks":-1')}`)],
 		['negative money', save.replace('"money":"', '"money":"-')],
 	])('rejects %s', (_, damaged) => {
 		expect(damaged).not.toBe(save);
@@ -87,7 +97,7 @@ describe('unusable saves', () => {
 	});
 
 	it.each([
-		['version', save.replace('"permanent":{"version":3', '"permanent":{"version":99')],
+		['version', save.replace('"permanent":{"version":4', '"permanent":{"version":99')],
 		['section', save.replace('"savedAt"', '"season":{},"savedAt"')],
 	])('refuses a newer %s and leaves the save in storage', async (_, newer) => {
 		expect(newer).not.toBe(save);

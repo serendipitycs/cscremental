@@ -1,0 +1,11 @@
+{
+	"id": "income-small",
+	"name": "Quick Payday",
+	"description": "Earn what your team makes in 5 minutes. Earnings while away don't count.",
+	"cadence": "daily",
+	"type": "team",
+	"goal": {
+		"kind": "income",
+		"target": 300
+	}
+}

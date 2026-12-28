@@ -12,6 +12,7 @@ import type { RecruitCommand } from './recruits/index.ts';
 import type { Refusal } from './rules.ts';
 import type { GameState } from './state.ts';
 import type { TeamCommand } from './team/index.ts';
+import type { TourCommand } from './tours/index.ts';
 import type { TreeCommand } from './tree/index.ts';
 
 /** Everything a player can do. Each feature defines its own commands. */
@@ -25,6 +26,7 @@ export type Command =
 	| RangeCommand
 	| RecruitCommand
 	| TeamCommand
+	| TourCommand
 	| TreeCommand;
 
 export type CommandResult =

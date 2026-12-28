@@ -2,24 +2,29 @@ import type { Content, Contract, Season } from '@cscremental/content';
 import { dayNumber, laterDay } from '../away/calendar.ts';
 import { rollWeighted, seedRng, type RngState } from '../rng.ts';
 import type { Refusal } from '../rules.ts';
-import type { OwnedCopy } from '../state.ts';
+import type { OwnedCopy, SlotId } from '../state.ts';
 import { TOURS } from './numbers.ts';
 import { isNewWeek, seasonOn } from './schedule.ts';
 import { NEW_OFF_SEASON, type TourState } from './state.ts';
 
+/** What the player has, which decides whether contracts for items of the season are possible. */
+export interface Equipment {
+	readonly inventory: readonly OwnedCopy[];
+	readonly openSlots: readonly SlotId[];
+}
+
 /** What decides which contracts are possible. */
-interface Situation {
+interface Situation extends Equipment {
 	readonly content: Content;
 	readonly season: Season | null;
-	readonly inventory: readonly OwnedCopy[];
 }
 
 /** Starts Tours with the contracts of the first day. Takes the saved generator only as a seed. */
 export function openTours(
 	content: Content,
-	{ rng, day, inventory }: { rng: RngState; day: string; inventory: readonly OwnedCopy[] },
+	{ rng, day, ...equipment }: Equipment & { readonly rng: RngState; readonly day: string },
 ): TourState {
-	const situation = { content, season: seasonOn(content, day), inventory };
+	const situation = { content, season: seasonOn(content, day), ...equipment };
 	const empty: TourState = {
 		rng: seedRng(`tours ${rng.join(' ')}`),
 		contracts: [],
@@ -27,6 +32,7 @@ export function openTours(
 		seasons: {},
 		offSeason: NEW_OFF_SEASON,
 		itemChoices: [],
+		looks: {},
 	};
 	return dealDay(dealOffSeasonWeekly(empty, situation), situation);
 }
@@ -44,17 +50,16 @@ export function enterDay(
 	{
 		latestDay,
 		today,
-		inventory,
-	}: { latestDay: string; today: string; inventory: readonly OwnedCopy[] },
+		...equipment
+	}: Equipment & { readonly latestDay: string; readonly today: string },
 ): TourState {
 	const day = laterDay(latestDay, today);
 	const newDays = Math.max(0, dayNumber(day) - dayNumber(latestDay));
 	const season = seasonOn(content, day);
-	const situation = { content, season, inventory };
+	const situation = { content, season, ...equipment };
 	const seasonChanged = seasonOn(content, latestDay)?.id !== season?.id;
 
-	let next = seasonChanged ? { ...tours, offSeason: NEW_OFF_SEASON } : tours;
-	next = replaceImpossible(next, situation);
+	let next = replaceImpossible(tours, situation);
 	if (newDays === 0) return next;
 
 	next = { ...next, swapUsed: false };
@@ -75,12 +80,12 @@ export function swapContract(
 	{
 		contractId,
 		day,
-		inventory,
-	}: { contractId: string; day: string; inventory: readonly OwnedCopy[] },
+		...equipment
+	}: Equipment & { readonly contractId: string; readonly day: string },
 ): TourState | Refusal {
 	if (!tours.contracts.some((waiting) => waiting.contractId === contractId)) return 'unknown-id';
 	if (tours.swapUsed) return 'unavailable';
-	const pool = steadyPool(tours, { content, season: seasonOn(content, day), inventory });
+	const pool = steadyPool(tours, { content, season: seasonOn(content, day), ...equipment });
 	if (pool.length === 0) return 'unavailable';
 	const { value, rng } = pick(tours.rng, pool);
 	return {
@@ -154,13 +159,16 @@ function steadyPool(tours: TourState, situation: Situation): Contract[] {
 }
 
 function isPossible({ seasonId, goal }: Contract, situation: Situation): boolean {
-	const { content, season, inventory } = situation;
+	const { content, season, inventory, openSlots } = situation;
 	if (seasonId !== undefined && seasonId !== season?.id) return false;
 	if (goal.kind === 'tourCups') return season !== null;
 	if (goal.kind === 'cupsWearing' && goal.wearing === 'tourItem') {
 		return (
 			season !== null &&
-			inventory.some(({ itemId }) => content.items.get(itemId)?.seasonId === season.id)
+			inventory.some(({ itemId }) => {
+				const item = content.items.get(itemId);
+				return item?.seasonId === season.id && openSlots.includes(item.slot);
+			})
 		);
 	}
 	return true;

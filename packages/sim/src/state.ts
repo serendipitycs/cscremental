@@ -2,6 +2,7 @@ import type { Rarity, Role, Slot } from '@cscremental/content';
 import { num, type Num } from './num.ts';
 import { createRangeState, type RangeState } from './range/state.ts';
 import { nextUint32, seedRng, type RngState, type Roll } from './rng.ts';
+import type { TourState } from './tours/state.ts';
 
 /**
  * The three lists below repeat those in `content`, because this package imports only its types. A
@@ -60,6 +61,43 @@ export interface RunState {
 	/** The recruits to choose from for each seat. Empty when there is nothing to choose. */
 	readonly offers: Readonly<Record<SeatId, readonly RecruitOffer[]>>;
 	readonly player: PlayerPosition;
+	/** The Tour cup that is being played, beside the normal one. Null when none is entered. */
+	readonly tourCup: ActiveTourCup | null;
+	/** Tour cups won in this run. */
+	readonly tourCupsWon: number;
+	/** Null until the second squad opens. */
+	readonly squad: Squad | null;
+	readonly maps: MapPlan;
+	/** The rival of this run, or null without one. */
+	readonly rival: RivalMatch | null;
+	/** The seat of the recruit who came from the Academy, or null. */
+	readonly graduateSeat: SeatId | null;
+}
+
+export interface ActiveTourCup {
+	readonly seasonId: string;
+	readonly elapsedTicks: number;
+}
+
+/** What the second squad does for a whole run: raise team income, or bring extra cases. */
+export type SquadJob = 'prizeMoney' | 'scouting';
+
+/** The second squad: the best recruits who weren't signed for the first team. */
+export interface Squad {
+	readonly recruits: readonly RecruitOffer[];
+	readonly job: SquadJob;
+}
+
+export interface MapPlan {
+	/** Two maps for each coming cup, the next cup first. */
+	readonly pairs: readonly (readonly [string, string])[];
+	/** Where the current cup is played, or null. */
+	readonly chosen: string | null;
+}
+
+export interface RivalMatch {
+	readonly rivalId: string;
+	readonly faced: boolean;
 }
 
 export interface ActiveCup {
@@ -83,7 +121,11 @@ export type Stars = 1 | 2 | 3 | 4 | 5;
 export type CopyOrigin =
 	| { readonly kind: 'case'; readonly caseId: string }
 	/** Chosen in exchange for spare copies. */
-	| { readonly kind: 'spares' };
+	| { readonly kind: 'spares' }
+	/** An item of choice from the track of a season. */
+	| { readonly kind: 'tour'; readonly seasonId: string }
+	/** Won from a rival team. */
+	| { readonly kind: 'rival'; readonly rivalId: string };
 
 /** One owned item. Copies of the same item stay separate, because each has its own stars. */
 export interface OwnedCopy {
@@ -147,7 +189,52 @@ export interface PermanentState {
 	readonly lastRunAliases: readonly string[];
 	/** The latest calendar day seen on the device, such as "2026-12-27". Reveals a clock set back. */
 	readonly latestDay: string | null;
+	/** Null until Tours open at the first ascension. */
+	readonly tours: TourState | null;
+	/** The job that the Coach should give the second squad, or null to let him decide. */
+	readonly squadJob: SquadJob | null;
+	/** Map id to practice points. */
+	readonly mapPoints: Readonly<Record<string, number>>;
+	/** Who chooses the map for each cup. */
+	readonly mapChoice: 'coach' | 'player';
+	/** Rival id to wins, which also decide the rival's level and the cosmetics it gave. */
+	readonly rivalWins: Readonly<Record<string, number>>;
+	/** The slot for items won from rivals, or null to let the Coach decide. */
+	readonly rivalSlot: SlotId | null;
+	readonly academy: AcademyState;
+	readonly invitationals: InvitationalState;
 }
+
+/** Prepares one recruit for the next run, so it must survive an ascension. */
+export interface AcademyState {
+	readonly prospect: Prospect | null;
+	/** Alias ids to choose the next prospect from. Saved, so that reloading doesn't change them. */
+	readonly offers: readonly string[];
+	/** How many have graduated. */
+	readonly graduates: number;
+	/** Alias ids of the latest ones, oldest first. They have to sit out for a while. */
+	readonly lastGraduates: readonly string[];
+}
+
+export interface Prospect extends RecruitOffer {
+	readonly seat: SeatId;
+}
+
+export type Medal = 'bronze' | 'silver' | 'gold';
+
+export interface InvitationalState {
+	/** Invitational id to the best medal. */
+	readonly medals: Readonly<Record<string, Medal>>;
+	/** Attempts that wait to be used. */
+	readonly attempts: number;
+	/** Invitational id to the last loadouts used for it. */
+	readonly loadouts: Readonly<Record<string, InvitationalLoadouts>>;
+}
+
+/** Copy ids. A copy may be used up since then, which counts as an empty slot. */
+export type InvitationalLoadouts = Readonly<
+	Record<SeatId, Readonly<Record<SlotId, number | null>>>
+>;
 
 /** Lost when the game closes. Never saved, so nothing here may matter for long. */
 export interface SessionState {
@@ -178,6 +265,12 @@ export function createRunState(): RunState {
 		offers: { entry: [], support: [], rifler: [], sniper: [], leader: [] },
 		// The leader's seat opens last, so the player is never in the way of a recruit.
 		player: { seat: 'leader', isIn: true },
+		tourCup: null,
+		tourCupsWon: 0,
+		squad: null,
+		maps: { pairs: [], chosen: null },
+		rival: null,
+		graduateSeat: null,
 	};
 }
 
@@ -222,6 +315,14 @@ export function createGameState(seed: string): GameState {
 		starredAliases: { entry: null, support: null, rifler: null, sniper: null, leader: null },
 		lastRunAliases: [],
 		latestDay: null,
+		tours: null,
+		squadJob: null,
+		mapPoints: {},
+		mapChoice: 'coach',
+		rivalWins: {},
+		rivalSlot: null,
+		academy: { prospect: null, offers: [], graduates: 0, lastGraduates: [] },
+		invitationals: { medals: {}, attempts: 0, loadouts: {} },
 	});
 }
 
