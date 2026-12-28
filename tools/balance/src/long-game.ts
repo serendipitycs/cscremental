@@ -67,7 +67,7 @@ export interface RunReport {
 	readonly casesBought: number;
 	/** Bought and free, once opened. Some of them wait for the end of the run, or for the next one. */
 	readonly casesOpened: number;
-	/** Levels bought. Those that come free with a new team or its placement don't count. */
+	/** Levels bought, without those that come free with a placement. In later runs without training. */
 	readonly levelsBought: number;
 	/** In minutes. The longest time without buying a level or a case, or entering a cup. */
 	readonly longestWait: number;
@@ -157,7 +157,7 @@ export function playLongGame(
 			// A placed team starts anew: its free levels are no purchase, and its old money buys nothing.
 			const isSameTeam = !heard.ended && !heard.wasPlaced;
 			if (isSameTeam && countPurchases(person.state) > countPurchases(before)) {
-				levelsBought += boughtLevels(before, person.state);
+				levelsBought += countLevels(person.state) - countLevels(before);
 				recordWait();
 				lastPurchase = person.second;
 			}
@@ -203,13 +203,6 @@ function isLeaving(state: GameState, content: Content, { leavesAfter }: LongGame
 	return 'cups' in leavesAfter
 		? state.run.cupsWon >= leavesAfter.cups
 		: state.run.tick >= leavesAfter.minutes * 60 * TICKS_PER_SECOND;
-}
-
-function boughtLevels(before: GameState, after: GameState): number {
-	// Signing a recruit adds their first level.
-	const signed = SEATS.filter((seat) => !before.run.recruits[seat] && after.run.recruits[seat]);
-	const isFree = after.permanent.ascensions > 0;
-	return countLevels(after) - countLevels(before) - (isFree ? signed.length : 0);
 }
 
 function finishedCircuit(run: RunState, content: Content): number {

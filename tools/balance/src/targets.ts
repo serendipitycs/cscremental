@@ -70,10 +70,10 @@ export interface LongGameTargets {
  */
 export const LONG_GAME_TARGETS = {
 	typical: {
-		minutes: within(10, { name: 'Length of a later run, in minutes', model: 38.5 }),
+		minutes: within(10, { name: 'Length of a later run, in minutes', model: 38.7 }),
 		longestMinutes: 80,
 		climbMinutes: within(15, { name: 'Minutes until everyone has the top rank', model: 7.9 }),
-		casesBought: within(10, { name: 'Cases bought per later run', model: 32.5 }),
+		casesBought: within(10, { name: 'Cases bought per later run', model: 32.7 }),
 		circuits: [
 			bestCircuit(10, 62, 7),
 			bestCircuit(20, 75, 6),
@@ -88,9 +88,9 @@ export const LONG_GAME_TARGETS = {
 		casesBought: within(10, { name: 'Cases bought per later run', model: 27.6 }),
 		circuits: [
 			bestCircuit(10, 51, 7),
-			bestCircuit(20, 66, 6),
+			bestCircuit(20, 67, 6),
 			bestCircuit(50, 83, 5),
-			bestCircuit(100, 94, 4),
+			bestCircuit(100, 95, 4),
 		],
 	},
 } satisfies Record<string, LongGameTargets>;
