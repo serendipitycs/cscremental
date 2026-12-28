@@ -65,4 +65,19 @@ describe('cupWonNews', () => {
 			),
 		).toBe('duo-cup won · ×1.5 team income · Opens the support seat · Free box');
 	});
+
+	it('names the source of the circuit that was won, though the next one has begun', () => {
+		const { run, permanent } = samples.readyToAscend;
+		const afterWin: GameState = {
+			...samples.readyToAscend,
+			run: { ...run, circuit: 3 },
+			permanent: { ...permanent, bestCircuit: 2 },
+		};
+		const news = cupWonNews(
+			{ type: 'cupWon', cupId: null, circuit: 2 },
+			{ state: afterWin, content, multiplier: formatMultiplier },
+		);
+		expect(news).toContain('Circuit 2 cup won');
+		expect(news).toContain('Opens the Circuit 2 source');
+	});
 });

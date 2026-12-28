@@ -108,6 +108,6 @@ export function cupWonNews(
 	}: { state: GameState; content: Content; multiplier: (value: Num) => string },
 ): string | null {
 	if (event.type !== 'cupWon') return null;
-	const rewards = cupRewards(state, content, event.cupId, multiplier);
+	const rewards = cupRewards(state, content, event.cupId, multiplier, event.circuit);
 	return [`${cupName(event, content)} won`, ...rewards].join(' · ');
 }
