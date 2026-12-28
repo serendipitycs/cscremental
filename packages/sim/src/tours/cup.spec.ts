@@ -44,6 +44,11 @@ function almostWon(state: GameState, seasonId = 'harbor'): GameState {
 	return change(state, { run: { tourCup: { seasonId, elapsedTicks } } });
 }
 
+it('has a sample that shows the last ten seconds, with the time that its bonuses take off', () => {
+	const { elapsedTicks, ticks } = runningTourCup(tourSamples.tourCupAfterSeason, tourContent)!;
+	expect(ticks - elapsedTicks).toBe(10 * TICKS_PER_SECOND);
+});
+
 describe('entering the Tour cup', () => {
 	it('costs the same as the next normal cup, which it runs beside', () => {
 		const { fee } = nextCup(start, tourContent)!;
