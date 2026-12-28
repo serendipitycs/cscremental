@@ -35,7 +35,7 @@ export function IncomePanel({ state, content }: { state: GameState; content: Con
 			{sources.gt(0) && (
 				<p className="muted">
 					A circuit source is income that opens when you win that circuit. Each level earns cash
-					every second, and the Coach buys more levels.
+					every second. You can buy more levels, and the Coach does too.
 				</p>
 			)}
 		</section>
