@@ -60,6 +60,13 @@
 	text-decoration: none;
 }
 
+/* The mark stays 32px; the link is large enough to tap on a phone. */
+.cash-bar .brand {
+	justify-content: center;
+	min-width: 2.75rem;
+	min-height: 2.75rem;
+}
+
 .brand span {
 	font-size: 1.375rem;
 	font-stretch: 75%;

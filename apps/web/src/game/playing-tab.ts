@@ -42,6 +42,18 @@ export class PlayingTab {
 
 	/** Makes the playing tab save and stop, then starts here, even when that tab doesn't answer. */
 	async takeOver(): Promise<void> {
+		// A closed tab has already freed the lock, so there is nobody to wait for.
+		if (this.#options.locks) {
+			if (await this.#requestLock({ ifAvailable: true })) {
+				this.#playing = true;
+				return;
+			}
+		} else if (
+			!(await this.#ask('is-anyone-playing', 'playing', this.#options.answerMilliseconds ?? 300))
+		) {
+			this.#playing = true;
+			return;
+		}
 		await this.#ask('please-stop', 'stopped', this.#options.stopMilliseconds ?? 2000);
 		if (this.#options.locks) await this.#requestLock({ steal: true });
 		this.#playing = true;
