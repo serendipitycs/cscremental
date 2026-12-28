@@ -1,5 +1,5 @@
 import type { Content } from '@cscremental/content';
-import { casePrice } from '../cases/index.ts';
+import { casePrice, caseStock } from '../cases/index.ts';
 import { openSources, sourcePrice } from '../circuits/index.ts';
 import type { Command } from '../commands.ts';
 import { incomePerSecond } from '../income.ts';
@@ -96,6 +96,7 @@ function cheapestCase(
 	content: Content,
 	isAllowed: (command: Command) => boolean,
 ): { readonly command: Command; readonly price: Num } | null {
+	if (caseStock(state) === 0) return null;
 	let cheapest: { readonly command: Command; readonly price: Num } | null = null;
 	for (const caseId of content.cases.keys()) {
 		const command: Command = { type: 'buyCases', caseId, count: 1 };

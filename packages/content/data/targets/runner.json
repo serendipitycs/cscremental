@@ -1,0 +1,12 @@
+{
+	"id": "runner",
+	"name": "Runner",
+	"description": "Crosses the range and fills twice the Focus.",
+	"seconds": 4,
+	"bodyRadius": 7,
+	"headRadius": 3,
+	"share": 0.16,
+	"focusMultiplier": 2,
+	"touchSpeed": 0.67,
+	"touchMargin": 5
+}

@@ -1,6 +1,7 @@
 import type { Modifier, TreeNode } from '@cscremental/content';
-import { formatMultiplier } from '@cscremental/format';
-import { num, type GameState } from '@cscremental/sim';
+import { loadContent } from '@cscremental/content/node';
+import { formatMultiplier, formatWhole } from '@cscremental/format';
+import { applyCommand, num, type GameState } from '@cscremental/sim';
 import { sampleContent, samples } from '@cscremental/sim/samples';
 import { describe, expect, it } from 'vitest';
 import { describeEffects, describeNode, levelText, suggestNode } from './node-info.ts';
@@ -30,6 +31,37 @@ describe('describeNode', () => {
 		expect(levelText(describeSample(state, 'plates'))).toBeNull();
 		expect(levelText(describeSample(state, 'income'))).toBe('Level 6');
 		expect(levelText(describeSample(state, 'range-cases'))).toBe('Level 3 of 5');
+	});
+});
+
+describe('prices of the real tree', () => {
+	const content = loadContent();
+	/** Prices from here on are shortened, such as to 1.03K. */
+	const SHORTENED = 1000;
+
+	it.each([...content.tree.values()])('sells $id for exactly the price shown', (node) => {
+		const required = Object.fromEntries([...content.tree.keys()].map((id) => [id, 1]));
+		let levels = 0;
+		for (;;) {
+			const state = withTree('0', { ...required, [node.id]: levels });
+			const { price, status } = describeNode(state, content, node);
+			if (status === 'max-level' || price.gte(SHORTENED)) break;
+
+			const buyWith = (renown: number) =>
+				applyCommand(
+					{ ...state, permanent: { ...state.permanent, renown: num(renown) } },
+					content,
+					{ type: 'buyNode', nodeId: node.id },
+				);
+			const shown = Number(formatWhole(price));
+			expect(buyWith(shown - 1)).toEqual({ ok: false, reason: 'too-expensive' });
+			for (const left of [0, 7]) {
+				const result = buyWith(shown + left);
+				expect(result.ok && result.state.permanent.renown.toNumber()).toBe(left);
+			}
+			levels++;
+		}
+		expect(levels).toBeGreaterThan(0);
 	});
 });
 

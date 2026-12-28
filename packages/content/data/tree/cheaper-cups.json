@@ -1,0 +1,19 @@
+{
+	"id": "cheaper-cups",
+	"name": "Group Rate",
+	"description": "Each level makes entering a cup 5% cheaper.",
+	"branch": "business",
+	"cost": "15",
+	"repeat": {
+		"costGrowth": 2,
+		"maxLevel": 5
+	},
+	"requires": ["longer-away"],
+	"modifiers": [
+		{
+			"stat": "cupFee",
+			"op": "multiply",
+			"value": "0.95"
+		}
+	]
+}

@@ -29,6 +29,11 @@ export const Backdrop = memo(function Backdrop() {
 					<stop offset="0" stopColor="#c3d2da" />
 					<stop offset="1" stopColor="#6d818d" />
 				</linearGradient>
+				<linearGradient id="target-steel" x1="0" y1="0" x2="1" y2="1">
+					<stop offset="0" stopColor="#8fa2ae" />
+					<stop offset="0.5" stopColor="#5d707c" />
+					<stop offset="1" stopColor="#465762" />
+				</linearGradient>
 			</defs>
 			<path d={`M0 0H${RANGE_WIDTH}V${FLOOR}H0z`} fill="url(#range-wall)" />
 			<path
