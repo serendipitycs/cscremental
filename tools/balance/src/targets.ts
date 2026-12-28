@@ -58,6 +58,11 @@ export function within(percent: number, target: Pick<Target, 'name' | 'model'>):
 	return { ...target, min: target.model - margin, max: target.model + margin };
 }
 
+/** Drops and traits are luck, so one run may stray further from the model than the average. */
+export function forSingleRun({ name, model }: Target): Target {
+	return within(25, { name: `${name}, in a single run`, model });
+}
+
 export function exactly(target: Pick<Target, 'name' | 'model'>): Target {
 	return within(0, target);
 }
