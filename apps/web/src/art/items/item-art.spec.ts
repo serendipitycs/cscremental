@@ -24,8 +24,8 @@ describe('item art', () => {
 	});
 
 	it('shows a stand-in for an item without a drawing', () => {
-		expect(drawIcon('placeholder-item-a')).toContain('<path');
-		expect(drawIcon('constructor')).toBe(drawIcon('placeholder-item-a'));
+		expect(drawIcon('undrawn-item')).toContain('<path');
+		expect(drawIcon('constructor')).toBe(drawIcon('undrawn-item'));
 	});
 
 	it('gives every rarity a different shape', () => {

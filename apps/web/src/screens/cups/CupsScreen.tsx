@@ -65,23 +65,23 @@ export function CupsScreen(props: ScreenProps) {
 
 /** The latest cup or ascension, for a few seconds. */
 function useNews({ snapshot, content, subscribeToEvents }: ScreenProps): string | null {
-	const { amount, multiplier } = useFormat();
+	const { whole, multiplier } = useFormat();
 	const [news, setNews] = useState<{ readonly text: string } | null>(null);
-	const latest = useRef({ state: snapshot.state, amount, multiplier });
+	const latest = useRef({ state: snapshot.state, whole, multiplier });
 
 	useEffect(() => {
-		latest.current = { state: snapshot.state, amount, multiplier };
+		latest.current = { state: snapshot.state, whole, multiplier };
 	});
 
 	useEffect(
 		() =>
 			subscribeToEvents((event) => {
-				const { state, amount, multiplier } = latest.current;
+				const { state, whole, multiplier } = latest.current;
 				if (event.type === 'cupWon') {
 					const rewards = cupRewards(state, content, event.cupId, multiplier);
 					setNews({ text: [`${cupName(event, content)} won`, ...rewards].join(' · ') });
 				} else if (event.type === 'ascended') {
-					setNews({ text: `+${amount(num(event.renown))} Renown · A new run begins` });
+					setNews({ text: `+${whole(num(event.renown))} Renown · A new run begins` });
 				}
 			}),
 		[subscribeToEvents, content],

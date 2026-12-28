@@ -6,7 +6,6 @@ export type {
 	Alias,
 	Case,
 	Cup,
-	Effect,
 	Item,
 	Modifier,
 	Rarity,
@@ -17,5 +16,4 @@ export type {
 	Trait,
 	TreeNode,
 	TreeUnlock,
-	Upgrade,
 } from './schema.ts';

@@ -7,7 +7,6 @@ import { Icon, Logo, type IconName } from './Icon.tsx';
 import { useRoute } from './route.ts';
 import { openPlaces, PLACES, SCREENS, type OpenPlace, type ScreenProps } from './screens.ts';
 import { SettingsPage } from './SettingsPage.tsx';
-import { TestBench } from './TestBench.tsx';
 import { useFormat } from './use-format.ts';
 import './shell.css';
 
@@ -41,10 +40,7 @@ export function Shell({ session, snapshot }: { session: GameSession; snapshot: S
 	const { state, saveError, timeAway } = snapshot;
 
 	const places = SHOW_ALL_PLACES ? allPlaces(state) : openPlaces(SCREENS, state);
-	const links: Link[] = [
-		...places.map(({ id, name }) => ({ id, name, icon: id })),
-		{ id: 'bench', name: 'Test bench', icon: 'bench' },
-	];
+	const links: Link[] = places.map(({ id, name }) => ({ id, name, icon: id }));
 	const extraLinks: Link[] = [
 		...(StyleGuide ? [{ id: 'style', name: 'Style guide', icon: 'style' } as const] : []),
 		{ id: 'settings', name: 'Settings', icon: 'settings' },
@@ -128,12 +124,7 @@ export function Shell({ session, snapshot }: { session: GameSession; snapshot: S
 			return { id: 'style', title: 'Style guide', body: <StyleGuide /> };
 		}
 		// An address can name a place that is still locked, so anything unknown opens the first one.
-		const place =
-			places.find(({ id }) => id === route.page) ??
-			(route.page === 'bench' ? undefined : places[0]);
-		if (!place) {
-			return { id: 'bench', title: 'Test bench', body: <TestBench {...screenProps} /> };
-		}
+		const place = places.find(({ id }) => id === route.page) ?? places[0]!;
 		const screen = place.screens.find(({ id }) => id === route.tab) ?? place.screens[0];
 		if (!screen) return { id: place.id, title: place.name, body: <UnbuiltPlace id={place.id} /> };
 		return {
