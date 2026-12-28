@@ -5,7 +5,11 @@ import type { SaveStorage } from './storage.ts';
 export interface Backup {
 	/** The versions it was upgraded from, such as "run 1, permanent 1". Null when it was replaced. */
 	readonly versions: string | null;
-	/** Unix time in milliseconds at which the game wrote the save. */
+	/**
+	 * Unix time in milliseconds, only to tell backups apart. For an upgraded save it is the time up to
+	 * which that was paid, and for a replaced one the time of the replacement. Income continues from the
+	 * time inside `text`.
+	 */
 	readonly savedAt: number;
 	/** Unix time in milliseconds at which the backup was made. */
 	readonly keptAt: number;

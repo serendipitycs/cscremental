@@ -1,6 +1,7 @@
 import { incomePerSecond } from '@cscremental/sim';
 import { lazy, Suspense, useEffect, type ReactNode } from 'react';
 import type { GameSession, Snapshot } from '../game/session.ts';
+import { AwaySummary } from '../screens/away/AwaySummary.tsx';
 import { AboutPage } from './AboutPage.tsx';
 import { Icon, Logo, type IconName } from './Icon.tsx';
 import { useRoute } from './route.ts';
@@ -37,7 +38,7 @@ interface Page {
 export function Shell({ session, snapshot }: { session: GameSession; snapshot: Snapshot }) {
 	const route = useRoute();
 	const { content } = session;
-	const { state, saveError } = snapshot;
+	const { state, saveError, timeAway } = snapshot;
 
 	const places = SHOW_ALL_PLACES ? allPlaces(state) : openPlaces(SCREENS, state);
 	const links: Link[] = [
@@ -105,6 +106,15 @@ export function Shell({ session, snapshot }: { session: GameSession; snapshot: S
 				</header>
 				<Suspense>{page.body}</Suspense>
 			</main>
+
+			{timeAway && (
+				<AwaySummary
+					timeAway={timeAway}
+					state={state}
+					content={content}
+					onClose={session.dismissTimeAway}
+				/>
+			)}
 		</div>
 	);
 
