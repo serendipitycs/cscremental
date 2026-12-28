@@ -1,36 +1,48 @@
-import { formatMultiplier, formatNum } from '@cscremental/format';
-import { TICKS_PER_SECOND } from '@cscremental/sim';
-import { sampleContent as content, samples } from '@cscremental/sim/samples';
+import { TICKS_PER_SECOND, type GameState } from '@cscremental/sim';
+import { sampleContent as content, samples, type SampleName } from '@cscremental/sim/samples';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
+import type { ScreenProps } from '../../ui/screens.ts';
+import { AscendDialog } from './AscendDialog.tsx';
 import { CupsScreen } from './CupsScreen.tsx';
 
-// The settings behind the real one can only be read in a browser.
-vi.mock('../../ui/use-format.ts', () => ({
-	useFormat: () => ({ amount: formatNum, multiplier: formatMultiplier }),
-}));
+// Rendering to text can't read the settings of a browser.
+vi.mock('../../ui/settings.ts', () => ({ useSettings: () => ({ notation: 'standard' }) }));
 
-/** Between two cups, where the next goal also mentions ascending. */
-function showAfter(minutes: number): string {
-	const run = {
-		...samples.lateGame.run,
-		tick: minutes * 60 * TICKS_PER_SECOND,
-		activeCup: null,
+const show = (name: SampleName): string => render(samples[name]);
+
+function render(state: GameState): string {
+	const snapshot = { savedAt: null, saveError: null, stopped: false, lastDropId: null };
+	const props: ScreenProps = {
+		snapshot: { ...snapshot, state },
+		content,
+		dispatch: () => ({ ok: false, reason: 'unavailable' }),
+		subscribeToEvents: () => () => {},
 	};
-	const state = { ...samples.lateGame, run };
-	const html = renderToStaticMarkup(
-		createElement(CupsScreen, {
-			snapshot: { state, savedAt: null, saveError: null, stopped: false, lastDropId: null },
-			content,
-			dispatch: () => ({ ok: false as const, reason: 'unavailable' as const }),
-			subscribeToEvents: () => () => {},
-		}),
-	);
-	return html.replace(/<[^>]*>/g, '');
+	return renderToStaticMarkup(createElement(CupsScreen, props));
 }
 
+describe('CupsScreen', () => {
+	it.each(Object.keys(samples) as SampleName[])('shows one next goal in the sample %s', (name) => {
+		expect(show(name).match(/Next goal/g)).toHaveLength(1);
+	});
+
+	it('says what opens a locked seat, and how the Coach joins', () => {
+		const html = show('twoRecruits');
+		expect(html).toContain('Opens when you win the trio-cup');
+		expect(html).toContain('2 of 5 signed');
+	});
+});
+
 describe('what ascending pays in a later run', () => {
+	/** Between two cups, where the next goal also mentions ascending. */
+	const showAfter = (minutes: number): string => {
+		const tick = minutes * 60 * TICKS_PER_SECOND;
+		const run = { ...samples.lateGame.run, tick, activeCup: null };
+		return render({ ...samples.lateGame, run }).replace(/<[^>]*>/g, '');
+	};
+
 	it('says when Renown starts, and never offers to ascend for none', () => {
 		const text = showAfter(4);
 		expect(text).toContain('Ascending pays Renown in 6m 00s.');
@@ -49,5 +61,21 @@ describe('what ascending pays in a later run', () => {
 		const text = showAfter(30);
 		expect(text).toContain('Or ascend now for 730 Renown.');
 		expect(text).not.toMatch(/full in|when full/);
+	});
+});
+
+describe('AscendDialog', () => {
+	it('shows what is paid, lost and kept next to the button that confirms', () => {
+		const html = renderToStaticMarkup(
+			createElement(AscendDialog, {
+				state: samples.readyToAscend,
+				content,
+				onConfirm: () => true,
+				onCancel: () => {},
+			}),
+		);
+		for (const text of ['+10.0 Renown', 'You lose', 'You keep', 'Not yet', 'Ascend for 10.0']) {
+			expect(html).toContain(text);
+		}
 	});
 });
