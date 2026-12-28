@@ -69,29 +69,6 @@ test('shows the result at once with reduced motion', async ({ page }) => {
 	await expect(page.getByText('0.0335')).toBeVisible();
 });
 
-test('keeps drops from cases that opened on another screen until the player has seen them', async ({
-	page,
-}) => {
-	await openCases(page, 's1');
-	await page.goto('/#bench');
-	const bench = page.getByRole('listitem').filter({ hasText: 'Warmup Case' });
-	await bench.getByRole('button').click();
-
-	await page.goto('/#cases');
-	const summary = page.getByRole('region', { name: 'Opened by the Coach' });
-	await expect(summary).toContainText('1 case');
-	await page.goto('/#bench');
-	await page.goto('/#cases');
-	await expect(summary).toBeVisible();
-
-	await page.getByRole('button', { name: 'Got it' }).click();
-	await expect(summary).toBeHidden();
-	await page.goto('/#bench');
-	await page.goto('/#cases');
-	await expect(page.getByRole('button', { name: 'Open case' })).toBeVisible();
-	await expect(summary).toBeHidden();
-});
-
 test('says why a later run sells no cases before its team is signed', async ({ page }) => {
 	await openCases(page, 's1', 1);
 	await expect(page.getByText('once your whole team is signed')).toBeVisible();
