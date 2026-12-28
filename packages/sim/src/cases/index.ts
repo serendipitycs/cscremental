@@ -7,13 +7,15 @@ import { hasTreeUnlock } from '../tree/index.ts';
 import { dropCopies } from './drops.ts';
 import { RANGE_CASES } from './numbers.ts';
 import { casePrice, newestCase } from './price.ts';
+import { caseStock } from './stock.ts';
 
 export { dropChances, type DropChance } from './drops.ts';
-export { RANGE_CASES } from './numbers.ts';
+export { RANGE_CASES, RESTOCK_SECONDS } from './numbers.ts';
 export { casePrice } from './price.ts';
+export { caseStock, ticksUntilRestock } from './stock.ts';
 
 export type CaseCommand =
-	/** Adds to `unopenedCases`. */
+	/** Adds to `unopenedCases`. It is `unavailable` for more than `caseStock`. */
 	| { readonly type: 'buyCases'; readonly caseId: string; readonly count: number }
 	/** More than one at a time needs the `bulkOpening` unlock. */
 	| { readonly type: 'openCases'; readonly caseId: string; readonly count: number };
@@ -40,6 +42,7 @@ export const caseRules: FeatureRules<CaseCommand> = {
 			if (!isPositiveCount(count)) return 'unavailable';
 			const price = casePrice(state, rules.content, caseId, count);
 			if (!price) return 'locked';
+			if (count > (caseStock(state) ?? Infinity)) return 'unavailable';
 			const { run } = state;
 			if (run.money.lt(price)) return 'too-expensive';
 			const paid = {

@@ -260,7 +260,7 @@ export const samples = {
 			circuitStartTick: 4300,
 			cupsWon: 7,
 			activeCup: { elapsedTicks: 300 },
-			casesBought: 18,
+			casesBought: 6,
 			recruits: team(1420, [1, 1, 1, 1, 1]),
 			player: { seat: 'sniper', isIn: false },
 		},

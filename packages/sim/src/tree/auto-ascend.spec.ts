@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { content } from '../content.fixture.ts';
-import { createEngine } from '../engine.ts';
+import { createEngine, FEATURES } from '../engine.ts';
 import type { GameEvent } from '../events.ts';
 import { num } from '../num.ts';
 import type { FeatureRules, Refusal, Rules } from '../rules.ts';
@@ -113,3 +113,22 @@ it('never reports a manual ascension as automatic', () => {
 	deliver(samples.newTeam);
 	expect(events.map(({ type }) => type)).toEqual(['ascended']);
 });
+
+it.each([
+	[9, 0],
+	[20, (CIRCUIT * 10) / 2],
+	[45, CIRCUIT * 10],
+])(
+	'ascends with the real rules after %s minutes, and pays what the run built up',
+	(min, renown) => {
+		const slow = winAfter(SLOW);
+		const tick = min * 60 * TICKS_PER_SECOND;
+		const run = { ...slow.run, tick, circuitStartTick: tick - SLOW, cupsWon: 20 };
+		const { rules, events, deliver } = createEngine(content, FEATURES);
+		rules.emit({ type: 'slowCupWon', circuit: CIRCUIT });
+		const next = deliver({ ...slow, run: { ...run, circuit: CIRCUIT + 1 } });
+		expect(next.permanent.ascensions).toBe(slow.permanent.ascensions + 1);
+		expect(next.permanent.renown.sub(slow.permanent.renown).toNumber()).toBe(renown);
+		expect(events.map(({ type }) => type)).toContain('autoAscended');
+	},
+);

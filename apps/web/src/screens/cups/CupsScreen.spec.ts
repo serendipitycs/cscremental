@@ -1,3 +1,4 @@
+import { TICKS_PER_SECOND, type GameState } from '@cscremental/sim';
 import { sampleContent as content, samples, type SampleName } from '@cscremental/sim/samples';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -9,10 +10,12 @@ import { CupsScreen } from './CupsScreen.tsx';
 // Rendering to text can't read the settings of a browser.
 vi.mock('../../ui/settings.ts', () => ({ useSettings: () => ({ notation: 'standard' }) }));
 
-function show(name: SampleName): string {
+const show = (name: SampleName): string => render(samples[name]);
+
+function render(state: GameState): string {
 	const snapshot = { savedAt: null, saveError: null, stopped: false };
 	const props: ScreenProps = {
-		snapshot: { ...snapshot, state: samples[name] },
+		snapshot: { ...snapshot, state },
 		content,
 		dispatch: () => ({ ok: false, reason: 'unavailable' }),
 		subscribeToEvents: () => () => {},
@@ -29,6 +32,35 @@ describe('CupsScreen', () => {
 		const html = show('twoRecruits');
 		expect(html).toContain('Opens when you win the trio-cup');
 		expect(html).toContain('2 of 5 signed');
+	});
+});
+
+describe('what ascending pays in a later run', () => {
+	/** Between two cups, where the next goal also mentions ascending. */
+	const showAfter = (minutes: number): string => {
+		const tick = minutes * 60 * TICKS_PER_SECOND;
+		const run = { ...samples.lateGame.run, tick, activeCup: null };
+		return render({ ...samples.lateGame, run }).replace(/<[^>]*>/g, '');
+	};
+
+	it('says when Renown starts, and never offers to ascend for none', () => {
+		const text = showAfter(4);
+		expect(text).toContain('Ascending pays Renown in 6m 00s.');
+		expect(text).toContain('full in 26m 00s');
+		expect(text).not.toContain('ascend now');
+		expect(showAfter(10)).not.toContain('ascend now');
+	});
+
+	it('says what it pays now and when it is full', () => {
+		const text = showAfter(26);
+		expect(text).toContain('Or ascend now for 584 Renown. It pays in full in 4m 00s.');
+		expect(text).toContain('730 Renown when full');
+	});
+
+	it('says only the amount once it is full', () => {
+		const text = showAfter(30);
+		expect(text).toContain('Or ascend now for 730 Renown.');
+		expect(text).not.toMatch(/full in|when full/);
 	});
 });
 

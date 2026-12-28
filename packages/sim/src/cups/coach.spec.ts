@@ -95,7 +95,7 @@ function watch(state: GameState, refuse: (command: Command) => boolean = () => f
 			if (command.type === 'buyCases') {
 				const price = market.cases[command.caseId]!;
 				market.cases[command.caseId] = price * 2.5;
-				return pay(before, price);
+				return pay(before, price, { casesBought: before.run.casesBought + command.count });
 			}
 			if (command.type === 'buySource') {
 				const level = (sourceLevels[command.circuit] ?? 0) + 1;
@@ -264,4 +264,16 @@ it('buys cases while they cost little compared with the income', () => {
 	market.cases = { box: 7e8 };
 	const rich = { upgradeLevels: maxedAim, money: num(1e9) };
 	expect(typesOf(watch(coached({ run: rich })))).toEqual(['train']);
+});
+
+it('buys only the cases in stock in a later run', () => {
+	market.cases = { box: 1e5 };
+	const bought = (seconds: number, casesBought: number) => {
+		const run = { upgradeLevels: maxedAim, tick: seconds * TICKS_PER_SECOND, casesBought };
+		const commands = watch(coached({ run, permanent: { ascensions: 1 } }));
+		return commands.filter(({ type }) => type === 'buyCases').length;
+	};
+	const { RESTOCK_SECONDS } = cases;
+	expect(bought(RESTOCK_SECONDS * 5 - 1, 4)).toBe(0);
+	expect(bought(RESTOCK_SECONDS * 5, 4)).toBe(1);
 });

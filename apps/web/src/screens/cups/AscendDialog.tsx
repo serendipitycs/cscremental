@@ -2,7 +2,7 @@ import type { Content } from '@cscremental/content';
 import { RENOWN_PER_CIRCUIT, type GameState } from '@cscremental/sim';
 import { useEffect, useRef, useState } from 'react';
 import { useFormat } from '../../ui/use-format.ts';
-import { ascensionSummary, type AscensionLine } from './ascension.ts';
+import { ascensionSummary, payoutProgress, type AscensionLine } from './ascension.ts';
 
 interface Props {
 	state: GameState;
@@ -18,7 +18,12 @@ export function AscendDialog({ state, content, onConfirm, onCancel }: Props) {
 	const { whole } = format;
 	const dialog = useRef<HTMLDialogElement>(null);
 	const [refused, setRefused] = useState(false);
-	const { lost, kept, renown, circuit, renownAfter } = ascensionSummary(state, content, format);
+	const { lost, kept, renown, fullRenown, circuit, renownAfter } = ascensionSummary(
+		state,
+		content,
+		format,
+	);
+	const progress = payoutProgress(state);
 
 	useEffect(() => {
 		if (!dialog.current?.open) dialog.current?.showModal();
@@ -36,9 +41,18 @@ export function AscendDialog({ state, content, onConfirm, onCancel }: Props) {
 				<section className="cups-pays">
 					<h3>You get</h3>
 					<p className="amount">+{whole(renown)} Renown</p>
+					{progress && (
+						<p>
+							{progress.startsIn
+								? `Too early for Renown: this run starts to pay in ${progress.startsIn}. `
+								: 'Waiting pays more. '}
+							This circuit pays {whole(fullRenown)} Renown after another {progress.fullIn} of play.
+						</p>
+					)}
 					<p className="muted">
-						{RENOWN_PER_CIRCUIT} for each circuit number, and you finished Circuit {circuit}. You go
-						from {whole(state.permanent.renown)} to {whole(renownAfter)} Renown.
+						{RENOWN_PER_CIRCUIT} for each circuit number, and you finished Circuit {circuit}.
+						{progress && renown.gt(0) && ' You get part of it now.'} You go from{' '}
+						{whole(state.permanent.renown)} to {whole(renownAfter)} Renown.
 					</p>
 					<p className="muted">All five seats open at once, and signing the new team is free.</p>
 				</section>
@@ -62,7 +76,7 @@ export function AscendDialog({ state, content, onConfirm, onCancel }: Props) {
 					Not yet
 				</button>
 				<button type="button" className="primary" onClick={() => setRefused(!onConfirm())}>
-					Ascend for {whole(renown)} Renown
+					{renown.gt(0) ? `Ascend for ${whole(renown)} Renown` : 'Ascend without Renown'}
 				</button>
 			</footer>
 		</dialog>

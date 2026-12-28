@@ -1,6 +1,6 @@
 import { buildContent } from '@cscremental/content';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { renownOnAscend } from '../ascend/index.ts';
+import { fullRenownOnAscend, renownOnAscend } from '../ascend/index.ts';
 import { applyCommand } from '../commands.ts';
 import { content, contentFiles } from '../content.fixture.ts';
 import { createEngine } from '../engine.ts';
@@ -138,7 +138,9 @@ describe('placing a new team', () => {
 			{ ...state, run: { ...state.run, cupsWon: 1 } },
 			{ type: 'circuitWon', circuit: 46, isNewBest: false, newCircuits: 0 },
 		).state;
-		expect(renownOnAscend(next, content).toNumber()).toBe(460);
+		expect(fullRenownOnAscend(next, content).toNumber()).toBe(460);
+		const later = { ...next, run: { ...next.run, tick: 20 * 60 * TICKS_PER_SECOND } };
+		expect(renownOnAscend(later, content).toNumber()).toBe(230);
 	});
 });
 
@@ -229,7 +231,7 @@ it('raises only what the free levels of sources earn with a stronger start', () 
 
 /** A whole run without input, with item power like that of a player around ascension 100. */
 it(
-	'climbs in about ten minutes, and buys about 25 cases in the whole run',
+	'climbs in about ten minutes, and buys about 19 cases in the whole run',
 	{ timeout: 60_000 },
 	() => {
 		giveItems([41, 55, 75, 88, 98]);
@@ -242,11 +244,14 @@ it(
 		});
 		const placed: { readonly circuit: number; readonly minute: number }[] = [];
 		let ended: RunState | null = null;
-		for (let minute = 1; !ended && minute <= 90; minute++) {
-			const result = advance(state, content, 60 * TICKS_PER_SECOND);
+		let casesAtFirstCup: number | null = null;
+		for (let second = 1; !ended && second <= 90 * 60; second++) {
+			const minute = Math.ceil(second / 60);
+			const result = advance(state, content, TICKS_PER_SECOND);
 			state = result.state;
 			for (const event of result.events) {
 				if (event.type === 'teamPlaced' && !ended) placed.push({ circuit: event.circuit, minute });
+				if (event.type === 'cupWon') casesAtFirstCup ??= state.run.casesBought;
 				if (event.type === 'ascended') ended ??= event.previousRun;
 			}
 		}
@@ -254,9 +259,13 @@ it(
 		expect(placed.at(-1)!.minute).toBeGreaterThanOrEqual(7);
 		expect(placed.at(-1)!.minute).toBeLessThanOrEqual(14);
 
-		// The model buys 25. With case prices that stay at the first placement, it buys 361.
+		// Without the limited stock, the first cup came with 18 to 20 cases already bought, so ending
+		// each run there was by far the fastest way to collect them.
+		expect(casesAtFirstCup).toBeLessThanOrEqual(2);
+
+		// The model buys 19. With case prices that stay at the first placement, it buys 361.
 		expect(ended?.startCircuit).toBe(94);
-		expect(ended?.casesBought).toBeGreaterThanOrEqual(20);
-		expect(ended?.casesBought).toBeLessThanOrEqual(30);
+		expect(ended?.casesBought).toBeGreaterThanOrEqual(16);
+		expect(ended?.casesBought).toBeLessThanOrEqual(24);
 	},
 );

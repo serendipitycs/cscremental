@@ -44,6 +44,13 @@
 	grid-column: 1 / -1;
 }
 
+.case-stock small {
+	display: block;
+	max-width: 26rem;
+	margin-top: 0.25rem;
+	font-size: 0.875rem;
+}
+
 .case-stand .error:empty {
 	display: none;
 }
