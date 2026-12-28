@@ -6,6 +6,7 @@ import type { GameEvent } from '../events.ts';
 import { num } from '../num.ts';
 import { nextUint32, seedRng } from '../rng.ts';
 import { SLOTS, type GameState, type OwnedCopy, type Stars } from '../state.ts';
+import { tourFiles } from '../tours/tours.fixture.ts';
 import { MAX_STARS, spareItems, type ItemCommand } from './index.ts';
 import {
 	after,
@@ -311,17 +312,8 @@ describe('spare copies', () => {
 		expect(exchange(30, 'ghost')).toEqual(refusal('unknown-id'));
 
 		const id = 'harbor-blade';
-		const seasonal = buildContent({
-			...contentFiles,
-			[`items/${id}.json`]: {
-				id,
-				name: id,
-				description: id,
-				rarity: 'purple',
-				slot: 'blade',
-				seasonId: 'harbor',
-			},
-		});
+		const seasonal = buildContent({ ...contentFiles, ...tourFiles });
+		expect(seasonal.items.get(id)).toMatchObject({ rarity: 'purple', seasonId: 'harbor' });
 		expect(spareItems(seasonal, 'blue')).not.toContain(id);
 		expect(spareItems(seasonal, 'blue')).toHaveLength(5);
 	});

@@ -3,9 +3,12 @@ import {
 	aimUpgradeSchema,
 	aliasFileSchema,
 	caseSchema,
+	contractSchema,
 	cupSchema,
 	itemSchema,
 	roleSchema,
+	SEASON_WEEKS,
+	seasonSchema,
 	seatSchema,
 	targetTypeSchema,
 	traitSchema,
@@ -13,9 +16,11 @@ import {
 	type AimUpgrade,
 	type Alias,
 	type Case,
+	type Contract,
 	type Cup,
 	type Item,
 	type Role,
+	type Season,
 	type Seat,
 	type TargetType,
 	type Trait,
@@ -23,8 +28,8 @@ import {
 } from './schema.ts';
 
 /**
- * Every host sees the same order: seats and cups iterate in the order the first run opens them, and
- * the other maps by id.
+ * Every host sees the same order: seats and cups iterate in the order the first run opens them,
+ * seasons by their first day, and the other maps by id.
  */
 export interface Content {
 	readonly items: ReadonlyMap<string, Item>;
@@ -36,6 +41,8 @@ export interface Content {
 	readonly aliases: ReadonlyMap<string, Alias>;
 	readonly targets: ReadonlyMap<TargetType['id'], TargetType>;
 	readonly tree: ReadonlyMap<string, TreeNode>;
+	readonly contracts: ReadonlyMap<string, Contract>;
+	readonly seasons: ReadonlyMap<string, Season>;
 }
 
 /** Parsed JSON keyed by path relative to the data directory, such as `items/my-item.json`. */
@@ -61,11 +68,16 @@ const KINDS = [
 	'recruits/traits',
 	'targets',
 	'tree',
+	'contracts',
+	'seasons',
 ];
 const ALIAS_FILE = 'recruits/aliases.json';
 
 /** Three offers, plus the alias that is skipped because it was signed in the last run. */
 const MIN_ALIASES_PER_ROLE = 4;
+
+/** Six can wait, and swapping one of them needs another that isn't waiting yet. */
+const MIN_STEADY_DAILIES = 7;
 
 /** Validates every file and every cross-reference, and reports all problems at once. */
 export function buildContent(files: ContentFiles): Content {
@@ -129,6 +141,8 @@ export function buildContent(files: ContentFiles): Content {
 		aliases: parseAliases(),
 		targets: parseKind('targets', targetTypeSchema),
 		tree: parseKind('tree', treeNodeSchema),
+		contracts: parseKind('contracts', contractSchema),
+		seasons: parseKind('seasons', seasonSchema, byStart),
 	};
 
 	// Broken files would show up again here as unknown ids, so references wait for clean files.
@@ -151,6 +165,11 @@ function byId(a: { id: string }, b: { id: string }): number {
 
 function byOrder(a: { id: string; order: number }, b: { id: string; order: number }): number {
 	return a.order - b.order || byId(a, b);
+}
+
+/** Dates such as "2027-01-11" sort as text. */
+function byStart(a: Season, b: Season): number {
+	return a.startsOn === b.startsOn ? byId(a, b) : a.startsOn < b.startsOn ? -1 : 1;
 }
 
 function findRepeated<T>(values: readonly T[]): Set<T> {
@@ -198,6 +217,8 @@ function findReferenceIssues(content: Content): string[] {
 		...findRequirementIssues('tree', 'node', content.tree),
 		...findFirstRunDeadEnds(content),
 		...findAliasIssues([...content.aliases.values()]),
+		...findContractIssues(content),
+		...findSeasonIssues(content),
 	);
 	return issues;
 }
@@ -264,6 +285,73 @@ function findAliasIssues(aliases: readonly Alias[]): string[] {
 		}
 	}
 	return issues;
+}
+
+/** Every day needs enough to deal, also between seasons and for players who don't aim. */
+function findContractIssues({ contracts, seasons }: Content): string[] {
+	const issues: string[] = [];
+	for (const { id, seasonId } of contracts.values()) {
+		if (seasonId !== undefined && !seasons.has(seasonId)) {
+			issues.push(`contracts/${id}.json: unknown season "${seasonId}"`);
+		}
+	}
+
+	// Contracts are optional, so that small sets of test content don't need any.
+	if (contracts.size === 0) return issues;
+	const steady = [...contracts.values()].filter((contract) => !needsSeason(contract));
+	const dailies = steady.filter(({ cadence, type }) => cadence === 'daily' && type !== 'range');
+	if (dailies.length < MIN_STEADY_DAILIES) {
+		issues.push(
+			`contracts: ${dailies.length} daily ones work without aiming and without a season, and the game needs ${MIN_STEADY_DAILIES}`,
+		);
+	}
+	if (!steady.some(({ cadence }) => cadence === 'weekly')) {
+		issues.push('contracts: no weekly one works without a season');
+	}
+	return issues;
+}
+
+function needsSeason({ seasonId, goal }: Contract): boolean {
+	const usesTour =
+		goal.kind === 'tourCups' || (goal.kind === 'cupsWearing' && goal.wearing === 'tourItem');
+	return seasonId !== undefined || usesTour;
+}
+
+function findSeasonIssues({ seasons, contracts, cases, items }: Content): string[] {
+	const issues: string[] = [];
+	for (const { id, seasonId } of items.values()) {
+		if (seasonId !== undefined && !seasons.has(seasonId)) {
+			issues.push(`items/${id}.json: unknown season "${seasonId}"`);
+		}
+	}
+
+	let previous: Season | null = null;
+	for (const season of seasons.values()) {
+		const file = `seasons/${season.id}.json`;
+		if (previous && daysBetween(previous.startsOn, season.startsOn) < SEASON_WEEKS * 7) {
+			issues.push(`${file}: starts before "${previous.id}" ends`);
+		}
+		previous = season;
+
+		if (!cases.has(season.caseId)) issues.push(`${file}: unknown case "${season.caseId}"`);
+		for (const id of findRepeated(season.weeklies)) {
+			issues.push(`${file}: weekly contract "${id}" is listed twice`);
+		}
+		for (const id of new Set(season.weeklies)) {
+			const contract = contracts.get(id);
+			if (!contract) issues.push(`${file}: unknown contract "${id}"`);
+			else if (contract.cadence !== 'weekly') issues.push(`${file}: "${id}" is not weekly`);
+			else if (contract.seasonId !== undefined && contract.seasonId !== season.id) {
+				issues.push(`${file}: "${id}" belongs to another season`);
+			}
+		}
+	}
+	return issues;
+}
+
+function daysBetween(from: string, to: string): number {
+	// Dates without a time are read as UTC, where every day has 24 hours.
+	return (Date.parse(to) - Date.parse(from)) / (24 * 60 * 60 * 1000);
 }
 
 type Requiring = ReadonlyMap<string, { readonly id: string; readonly requires: readonly string[] }>;
