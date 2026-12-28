@@ -1,0 +1,82 @@
+import type { Content } from '@cscremental/content';
+import { RENOWN_PER_CIRCUIT, type GameState } from '@cscremental/sim';
+import { useEffect, useRef, useState } from 'react';
+import { useFormat } from '../../ui/use-format.ts';
+import { ascensionSummary, type AscensionLine } from './ascension.ts';
+
+interface Props {
+	state: GameState;
+	content: Content;
+	/** Returns false when the game refused. */
+	onConfirm: () => boolean;
+	onCancel: () => void;
+}
+
+/** Shows what ascending costs and pays, with the numbers of this moment, before it happens. */
+export function AscendDialog({ state, content, onConfirm, onCancel }: Props) {
+	const { amount } = useFormat();
+	const dialog = useRef<HTMLDialogElement>(null);
+	const [refused, setRefused] = useState(false);
+	const { lost, kept, renown, circuit, renownAfter } = ascensionSummary(state, content, amount);
+
+	useEffect(() => {
+		if (!dialog.current?.open) dialog.current?.showModal();
+	}, []);
+
+	return (
+		<dialog
+			ref={dialog}
+			className="cups-dialog"
+			aria-labelledby="cups-dialog-title"
+			onClose={onCancel}
+		>
+			<div className="cups-dialog-body">
+				<h2 id="cups-dialog-title">Ascend and start a new run?</h2>
+				<section className="cups-pays">
+					<h3>You get</h3>
+					<p className="amount">+{amount(renown)} Renown</p>
+					<p className="muted">
+						{RENOWN_PER_CIRCUIT} for each circuit number, and you finished Circuit {circuit}. You go
+						from {amount(state.permanent.renown)} to {amount(renownAfter)} Renown.
+					</p>
+					<p className="muted">All five seats open at once, and signing the new team is free.</p>
+				</section>
+				<div className="cups-dialog-lists">
+					<section className="cups-lost">
+						<h3>You lose</h3>
+						<Lines lines={lost} />
+					</section>
+					<section className="cups-kept">
+						<h3>You keep</h3>
+						<Lines lines={kept} />
+					</section>
+				</div>
+			</div>
+			<footer>
+				<p className={refused ? 'error' : 'muted'} role={refused ? 'alert' : undefined}>
+					{refused ? 'That didn’t work, and nothing changed.' : 'This can’t be undone.'}
+				</p>
+				{/* Closing it this way gives the focus back to the button that opened it. */}
+				<button type="button" onClick={() => dialog.current?.close()}>
+					Not yet
+				</button>
+				<button type="button" className="primary" onClick={() => setRefused(!onConfirm())}>
+					Ascend for {amount(renown)} Renown
+				</button>
+			</footer>
+		</dialog>
+	);
+}
+
+function Lines({ lines }: { lines: readonly AscensionLine[] }) {
+	return (
+		<dl>
+			{lines.map(({ label, detail }) => (
+				<div key={label}>
+					<dt>{label}</dt>
+					<dd className="muted">{detail}</dd>
+				</div>
+			))}
+		</dl>
+	);
+}
