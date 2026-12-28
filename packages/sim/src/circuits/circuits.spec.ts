@@ -152,10 +152,10 @@ describe('income sources', () => {
 
 describe('the bonus for circuits', () => {
 	it('is 1.5 times for each endless circuit behind the team, skipped or won', () => {
-		expect(circuitMultiplier(samples.fullTeam).toNumber()).toBe(1);
-		expect(circuitMultiplier(samples.readyToAscend).toNumber()).toBe(1);
+		expect(circuitMultiplier(samples.fullTeam, content).toNumber()).toBe(1);
+		expect(circuitMultiplier(samples.readyToAscend, content).toNumber()).toBe(1);
 		const placed = change(samples.newTeam, { circuit: 26, startCircuit: 26 });
-		expectAmount(circuitMultiplier(placed), 1.5 ** 24);
+		expectAmount(circuitMultiplier(placed, content), 1.5 ** 24);
 	});
 
 	it('raises what sources earn for the team', () => {

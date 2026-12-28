@@ -84,6 +84,10 @@ export function ascensionSummary(
 /** What still has to happen in this run before the player can ascend. */
 export function missingForAscension(state: GameState, content: Content): string {
 	const { circuit, cupsWon } = state.run;
+	// Where a later run starts, and so what it takes, is only known once the team is complete.
+	if (state.permanent.ascensions > 0 && recruitCount(state) < content.seats.size) {
+		return 'Sign your whole team first. Its strength decides where the run starts.';
+	}
 	// Later runs start above circuits that count as finished, so only the cup is missing.
 	if (completedCircuit(state, content) > 0) return 'Win one cup in this run to ascend.';
 	const cups = [...content.cups.values()];

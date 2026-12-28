@@ -30,7 +30,10 @@ export type Goal =
 	| { readonly kind: 'none' };
 
 export function nextGoal(state: GameState, content: Content): Goal {
-	const { run } = state;
+	const { run, permanent } = state;
+	// The endless circuits go on from here, but the first ascension opens the rest of the game.
+	if (permanent.ascensions === 0 && canAscend(state, content)) return { kind: 'ascend' };
+
 	const cup = nextCup(state, content);
 	if (cup && run.activeCup) {
 		return { kind: 'winCup', cup, waiting: cup.needsPlayer && !isShooting(state) };

@@ -21,7 +21,7 @@ describe('ascensionSummary', () => {
 		expect(lost['Your team']).toMatch(/^Sample_4, Sample_10, .* training and Caliber$/);
 		expect(lost.Cash).toBe('3.40B');
 		expect(lost['Aim upgrades']).toBe('48 levels');
-		expect(lost.Cups).toBe('6 wins in this run, and your place in Circuit 1');
+		expect(lost.Cups).toBe('6 wins in this run, and your place in Circuit 2');
 		expect(lost).toHaveProperty('Case price');
 	});
 
@@ -62,8 +62,13 @@ describe('missingForAscension', () => {
 	});
 
 	it('asks for one cup when a later run starts above finished circuits', () => {
+		const placed = withRun(samples.lateGame, { circuit: 26, startCircuit: 26, cupsWon: 0 });
+		expect(missingForAscension(placed, content)).toBe('Win one cup in this run to ascend.');
+	});
+
+	it('asks for the team in a later run, because nobody knows yet where it starts', () => {
 		expect(missingForAscension(samples.newTeam, content)).toBe(
-			'Win one cup in this run to ascend.',
+			'Sign your whole team first. Its strength decides where the run starts.',
 		);
 	});
 });

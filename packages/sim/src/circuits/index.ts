@@ -102,6 +102,7 @@ export function completedCircuit({ run }: GameState, content: Content): number {
  * What the endless circuits multiply team income by, including the ones that placement skipped.
  * `cupMultiplier` covers the cups in content.
  */
-export function circuitMultiplier({ run }: GameState): Num {
+export function circuitMultiplier({ run }: GameState, content: Content): Num {
+	void content;
 	return num(CIRCUITS.incomeMultiplier).pow(Math.max(0, run.circuit - 2));
 }
