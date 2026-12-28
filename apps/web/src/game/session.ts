@@ -23,7 +23,7 @@ import {
 	type GameState,
 	type Num,
 } from '@cscremental/sim';
-import { calendarDay, payUntil } from './paid-until.ts';
+import { calendarDay, payUntil, startOfDay } from './paid-until.ts';
 import { ShootingMeter, type RecentShooting } from './recent-shooting.ts';
 
 /** What the team earned while the game was closed or the device slept. */
@@ -133,26 +133,36 @@ export class GameSession {
 	};
 
 	/**
-	 * The clock reports all real time here first, and then plays the returned part with `passTime`.
-	 * After a long gap that is nothing, because the team was paid for time away instead. `milliseconds`
-	 * comes from a clock that nobody can change, but which stands still during sleep in some browsers.
+	 * The clock reports all real time here, and `passTime` plays it. After a long gap nothing is played,
+	 * because the team was paid for time away instead. `milliseconds` comes from a clock that nobody can
+	 * change, but which stands still during sleep in some browsers.
 	 */
-	takeRealTime(milliseconds: number): number {
-		if (this.#snapshot.stopped) return 0;
+	takeRealTime(
+		milliseconds: number,
+		passTime = (played: number): void => this.passTime(played),
+	): void {
+		if (this.#snapshot.stopped) return;
 		const now = this.#options.now();
 		const unpaid = now - this.#paidUntil;
 		if (unpaid > MAX_CATCH_UP_MILLISECONDS) {
 			this.#returnFromAway(now);
 			// If another tab took over during the sleep, this save fails and stops the session.
 			void this.save();
-			return 0;
+			return;
 		}
 		const stoodStill = unpaid - milliseconds > CLOCK_DIFFERENCE_MILLISECONDS;
 		const played = Math.min(stoodStill ? unpaid : milliseconds, MAX_CATCH_UP_MILLISECONDS);
 		// Moves on even while the clock is behind. Otherwise correcting it would pay this time again.
 		this.#paidUntil = payUntil(this.#paidUntil + played, now);
-		if (calendarDay(now) !== this.#today) this.#enterDay(now);
-		return played;
+		if (calendarDay(now) === this.#today) {
+			passTime(played);
+			return;
+		}
+		// What happened before midnight still counts for the day that ended, and maybe for its season.
+		const sinceMidnight = Math.min(now - startOfDay(now), played);
+		passTime(played - sinceMidnight);
+		this.#enterDay(now);
+		passTime(sinceMidnight);
 	}
 
 	passTime(milliseconds: number): void {
