@@ -484,6 +484,35 @@ describe('contract and season content', () => {
 		]);
 	});
 
+	it('rejects weekly contracts that need aiming or a Tour item, in a season and between them', () => {
+		const aiming = { type: 'range', goal: { kind: 'streak', target: 20 } };
+		const tourItem = {
+			type: 'loadout',
+			goal: { kind: 'cupsWearing', wearing: 'tourItem', target: 1 },
+		};
+		for (const seasonId of [undefined, 'one']) {
+			expect(
+				issuesOf({
+					...withSeasons(season('one', '2027-01-11')),
+					'contracts/week-1.json': weekly('week-1', { ...aiming, seasonId }),
+					'contracts/week-2.json': weekly('week-2', { ...tourItem, seasonId }),
+				}),
+			).toEqual([
+				"contracts/week-1.json: a weekly one can't need aiming",
+				"contracts/week-2.json: a weekly one can't need an item from the Tour",
+			]);
+		}
+	});
+
+	it('says the target of every shipped contract in its text', () => {
+		const { contracts } = loadContent();
+		expect(contracts.size).toBeGreaterThan(0);
+		for (const { description, goal } of contracts.values()) {
+			const shown = goal.kind === 'income' ? `${goal.target / 60} minutes` : `${goal.target}`;
+			expect(description).toMatch(new RegExp(`\\b${shown}\\b`));
+		}
+	});
+
 	it('rejects a goal that does not fit the type', () => {
 		const files = (change: object) => ({
 			...base,

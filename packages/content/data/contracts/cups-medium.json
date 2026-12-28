@@ -1,0 +1,11 @@
+{
+	"id": "cups-medium",
+	"name": "Hat Trick",
+	"description": "Win 3 cups.",
+	"cadence": "daily",
+	"type": "team",
+	"goal": {
+		"kind": "cups",
+		"target": 3
+	}
+}

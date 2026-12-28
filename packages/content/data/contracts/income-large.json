@@ -1,0 +1,11 @@
+{
+	"id": "income-large",
+	"name": "Good Business",
+	"description": "Earn what your team makes in 10 minutes. Earnings while away don't count.",
+	"cadence": "daily",
+	"type": "team",
+	"goal": {
+		"kind": "income",
+		"target": 600
+	}
+}
