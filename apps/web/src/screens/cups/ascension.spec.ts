@@ -58,7 +58,7 @@ describe('isConfirmingAscension', () => {
 	it('asks only after the player opened the dialog, and only while ascending is possible', () => {
 		expect(isConfirmingAscension(asked, readyToAscend, content)).toBe(true);
 		expect(isConfirmingAscension(null, readyToAscend, content)).toBe(false);
-		const oneCupLeft = withRun(readyToAscend, { cupsWon: 5 });
+		const oneCupLeft = withRun(readyToAscend, { circuit: 1, cupsWon: 5 });
 		expect(isConfirmingAscension(asked, oneCupLeft, content)).toBe(false);
 	});
 
