@@ -15,10 +15,11 @@ const content = loadContent();
 
 function playedGame(): GameState {
 	const base = createGameState('seed');
-	let state: GameState = { ...base, run: { ...base.run, money: num('123456.789') } };
+	let state: GameState = { ...base, run: { ...base.run, cupsWon: 1, money: num('123456.789') } };
 	for (const command of [
-		{ type: 'buyUpgrade', upgradeId: 'placeholder-passive' },
-		{ type: 'openCase', caseId: 'warmup-case' },
+		{ type: 'buyAimUpgrade', aimUpgradeId: 'hit-pay' },
+		{ type: 'buyCases', caseId: 'warmup-case', count: 1 },
+		{ type: 'openCases', caseId: 'warmup-case', count: 1 },
 	] as const) {
 		const result = applyCommand(state, content, command);
 		if (!result.ok) throw new Error(result.reason);

@@ -8,7 +8,6 @@ import { coachRules } from './cups/coach.ts';
 import { cupRules } from './cups/index.ts';
 import type { GameEvent } from './events.ts';
 import { itemRules } from './items/index.ts';
-import { placeholderRules } from './placeholder/index.ts';
 import { rangeRules } from './range/index.ts';
 import { recruitRules } from './recruits/index.ts';
 import type { FeatureRules, Refusal, Rules } from './rules.ts';
@@ -22,7 +21,6 @@ import { treeRules } from './tree/index.ts';
  * what is left once everything else has happened, and ascending by itself comes last.
  */
 export const FEATURES: readonly FeatureRules<never>[] = [
-	placeholderRules,
 	rangeRules,
 	recruitRules,
 	teamRules,
@@ -39,7 +37,6 @@ export const FEATURES: readonly FeatureRules<never>[] = [
 type Handler = (state: GameState, command: Command, rules: Rules) => GameState | Refusal;
 
 const handlers: FeatureRules<Command>['commands'] = {
-	...placeholderRules.commands,
 	...rangeRules.commands,
 	...recruitRules.commands,
 	...teamRules.commands,

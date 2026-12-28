@@ -10,21 +10,19 @@ export interface Target {
 
 /**
  * Every pacing target. Changing one is a major balance change, so it needs Sylvie's approval.
- *
- * The first run has no working items yet, so it takes a little longer than the design's 80 minutes.
  */
 export const TARGETS = {
 	typicalAscension: within(15, {
 		name: 'First ascension of a typical player, in minutes',
-		model: 88,
+		model: 80,
 	}),
 	idleAscension: within(15, {
 		name: 'First ascension of a player who idles once the team is full, in minutes',
-		model: 97,
+		model: 87,
 	}),
 	typicalSubOut: within(15, {
 		name: 'Subbing out unlocked for a typical player, in minutes',
-		model: 61,
+		model: 58,
 	}),
 	aimingShare: {
 		name: 'Part of the income from aiming around minute 30, for a typical player',
@@ -58,6 +56,11 @@ export const TARGETS = {
 export function within(percent: number, target: Pick<Target, 'name' | 'model'>): Target {
 	const margin = (target.model * percent) / 100;
 	return { ...target, min: target.model - margin, max: target.model + margin };
+}
+
+/** Drops and traits are luck, so one run may stray further from the model than the average. */
+export function forSingleRun({ name, model }: Target): Target {
+	return within(25, { name: `${name}, in a single run`, model });
 }
 
 export function exactly(target: Pick<Target, 'name' | 'model'>): Target {

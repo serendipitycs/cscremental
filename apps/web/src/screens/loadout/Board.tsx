@@ -1,8 +1,9 @@
 import {
-	copyPower,
 	num,
 	openSlots,
 	rankOf,
+	seatPower,
+	seatRarity,
 	SEATS,
 	slotPower,
 	SLOTS,
@@ -18,7 +19,7 @@ import type { Collection, Place } from './collection.ts';
 import { Glyph } from './Glyph.tsx';
 import type { PartProps } from './LoadoutScreen.tsx';
 import { seatName, SLOT_NAMES } from './names.ts';
-import { heldBack, rarityLimit } from './strength.ts';
+import { heldBack } from './strength.ts';
 
 interface Props extends PartProps {
 	readonly collection: Collection;
@@ -75,7 +76,7 @@ export function Board(props: Props) {
 function SeatTitle({ state, content, seat }: PartProps & { seat: SeatId }) {
 	const recruit = state.run.recruits[seat];
 	const { player } = state.run;
-	const limit = rarityLimit(state, seat);
+	const limit = seatRarity(state, seat);
 	return (
 		<div className="loadout-seat-title">
 			<h3>
@@ -138,12 +139,11 @@ function SlotButton(props: Props & Place) {
 	);
 }
 
-function SlotItem({ state, content, seat, copy }: PartProps & { seat: SeatId; copy: OwnedCopy }) {
+function SlotItem({ state, content, seat, slot, copy }: PartProps & Place & { copy: OwnedCopy }) {
 	const { multiplier } = useFormat();
 	const item = content.items.get(copy.itemId);
 	if (!item) return <span className="muted">Unknown item</span>;
-	const held = heldBack(state, content, seat, item.rarity);
-	const power = copyPower(copy, content, rarityLimit(state, seat));
+	const held = heldBack(state, content, seat, copy);
 	return (
 		<>
 			<ItemPlate item={item} />
@@ -155,7 +155,7 @@ function SlotItem({ state, content, seat, copy }: PartProps & { seat: SeatId; co
 						<RarityMark rarity={held.worksAs} />
 					</>
 				)}
-				{multiplier(num(power))}
+				{multiplier(num(seatPower(state, content, seat, slot)))}
 			</span>
 		</>
 	);

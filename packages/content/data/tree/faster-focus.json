@@ -1,0 +1,19 @@
+{
+	"id": "faster-focus",
+	"name": "Warm Hands",
+	"description": "Each level fills the Focus bar 10% faster.",
+	"branch": "range",
+	"cost": "10",
+	"repeat": {
+		"costGrowth": 2,
+		"maxLevel": 5
+	},
+	"requires": ["runner-targets"],
+	"modifiers": [
+		{
+			"stat": "focusGain",
+			"op": "multiply",
+			"value": "1.1"
+		}
+	]
+}

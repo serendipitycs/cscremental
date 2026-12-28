@@ -110,9 +110,9 @@ export function nodeRefusal(
 	return renown.lt(nodePrice(state, node)) ? 'too-expensive' : null;
 }
 
-/** The Renown for the next level. */
+/** The Renown for the next level. Always whole, because Renown is shown without decimals. */
 export function nodePrice(state: GameState, node: TreeNode): Num {
-	return levelPrice(node.cost, node.repeat?.costGrowth ?? 1, nodeLevel(state, node));
+	return levelPrice(node.cost, node.repeat?.costGrowth ?? 1, nodeLevel(state, node)).round();
 }
 
 export function treeModifiers(state: GameState, content: Content): ActiveModifier[] {

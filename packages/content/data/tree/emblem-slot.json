@@ -1,0 +1,9 @@
+{
+	"id": "emblem-slot",
+	"name": "Trophy Shelf",
+	"description": "Opens the Emblem slot for all five seats.",
+	"branch": "vault",
+	"cost": "60",
+	"requires": ["blade-slot"],
+	"opensSlot": "emblem"
+}

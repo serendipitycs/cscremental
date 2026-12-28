@@ -1,10 +1,10 @@
 import type { Item, Rarity } from '@cscremental/content';
-import { SPARES_PER_ITEM } from '@cscremental/sim';
+import { spareItems, SPARES_PER_ITEM } from '@cscremental/sim';
 import { useState } from 'react';
 import { ItemPlate } from '../../art/items/ItemPlate.tsx';
 import { stackKey } from './collection.ts';
 import { refusalText } from './equip.ts';
-import { exchangeItems, spareProgress } from './exchange.ts';
+import { spareProgress } from './exchange.ts';
 import type { PartProps, Selection } from './LoadoutScreen.tsx';
 import { SLOT_NAMES } from './names.ts';
 import { wearText } from './wear.ts';
@@ -20,6 +20,7 @@ export function SpareChoice({ state, content, dispatch, rarity, onSelect }: Prop
 	const [message, setMessage] = useState('');
 	const { count, bestWear } = state.permanent.spares[rarity];
 	const { ready } = spareProgress(count);
+	const items = spareItems(content, rarity).flatMap((id) => content.items.get(id) ?? []);
 
 	const choose = (item: Item) => {
 		const result = dispatch({ type: 'exchangeSpares', rarity, itemId: item.id });
@@ -42,7 +43,7 @@ export function SpareChoice({ state, content, dispatch, rarity, onSelect }: Prop
 				{message}
 			</p>
 			<ul className="loadout-choices">
-				{exchangeItems(content, rarity).map((item) => (
+				{items.map((item) => (
 					<li key={item.id}>
 						<button type="button" disabled={ready === 0} onClick={() => choose(item)}>
 							<ItemPlate item={item} decorative />

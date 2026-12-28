@@ -1,4 +1,5 @@
-import { formatWear, WEAR_BANDS, WEAR_DIGITS, wearBand, wearRange } from './wear.ts';
+import { WEAR_BANDS, wearBand } from '@cscremental/sim';
+import { formatWear, WEAR_DIGITS, wearRange } from './wear.ts';
 
 interface Props {
 	wear: number;

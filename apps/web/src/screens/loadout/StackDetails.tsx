@@ -1,4 +1,4 @@
-import { copyPower, num, type OwnedCopy, type Stars } from '@cscremental/sim';
+import { copyPower, MAX_STARS, num, wearBand, type OwnedCopy, type Stars } from '@cscremental/sim';
 import { useState } from 'react';
 import { useFormat } from '../../ui/use-format.ts';
 import { stackKey as keyOf, type Collection, type Stack } from './collection.ts';
@@ -8,7 +8,7 @@ import { Glyph } from './Glyph.tsx';
 import { ItemHeading } from './ItemHeading.tsx';
 import type { PartProps, Selection } from './LoadoutScreen.tsx';
 import { seatName } from './names.ts';
-import { wearBand, wearText } from './wear.ts';
+import { wearText } from './wear.ts';
 
 /** Rows added at a time. A stack can hold thousands of copies. */
 const PAGE = 40;
@@ -67,8 +67,8 @@ function OpenStack({ content, dispatch, collection, stack, onSelect }: Props & {
 
 			<div className="loadout-combine">
 				<h3>Combine</h3>
-				{stars === 5 ? (
-					<p className="muted">5 stars is the most an item can have.</p>
+				{stars === MAX_STARS ? (
+					<p className="muted">{MAX_STARS} stars is the most an item can have.</p>
 				) : next ? (
 					<>
 						<p className="muted">

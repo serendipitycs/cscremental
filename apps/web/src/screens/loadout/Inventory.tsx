@@ -1,5 +1,5 @@
 import { RARITIES, SLOTS } from '@cscremental/content';
-import { copyPower } from '@cscremental/sim';
+import { copyPower, wearBand } from '@cscremental/sim';
 import { memo, useId, useState } from 'react';
 import { ItemIcon } from '../../art/items/ItemIcon.tsx';
 import { ItemTile } from '../../ui/ItemTile.tsx';
@@ -7,7 +7,7 @@ import type { ScreenProps } from '../../ui/screens.ts';
 import { viewStacks, type Show, type Sort, type Stack, type View } from './collection.ts';
 import { Glyph } from './Glyph.tsx';
 import { SLOT_NAMES } from './names.ts';
-import { wearBand, wearText } from './wear.ts';
+import { wearText } from './wear.ts';
 
 const EVERYTHING: View = { slot: 'all', rarity: 'all', show: 'all', sort: 'rarity' };
 

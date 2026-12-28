@@ -34,7 +34,7 @@ interface GoalView {
 
 /** The first thing on the screen: what to do next, what it brings and how far away it is. */
 export function GoalPanel({ state, content, headingRef, onEnterCup, onAscend }: Props) {
-	const { amount, multiplier } = useFormat();
+	const { amount, multiplier, whole } = useFormat();
 	const goal = nextGoal(state, content);
 	const { title, text, rewards = [], meter, action } = describe();
 
@@ -122,7 +122,7 @@ export function GoalPanel({ state, content, headingRef, onEnterCup, onAscend }: 
 					? ' The Coach enters it as soon as you have the fee.'
 					: '';
 				const orAscend = canAscend(state, content)
-					? ` Or ascend now for ${amount(renownOnAscend(state, content))} Renown.`
+					? ` Or ascend now for ${whole(renownOnAscend(state, content))} Renown.`
 					: '';
 				return {
 					title: `Enter the ${cupName(cup, content)}`,
@@ -145,7 +145,7 @@ export function GoalPanel({ state, content, headingRef, onEnterCup, onAscend }: 
 				return {
 					title: 'Ascend',
 					text: 'This run is complete. Start over with a new team and Renown that you keep for good.',
-					rewards: [`+${amount(renownOnAscend(state, content))} Renown`],
+					rewards: [`+${whole(renownOnAscend(state, content))} Renown`],
 					action: (
 						<button type="button" className="primary" onClick={onAscend}>
 							See what changes

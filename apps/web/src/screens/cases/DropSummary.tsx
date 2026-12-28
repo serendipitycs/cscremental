@@ -1,11 +1,11 @@
 import type { Content } from '@cscremental/content';
-import type { OwnedCopy } from '@cscremental/sim';
+import { wearBand, type OwnedCopy } from '@cscremental/sim';
 import { useMemo, type ReactNode } from 'react';
 import { ItemIcon } from '../../art/items/ItemIcon.tsx';
 import { RarityMark } from '../../art/items/RarityMark.tsx';
 import { ItemTile } from '../../ui/ItemTile.tsx';
 import { summarize, type Drops, type DropStack } from './summary.ts';
-import { formatWear, wearBand } from './wear.ts';
+import { formatWear } from './wear.ts';
 
 interface Props {
 	drops: Drops;

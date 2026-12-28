@@ -21,7 +21,7 @@ interface Props {
 /** Everything about the selected node, and the only place to buy it. */
 export function NodePanel(props: Props) {
 	const { ref, info, state, content, onBuy, onLeave, onShowNode } = props;
-	const { amount, multiplier } = useFormat();
+	const { whole, multiplier } = useFormat();
 	const { node, level, maxLevel, price, missing, status } = info;
 	const { renown } = state.permanent;
 	const branchName = (id: string) => BRANCHES.find((branch) => branch.id === id)?.name;
@@ -88,7 +88,7 @@ export function NodePanel(props: Props) {
 					)}
 					{status === 'too-expensive' && (
 						<p className="muted">
-							<span className="number">{amount(price.sub(renown))}</span> more Renown needed
+							<span className="number">{whole(price.sub(renown))}</span> more Renown needed
 						</p>
 					)}
 				</div>
@@ -100,7 +100,7 @@ export function NodePanel(props: Props) {
 				) : (
 					<PriceButton
 						action={level > 0 ? `Buy the next level of ${node.name}` : `Buy ${node.name}`}
-						price={amount(price)}
+						price={whole(price)}
 						note="Renown"
 						disabled={status !== 'affordable'}
 						onClick={onBuy}

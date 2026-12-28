@@ -3,6 +3,7 @@ import {
 	openSlots,
 	RANKS,
 	RARITIES,
+	seatRarity,
 	SEATS,
 	type Rank,
 	type SeatId,
@@ -10,14 +11,14 @@ import {
 import { RarityMark } from '../../art/items/RarityMark.tsx';
 import type { Collection } from './collection.ts';
 import type { PartProps } from './LoadoutScreen.tsx';
-import { cupsText, rarityLimit } from './strength.ts';
+import { cupsText } from './strength.ts';
 
 /** What each rank makes usable, and what is waiting for it. */
 export function Ranks({ state, content, collection }: PartProps & { collection: Collection }) {
 	const signed = SEATS.filter((seat) => state.run.recruits[seat]);
 	const usable = (seat: SeatId, rank: Rank) => {
-		const limit = rarityLimit(state, seat);
-		return limit !== undefined && RARITIES.indexOf(limit) >= RARITIES.indexOf(rank.rarity);
+		const limit = seatRarity(state, seat);
+		return limit !== null && RARITIES.indexOf(limit) >= RARITIES.indexOf(rank.rarity);
 	};
 
 	const progress = (rank: Rank): string => {

@@ -47,6 +47,10 @@ function largeCollection(): GameState {
 			...fresh.permanent,
 			inventory,
 			nextCopyId: COPIES + 1,
+			spares: {
+				...fresh.permanent.spares,
+				blue: { count: 64, bestWear: 0.0312, laterWears: [0.2, 0.61] },
+			},
 			loadouts: {
 				...fresh.permanent.loadouts,
 				entry: {
@@ -96,6 +100,41 @@ test('opens a slot from the keyboard and returns to it', async ({ page }) => {
 	await page.keyboard.press('Escape');
 	await expect(details).toBeHidden();
 	await expect(slot).toBeFocused();
+});
+
+test('swaps a copy between two seats and pins it', async ({ page }) => {
+	await openLoadout(page);
+	const primary = (seat: string) =>
+		page.getByRole('region', { name: seat }).getByRole('button', { name: 'Primary' });
+	await expect(primary('Support')).toContainText('Empty');
+	await primary('Support').click();
+	const details = page.getByRole('complementary', { name: 'Details' });
+	await details.getByRole('button', { name: 'swap with Entry' }).click();
+	await expect(details).toContainText('Equipped and pinned.');
+	await expect(primary('Support')).toContainText('pinned');
+	await expect(primary('Entry')).toContainText('Empty');
+
+	await primary('Entry').click();
+	await expect(details.getByRole('button', { name: 'pinned by Support' })).toBeDisabled();
+});
+
+test('chooses several items for spare copies in a row', async ({ page }) => {
+	await openLoadout(page);
+	await page.getByRole('button', { name: 'Choose 2 items' }).click();
+	const details = page.getByRole('complementary', { name: 'Details' });
+	const blade = details.getByRole('button', { name: 'Purple Blade' });
+	await blade.click();
+	await expect(details).toContainText('wear 0.0312');
+	await expect(details).toContainText('their best wear, 0.2000');
+	await blade.click();
+	await expect(details.getByRole('button', { name: 'Combine 3' })).toBeVisible();
+	const inventory = page.locator('section').filter({ hasText: 'Inventory' });
+	await expect(inventory).toContainText('3,002 copies of 25 items');
+	await details.getByRole('button', { name: 'Close' }).click();
+	await expect(page.getByRole('progressbar', { name: 'blue' })).toHaveAttribute(
+		'aria-valuetext',
+		'4 / 30',
+	);
 });
 
 test.describe('on a phone', () => {

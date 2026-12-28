@@ -1,7 +1,6 @@
 import type { Content, Item, Rarity } from '@cscremental/content';
-import { RARITIES, type OwnedCopy } from '@cscremental/sim';
+import { RARITIES, wearBand, type OwnedCopy } from '@cscremental/sim';
 import { rarityRank } from './reveal.ts';
-import { wearBand } from './wear.ts';
 
 /** What came out of one or more cases. */
 export interface Drops {
