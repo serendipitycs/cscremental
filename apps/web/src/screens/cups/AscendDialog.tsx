@@ -42,8 +42,10 @@ export function AscendDialog({ state, content, onConfirm, onCancel }: Props) {
 					<p className="amount">+{amount(renown)} Renown</p>
 					{progress && (
 						<p>
-							Waiting pays more. This circuit pays {amount(fullRenown)} Renown after another{' '}
-							{progress.fullIn} of play.
+							{progress.startsIn
+								? `Too early for Renown: this run starts to pay in ${progress.startsIn}. `
+								: 'Waiting pays more. '}
+							This circuit pays {amount(fullRenown)} Renown after another {progress.fullIn} of play.
 						</p>
 					)}
 					<p className="muted">
