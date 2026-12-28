@@ -50,6 +50,14 @@ describe('GameSession', () => {
 		expect(savedParts(reopened)).toEqual(savedParts(session));
 	});
 
+	it('starts the idle wait again when the player is still there', async () => {
+		const session = await open();
+		session.passTime(1000);
+		expect(session.getSnapshot().state.session.idleTicks).toBe(10);
+		session.noteActivity();
+		expect(session.getSnapshot().state.session.idleTicks).toBe(0);
+	});
+
 	it('returns what a command did, and tells listeners about events', async () => {
 		const openCase = { type: 'openCases', caseId: 'warmup-case', count: 1 } as const;
 		const without = await open();

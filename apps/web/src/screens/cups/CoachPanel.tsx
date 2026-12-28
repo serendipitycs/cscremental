@@ -14,8 +14,8 @@ export function CoachPanel({ state, content }: { state: GameState; content: Cont
 			</header>
 			<p className="muted">
 				{coachUnlocked
-					? 'Buys upgrades, training and cases, and enters cups, at the prices you pay. You can still do any of it yourself, and opening the cases is up to you.'
-					: 'Joins for free when you first fill all five seats, and stays for good. Then he buys upgrades and training and enters cups for you.'}
+					? "Signs a new team if you don't choose anyone, buys upgrades, training and cases, and enters cups, at the prices you pay. You can still do any of it yourself, and opening the cases is up to you."
+					: 'Joins for free when you first fill all five seats, and stays for good. Then he signs new teams, buys upgrades and training, and enters cups for you.'}
 			</p>
 		</section>
 	);
