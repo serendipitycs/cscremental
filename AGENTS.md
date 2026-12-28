@@ -18,8 +18,9 @@ type checker enforce this.
   imports only types from `content`. Content is passed in as an argument.
 - **`packages/save`** turns game state into stored text and back. It knows nothing about rules.
 - **`packages/format`** turns amounts, gains and wait times into text for people. A setting
-  stores a key of `notations`, and `formatNum` and `formatMultiplier` take `notations[key]`. Never
-  format an amount anywhere else, and never save formatted text.
+  stores a key of `notations`, and `formatNum`, `formatWhole` and `formatMultiplier` take
+  `notations[key]`. Use `formatWhole` for what only comes whole, such as Renown. Never format an
+  amount anywhere else, and never save formatted text.
 - **`apps/web`** shows state and sends commands. It never calculates a price, income or drop itself.
 
 Packages export TypeScript source, and Node runs it directly. There is no build step between
