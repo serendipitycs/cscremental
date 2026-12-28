@@ -42,8 +42,11 @@ export interface Snapshot {
 	readonly stopped: boolean;
 	/** The item from the last opened case. */
 	readonly lastDropId: string | null;
-	/** Null when there is nothing to tell. Already paid, so showing it changes nothing. */
-	readonly timeAway: TimeAway | null;
+	/**
+	 * Null when there is nothing to tell. Already paid, so showing it changes nothing. Optional, so that
+	 * tests of other screens can leave it out.
+	 */
+	readonly timeAway?: TimeAway | null;
 }
 
 export interface SessionOptions {
