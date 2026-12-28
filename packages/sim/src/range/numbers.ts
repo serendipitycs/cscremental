@@ -19,8 +19,29 @@ export const RANGE = {
 	maxHitsPerSecond: 2.5,
 	/** What a full Focus bar adds to team income. Nothing may raise this. */
 	maxFocusBonus: 0.5,
+	/** What a body hit without a streak adds to the Focus bar. Pay and Focus get the same bonuses. */
+	focusPerHit: 0.025,
+	/**
+	 * What a full bar loses per second. A half full bar loses a quarter of it, because the loss follows
+	 * the square of the bar. That gives the levels of the pacing model: about 50% for a beginner, 80%
+	 * for a typical player and a full bar for an expert.
+	 */
+	focusLoss: 0.09,
+	/** The least the bar loses per second once the player stops shooting, so that it empties. */
+	idleFocusLoss: 0.05,
 	/** The player counts as shooting for this long after a shot. */
 	shootingSeconds: 3,
+	/** Between a target and the edge of the range. */
+	edgeGap: 2,
+} as const;
+
+/** What each way to aim changes. Pay per hit is the same for all. */
+export const AIM_MODES = {
+	mouse: { targetScale: 1, margin: 0, gap: 2, maxTargets: 5 },
+	/** `margin` is how far outside a target a tap still counts as a body hit. */
+	touch: { targetScale: 1.5, margin: 3, gap: 6, maxTargets: 3 },
+	/** Some lanes always stay empty, so pressing any key isn't enough. */
+	lanes: { targetScale: 1, margin: 0, gap: 0, maxTargets: 3 },
 } as const;
 
 /** Range units, which the screen scales to any size. (0, 0) is the top left corner. */

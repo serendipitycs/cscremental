@@ -1,0 +1,97 @@
+import { canAscend, num } from '@cscremental/sim';
+import { useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
+import type { ScreenProps } from '../../ui/screens.ts';
+import { useFormat } from '../../ui/use-format.ts';
+import { AscendDialog } from './AscendDialog.tsx';
+import { AscendPanel } from './AscendPanel.tsx';
+import { CoachPanel } from './CoachPanel.tsx';
+import { cupName, cupRewards } from './cup-text.ts';
+import { CupsPanel } from './CupsPanel.tsx';
+import { GoalPanel } from './GoalPanel.tsx';
+import { IncomePanel } from './IncomePanel.tsx';
+import { TrainingPanel } from './TrainingPanel.tsx';
+import './cups.css';
+
+const NEWS_MILLISECONDS = 10_000;
+
+export function CupsScreen(props: ScreenProps) {
+	const { snapshot, content, dispatch } = props;
+	const { state } = snapshot;
+	const [confirming, setConfirming] = useState(false);
+	const goal = useRef<HTMLHeadingElement>(null);
+	const news = useNews(props);
+	const mayAscend = canAscend(state, content);
+	const askToAscend = () => setConfirming(true);
+
+	return (
+		<div className="cups-screen">
+			<p className="cups-news" role="status">
+				{news}
+			</p>
+			<GoalPanel
+				state={state}
+				content={content}
+				headingRef={goal}
+				onEnterCup={() => dispatch({ type: 'enterCup' })}
+				onAscend={askToAscend}
+			/>
+			<div className="cups-main">
+				<IncomePanel state={state} content={content} />
+				<TrainingPanel state={state} content={content} dispatch={dispatch} />
+			</div>
+			<div className="cups-side">
+				<CupsPanel state={state} content={content} />
+				<AscendPanel state={state} content={content} onAscend={askToAscend} />
+				<CoachPanel state={state} content={content} />
+			</div>
+			{confirming && mayAscend && (
+				<AscendDialog
+					state={state}
+					content={content}
+					onConfirm={() => {
+						if (!dispatch({ type: 'ascend' }).ok) return false;
+						// Nothing outside the dialog can have the focus until it is gone.
+						flushSync(() => setConfirming(false));
+						goal.current?.focus();
+						return true;
+					}}
+					onCancel={() => setConfirming(false)}
+				/>
+			)}
+		</div>
+	);
+}
+
+/** The latest cup or ascension, for a few seconds. */
+function useNews({ snapshot, content, subscribeToEvents }: ScreenProps): string | null {
+	const { amount, multiplier } = useFormat();
+	const [news, setNews] = useState<{ readonly text: string } | null>(null);
+	const latest = useRef({ state: snapshot.state, amount, multiplier });
+
+	useEffect(() => {
+		latest.current = { state: snapshot.state, amount, multiplier };
+	});
+
+	useEffect(
+		() =>
+			subscribeToEvents((event) => {
+				const { state, amount, multiplier } = latest.current;
+				if (event.type === 'cupWon') {
+					const rewards = cupRewards(state, content, event.cupId, multiplier);
+					setNews({ text: [`${cupName(event, content)} won`, ...rewards].join(' · ') });
+				} else if (event.type === 'ascended') {
+					setNews({ text: `+${amount(num(event.renown))} Renown · A new run begins` });
+				}
+			}),
+		[subscribeToEvents, content],
+	);
+
+	useEffect(() => {
+		if (!news) return;
+		const timer = setTimeout(() => setNews(null), NEWS_MILLISECONDS);
+		return () => clearTimeout(timer);
+	}, [news]);
+
+	return news?.text ?? null;
+}
