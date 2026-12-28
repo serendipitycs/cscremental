@@ -340,7 +340,20 @@ function findSeasonIssues({ seasons, contracts, cases, items, cosmetics }: Conte
 		}
 	}
 
+	const seasonCases = new Set([...seasons.values()].map(({ caseId }) => caseId));
+	for (const { id, drops } of cases.values()) {
+		if (seasonCases.has(id)) continue;
+		for (const { itemId } of drops) {
+			const seasonId = items.get(itemId)?.seasonId;
+			if (seasonId === undefined) continue;
+			issues.push(
+				`cases/${id}.json: item "${itemId}" is from "${seasonId}", which sells another case`,
+			);
+		}
+	}
+
 	let previous: Season | null = null;
+	const givenBy = new Map<string, string>();
 	for (const season of seasons.values()) {
 		const file = `seasons/${season.id}.json`;
 		if (previous && daysBetween(previous.startsOn, season.startsOn) < SEASON_WEEKS * 7) {
@@ -389,6 +402,12 @@ function findSeasonIssues({ seasons, contracts, cases, items, cosmetics }: Conte
 		for (const id of findRepeated(given)) issues.push(`${file}: gives cosmetic "${id}" twice`);
 		for (const id of new Set(given)) {
 			if (!cosmetics.has(id)) issues.push(`${file}: unknown cosmetic "${id}"`);
+			const other = givenBy.get(id);
+			if (other !== undefined) issues.push(`${file}: "${other}" already gives cosmetic "${id}"`);
+			else givenBy.set(id, season.id);
+		}
+		if (!season.track.some(({ kind }) => kind === 'signatureLook')) {
+			issues.push(`${file}: its track has no signature look`);
 		}
 		for (const reward of season.track) {
 			if (reward.kind !== 'signatureLook') continue;

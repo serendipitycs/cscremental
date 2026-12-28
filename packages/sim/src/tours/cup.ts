@@ -8,7 +8,7 @@ import { currentSeason } from './schedule.ts';
 
 export interface NextTourCup {
 	readonly seasonId: string;
-	/** The same as for the next normal cup, with every discount. */
+	/** A share of the fee for the next normal cup, with every discount. */
 	readonly fee: Num;
 	readonly ticks: number;
 }
@@ -28,7 +28,11 @@ export function nextTourCup(state: GameState, content: Content): NextTourCup | n
 	const season = currentSeason(state, content);
 	const cup = nextCup(state, content);
 	if (!season || !cup || SEATS.some((seat) => !state.run.recruits[seat])) return null;
-	return { seasonId: season.id, fee: cup.fee, ticks: tourCupTicks(state, content) };
+	return {
+		seasonId: season.id,
+		fee: cup.fee.mul(TOURS.cupFeeShare),
+		ticks: tourCupTicks(state, content),
+	};
 }
 
 /** Why the Tour cup can't be entered right now, or null when it can. */

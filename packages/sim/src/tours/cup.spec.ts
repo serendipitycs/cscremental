@@ -4,7 +4,7 @@ import { content as plainContent } from '../content.fixture.ts';
 import { cupTicks, nextCup } from '../cups/index.ts';
 import { createEngine } from '../engine.ts';
 import type { GameEvent } from '../events.ts';
-import { num } from '../num.ts';
+import { num, type Num } from '../num.ts';
 import { samples } from '../samples.fixture.ts';
 import { SEATS, type GameState, type PermanentState, type RunState } from '../state.ts';
 import { advance } from '../tick.ts';
@@ -44,13 +44,26 @@ function almostWon(state: GameState, seasonId = 'harbor'): GameState {
 	return change(state, { run: { tourCup: { seasonId, elapsedTicks } } });
 }
 
+it('has a sample that shows the last ten seconds, with the time that its bonuses take off', () => {
+	const { elapsedTicks, ticks } = runningTourCup(tourSamples.tourCupAfterSeason, tourContent)!;
+	expect(ticks - elapsedTicks).toBe(10 * TICKS_PER_SECOND);
+});
+
 describe('entering the Tour cup', () => {
-	it('costs the same as the next normal cup, which it runs beside', () => {
+	it('costs a quarter of the next normal cup, which it runs beside', () => {
 		const { fee } = nextCup(start, tourContent)!;
 		const { state } = apply(start, ENTER);
-		expect(start.run.money.sub(state.run.money).div(fee).toNumber()).toBeCloseTo(1);
+		expect(start.run.money.sub(state.run.money).div(fee).toNumber()).toBeCloseTo(0.25);
 		expect(state.run.tourCup).toEqual({ seasonId: 'harbor', elapsedTicks: 0 });
 		expect(state.run.activeCup).toEqual(start.run.activeCup);
+	});
+
+	it('only needs its own fee, not that of the normal cup', () => {
+		const { fee } = nextTourCup(start, tourContent)!;
+		const withMoney = (money: Num) => change(start, { run: { money } });
+		expect(fee.lt(nextCup(start, tourContent)!.fee)).toBe(true);
+		expect(apply(withMoney(fee), ENTER).state.run.money.toNumber()).toBe(0);
+		expect(tourCupBlocker(withMoney(fee.mul(0.99)), tourContent)).toBe('too-expensive');
 	});
 
 	it('takes three minutes, or less with what shortens cups', () => {
