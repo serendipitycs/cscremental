@@ -12,6 +12,8 @@ import {
 const WINDOW_TICKS = 60 * TICKS_PER_SECOND;
 /** The averages only change this often, so that a time based on them can be read. */
 const SAMPLE_TICKS = 5 * TICKS_PER_SECOND;
+/** Covers a full magazine and its reload. The average before the first reload is too high. */
+const WARM_UP_TICKS = 10 * TICKS_PER_SECOND;
 /**
  * How long the averages stay after the last hit, so that players can still read the time on another
  * screen. A full Focus bar needs about as long to empty.
@@ -92,11 +94,12 @@ export class ShootingMeter {
 		const samples = [...this.#samples, { tick, paid: this.#paid }];
 		const start = samples.findLastIndex((sample) => tick - sample.tick >= WINDOW_TICKS);
 		this.#samples = samples.slice(Math.max(start, 0));
-		const first = this.#samples[0]!;
-		this.#recent = {
-			hitPay: this.#paid.sub(first.paid).div((tick - first.tick) / TICKS_PER_SECOND),
-			focus: this.#focusTicks / (tick - last.tick),
-		};
+		const focus = this.#focusTicks / (tick - last.tick);
 		this.#focusTicks = 0;
+
+		const first = this.#samples[0]!;
+		if (tick - first.tick < WARM_UP_TICKS) return;
+		const seconds = (tick - first.tick) / TICKS_PER_SECOND;
+		this.#recent = { hitPay: this.#paid.sub(first.paid).div(seconds), focus };
 	}
 }

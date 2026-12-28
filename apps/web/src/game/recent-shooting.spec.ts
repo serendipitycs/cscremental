@@ -69,6 +69,16 @@ describe('expectedIncome', () => {
 		expect(Math.max(...changes.map(Math.abs))).toBeLessThan(0.05);
 	});
 
+	it('waits for the first reload, so that the first estimate is not too high', async () => {
+		const { shoot, recent } = await openRange();
+		shoot(9);
+		expect(recent()).toBeNull();
+		shoot(2);
+		const first = recent()!.hitPay.toNumber();
+		shoot(60);
+		expect(first / recent()!.hitPay.toNumber()).toBeLessThan(1.1);
+	});
+
 	it('keeps up when a cup raises team income', async () => {
 		const { shoot, state, expected } = await openRange(smallTeam);
 		const { cupsWon } = state().run;
