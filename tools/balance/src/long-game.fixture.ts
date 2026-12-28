@@ -21,7 +21,7 @@ export function playSeeds(
 export function testHundredAscensions(scenario: ScenarioName, targets: LongGameTargets): void {
 	describe(`100 ascensions, ${scenario}`, () => {
 		const games = playSeeds(scenario, 6, HUNDRED_RUNS);
-		const runs = games.flatMap((game) => game.runs.slice(LATER_RUNS_FROM));
+		const runs = games.flatMap((game) => game.runs.slice(LATER_RUNS_FROM - 1));
 		const expectOnTarget = (target: Target, values: readonly number[]) =>
 			expect(describeMiss(target, average(values))).toBeNull();
 
@@ -60,9 +60,7 @@ export function testHundredAscensions(scenario: ScenarioName, targets: LongGameT
 		it('has as much to buy after 100 ascensions as after 20', () => {
 			const levels = (from: number, to: number) =>
 				average(
-					games.flatMap((game) =>
-						game.runs.slice(from - 1, to).map((run) => run.levelsBought),
-					),
+					games.flatMap((game) => game.runs.slice(from - 1, to).map((run) => run.levelsBought)),
 				);
 			const name = 'Levels bought per run, runs 91 to 100 compared with 21 to 30';
 			expectOnTarget(within(15, { name, model: 1 }), [levels(91, 100) / levels(21, 30)]);

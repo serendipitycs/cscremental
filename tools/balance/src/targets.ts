@@ -52,6 +52,57 @@ export const TARGETS = {
 	}),
 } satisfies Record<string, Target>;
 
+/** What 100 ascensions of one player should look like, on average over several seeds. */
+export interface LongGameTargets {
+	/** From ascension 5 on, like all but the circuits. */
+	readonly minutes: Target;
+	/** No single run may take longer. */
+	readonly longestMinutes: number;
+	readonly climbMinutes: Target;
+	readonly casesBought: Target;
+	/** The best circuit after so many runs. Luck moves the early ones most. */
+	readonly circuits: readonly (Target & { readonly run: number })[];
+}
+
+/**
+ * Proposed from measurements of the finished rules, and waiting for Sylvie's approval. `model` is what
+ * was measured here. The design's model came close, but its idle runs were shorter.
+ */
+export const LONG_GAME_TARGETS = {
+	typical: {
+		minutes: within(10, { name: 'Length of a later run, in minutes', model: 38.5 }),
+		longestMinutes: 80,
+		climbMinutes: within(15, { name: 'Minutes until everyone has the top rank', model: 7.9 }),
+		casesBought: within(10, { name: 'Cases bought per later run', model: 32.5 }),
+		circuits: [
+			bestCircuit(10, 62, 7),
+			bestCircuit(20, 75, 6),
+			bestCircuit(50, 90, 5),
+			bestCircuit(100, 101, 4),
+		],
+	},
+	idle: {
+		minutes: within(10, { name: 'Length of a later run, in minutes', model: 33.4 }),
+		longestMinutes: 60,
+		climbMinutes: within(15, { name: 'Minutes until everyone has the top rank', model: 8.25 }),
+		casesBought: within(10, { name: 'Cases bought per later run', model: 27.6 }),
+		circuits: [
+			bestCircuit(10, 51, 7),
+			bestCircuit(20, 66, 6),
+			bestCircuit(50, 83, 5),
+			bestCircuit(100, 94, 4),
+		],
+	},
+} satisfies Record<string, LongGameTargets>;
+
+/** Also proposed. How many times as fast as an idle player with the same tree anyone can be. */
+export const ACTIVE_LIMIT = 1.5;
+
+function bestCircuit(run: number, model: number, margin: number) {
+	const name = `Best circuit after ${run} runs`;
+	return { name, run, model, min: model - margin, max: model + margin };
+}
+
 /** Allows a value to be this many percent below or above the model. */
 export function within(percent: number, target: Pick<Target, 'name' | 'model'>): Target {
 	const margin = (target.model * percent) / 100;
