@@ -4,8 +4,10 @@ import {
 	casePrice,
 	caseStock,
 	countOf,
+	currentSeason,
 	dropChances,
 	hasTreeUnlock,
+	isTourCase,
 	RESTOCK_SECONDS,
 	SEATS,
 	ticksUntilRestock,
@@ -50,7 +52,12 @@ export function CasesScreen({ snapshot, content, dispatch }: ScreenProps) {
 		cases.find(({ id }) => waitingFor(id) > 0) ??
 		cases[0];
 	const waiting = chosen ? waitingFor(chosen.id) : 0;
-	// After the first ascension, this is the only thing that keeps cases off sale.
+	// The case of a past Tour can still be opened, but never bought again.
+	const isPastTour =
+		chosen !== undefined &&
+		isTourCase(content, chosen.id) &&
+		currentSeason(state, content)?.caseId !== chosen.id;
+	// After the first ascension, this is the only thing that keeps other cases off sale.
 	const needsTeam = permanent.ascensions > 0 && SEATS.some((seat) => run.recruits[seat] === null);
 	const canBulk = hasTreeUnlock(state, content, 'bulkOpening');
 	const perSecond = expectedIncome(snapshot, content);
@@ -199,8 +206,9 @@ export function CasesScreen({ snapshot, content, dispatch }: ScreenProps) {
 								);
 							})}
 						</div>
-						{needsTeam && <p className="muted">{SIGN_FIRST}</p>}
-						{stock !== null && restock !== null && (
+						{needsTeam && !isPastTour && <p className="muted">{SIGN_FIRST}</p>}
+						{isPastTour && <p className="muted">Only on sale during its Tour.</p>}
+						{!isPastTour && stock !== null && restock !== null && (
 							<p className="case-stock">
 								<strong className="number">{stock}</strong> in the shop. Next case in{' '}
 								<span className="number">{formatWait(restock / TICKS_PER_SECOND)}</span>
