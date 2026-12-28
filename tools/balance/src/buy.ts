@@ -2,11 +2,15 @@ import type { Content } from '@cscremental/content';
 import {
 	aimUpgradePrice,
 	bodyHitPay,
+	casePrice,
+	caseStock,
 	coachPick,
 	incomePerSecond,
 	nextCup,
+	openSources,
 	SEATS,
 	signingPrice,
+	sourcePrice,
 	trainingPrice,
 	type Command,
 	type CommandResult,
@@ -91,7 +95,33 @@ export function listOptions(
 			consider({ type: 'signRecruit', seat, offer }, price, true);
 		}
 	}
+	for (const circuit of openSources(state, content)) {
+		consider({ type: 'buySource', circuit, levels: 1 }, sourcePrice(state, content, circuit));
+	}
 	return options;
+}
+
+/**
+ * The cheapest case, when it costs at most 45 seconds of income. Null when none is on sale or the
+ * shop is empty. The Coach has the same limit, but while the player shoots he also counts what hits
+ * pay, so he buys a little sooner.
+ */
+export function caseToBuy(
+	state: GameState,
+	content: Content,
+): { readonly command: Command; readonly price: Num } | null {
+	if (caseStock(state) === 0) return null;
+	let cheapest: { readonly command: Command; readonly price: Num } | null = null;
+	for (const caseId of content.cases.keys()) {
+		const price = casePrice(state, content, caseId);
+		if (!price) continue;
+		if (!cheapest || price.lt(cheapest.price)) {
+			cheapest = { command: { type: 'buyCases', caseId, count: 1 }, price };
+		}
+	}
+	if (!cheapest) return null;
+	const income = incomePerSecond(state, content);
+	return cheapest.price.lte(income.team.add(income.focus).mul(45)) ? cheapest : null;
 }
 
 /** Null while a cup runs, or when the team is too small for the next one. */

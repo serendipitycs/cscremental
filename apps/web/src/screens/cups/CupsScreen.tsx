@@ -12,6 +12,7 @@ import { cupName, cupRewards } from './cup-text.ts';
 import { CupsPanel } from './CupsPanel.tsx';
 import { GoalPanel } from './GoalPanel.tsx';
 import { IncomePanel } from './IncomePanel.tsx';
+import { SourcesPanel } from './SourcesPanel.tsx';
 import { TrainingPanel } from './TrainingPanel.tsx';
 import './cups.css';
 
@@ -42,6 +43,7 @@ export function CupsScreen(props: ScreenProps) {
 			<div className="cups-main">
 				<IncomePanel state={state} content={content} />
 				<TrainingPanel {...{ state, content, perSecond, dispatch }} />
+				<SourcesPanel {...{ state, content, perSecond, dispatch }} />
 			</div>
 			<div className="cups-side">
 				<CupsPanel state={state} content={content} />

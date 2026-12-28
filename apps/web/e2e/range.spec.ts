@@ -24,6 +24,25 @@ async function centerOf(page: Page, part: 'head' | 'body') {
 	return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
 
+function boxesOverlap(
+	a: { x: number; y: number; width: number; height: number },
+	b: { x: number; y: number; width: number; height: number },
+) {
+	return a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
+}
+
+test('keeps the start hint off the targets', async ({ page }) => {
+	await openRange(page);
+	const hint = page.getByText('Click the targets. Heads pay double.');
+	await expect(hint).toBeVisible();
+	await expect(page.getByTestId('range-stage')).not.toContainText('Click the targets');
+	const hintBox = (await hint.boundingBox())!;
+	for (const target of await page.locator('[data-target]').all()) {
+		const box = await target.boundingBox();
+		if (box) expect(boxesOverlap(hintBox, box)).toBe(false);
+	}
+});
+
 test('pays for hits by mouse, and reloads an empty magazine', async ({ page }) => {
 	await openRange(page);
 	const money = page.getByTestId('money');
@@ -133,6 +152,18 @@ test.describe('on a phone', () => {
 		await expect(page.getByTestId('money')).toHaveText(amount(1));
 		const width = await page.evaluate(() => document.documentElement.scrollWidth);
 		expect(width).toBeLessThanOrEqual(390);
+	});
+
+	test('keeps the start hint off the targets', async ({ page }) => {
+		await openRange(page);
+		const hint = page.getByText('Tap the targets. Heads pay double.');
+		await expect(hint).toBeVisible();
+		await expect(page.getByTestId('range-stage')).not.toContainText('Tap the targets');
+		const hintBox = (await hint.boundingBox())!;
+		for (const target of await page.locator('[data-target]').all()) {
+			const box = await target.boundingBox();
+			if (box) expect(boxesOverlap(hintBox, box)).toBe(false);
+		}
 	});
 
 	test('says Steady Grip does not raise income once Focus is full', async ({ page }) => {

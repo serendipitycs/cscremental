@@ -11,7 +11,7 @@ import {
 	type PartProps,
 } from './recruit-view.ts';
 import { StarButton } from './StarButton.tsx';
-import { FavouriteSlot, TraitText } from './Traits.tsx';
+import { FavouriteSlot, RankItems, TraitText } from './Traits.tsx';
 
 type Props = PartProps & { readonly seat: Seat };
 
@@ -43,6 +43,7 @@ function RecruitCard({ seat, recruit, ...part }: Props & { readonly recruit: Rec
 				<p>
 					{rank.name} <span className="muted number">{Math.floor(recruit.caliber)}</span>
 				</p>
+				<RankItems rank={rank} />
 			</div>
 			<StarButton {...part} aliasId={recruit.aliasId} seat={seat.id} />
 			<div className="recruit-caliber">

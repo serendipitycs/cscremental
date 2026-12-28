@@ -1,11 +1,25 @@
 import type { Content } from '@cscremental/content';
-import type { SlotId } from '@cscremental/sim';
+import { FAVOURITE_BONUS, RANKS, type Rank, type SlotId } from '@cscremental/sim';
+import { SLOT_NAMES } from '../loadout/names.ts';
+
+const BONUS_PERCENT = Math.round(FAVOURITE_BONUS * 100);
 
 export function FavouriteSlot({ slot, locked = false }: { slot: SlotId; locked?: boolean }) {
 	return (
 		<p className="recruit-slot">
-			<span className="muted">Favourite slot</span> {slot}
+			<span className="muted">Favourite slot</span> {SLOT_NAMES[slot]}
 			{locked && <span className="muted">, still locked</span>}
+			<span className="muted"> · items there count {BONUS_PERCENT}% more</span>
+		</p>
+	);
+}
+
+/** What this rank lets the recruit use at full strength. */
+export function RankItems({ rank }: { rank: Rank }) {
+	return (
+		<p className="recruit-rank-items muted">
+			Uses {rank.rarity} items at full strength
+			{rank.id !== RANKS.at(-1)?.id && `. Stronger ones count as ${rank.rarity} for now`}
 		</p>
 	);
 }

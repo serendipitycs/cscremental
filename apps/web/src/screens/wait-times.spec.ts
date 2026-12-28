@@ -9,6 +9,7 @@ import { expectedIncome } from '../game/recent-shooting.ts';
 import type { ScreenProps } from '../ui/screens.ts';
 import { CasesScreen } from './cases/CasesScreen.tsx';
 import { CupsScreen } from './cups/CupsScreen.tsx';
+import { sourceOffer } from './cups/sources.ts';
 import { trainingOffer } from './cups/training.ts';
 import { RangeScreen } from './range/RangeScreen.tsx';
 import { RecruitsScreen } from './recruits/RecruitsScreen.tsx';
@@ -39,9 +40,9 @@ describe.each([
 ])('the waits for someone who $player', ({ recentShooting }) => {
 	const snapshot = { state, recentShooting, savedAt: null, saveError: null, stopped: false };
 
-	const waitsOn = (Screen: FunctionComponent<ScreenProps>): string[] => {
+	const waitsOn = (Screen: FunctionComponent<ScreenProps>, shown = snapshot): string[] => {
 		const props: ScreenProps = {
-			snapshot,
+			snapshot: shown,
 			content,
 			dispatch: () => ({ ok: false, reason: 'unavailable' }),
 			subscribeToEvents: () => () => {},
@@ -63,5 +64,15 @@ describe.each([
 		expect(waitsOn(CupsScreen)).toContain(waitFor(training.price));
 		expect(waitsOn(RangeScreen)).toContain(waitFor(aimUpgradePrice(state, upgrade)));
 		expect(waitsOn(CasesScreen)).toContain(waitFor(casePrice(state, content, 'box')!));
+	});
+
+	it('follow the same income for circuit sources', () => {
+		const later = { ...state, run: { ...state.run, circuit: 2 } };
+		const shown = { ...snapshot, state: later };
+		const { price } = sourceOffer(later, content, 1, '1')!;
+		const perSecond = expectedIncome(shown, content);
+		expect(waitsOn(CupsScreen, shown)).toContain(
+			formatReadyIn({ price, money: num(0), perSecond }),
+		);
 	});
 });

@@ -25,8 +25,28 @@ describe('RecruitsScreen', () => {
 		const html = show(samples.aiming);
 		expect(count(html, 'class="badge ')).toBe(3);
 		expect(html).toContain('12.0K');
+		expect(html).toContain('items there count 20% more');
+		expect(html).toContain('Uses blue items at full strength');
 		expect(html).toContain('Win the duo-cup');
 		expect(html).not.toContain('Coach');
+	});
+
+	it('gives every offer the rank it would join at', () => {
+		const { run } = samples.twoRecruits;
+		const recruits = Object.fromEntries(
+			Object.entries(run.recruits).map(([seat, recruit]) => [
+				seat,
+				recruit && { ...recruit, caliber: 1107 },
+			]),
+		) as typeof run.recruits;
+		const offers = { ...run.offers, rifler: samples.newTeam.run.offers.rifler };
+		const html = show({ ...samples.twoRecruits, run: { ...run, recruits, offers } });
+		const start = html.indexOf('class="recruit-offers"');
+		const rifler = html.slice(start, html.indexOf('</section>', start));
+		expect(count(rifler, 'badge-regular')).toBe(3);
+		expect(count(rifler, 'Uses purple items at full strength')).toBe(3);
+		expect(rifler).toContain('Stronger ones count as purple for now');
+		expect(rifler).not.toContain('blue');
 	});
 
 	it('marks one pick per seat and signs all five with one button in later runs', () => {

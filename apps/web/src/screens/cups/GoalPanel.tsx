@@ -76,8 +76,9 @@ export function GoalPanel(props: Props) {
 				const left = `${formatWait((cup.ticks - elapsed) / TICKS_PER_SECOND)} left`;
 				return {
 					title: `Win the ${cupName(cup, content)}`,
-					text: waiting
-						? 'The cup is paused. It only moves on while you shoot, and it can’t be lost.'
+					// The rule of the cup, not whether the player shot in the last few seconds.
+					text: cup.needsPlayer
+						? 'This cup only moves on while you shoot, and it can’t be lost.'
 						: 'Your team is playing. A cup can’t be lost, so just let it run.',
 					rewards: cupRewards(state, content, cup.cupId, multiplier, cup.circuit),
 					meter: (
