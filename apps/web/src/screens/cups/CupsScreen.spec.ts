@@ -54,6 +54,18 @@ describe('the wait for the next goal', () => {
 	it('counts recent pay from hits', () => {
 		expect(goal({ hitPay: num(10), focus: 0 })).toMatch(/^ready in/);
 	});
+
+	it('shows what a circuit cup after the Championship brings', () => {
+		const html = show('readyToAscend');
+		expect(html).toContain('Circuit 2 cup');
+		expect(html).toContain('Opens the Circuit 2 source');
+	});
+
+	it('explains circuit sources where they first appear', () => {
+		expect(show('lateGame')).toContain(
+			'A circuit source is income that opens when you win that circuit',
+		);
+	});
 });
 
 describe('what ascending pays in a later run', () => {

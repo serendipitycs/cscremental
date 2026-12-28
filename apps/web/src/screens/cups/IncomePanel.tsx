@@ -32,6 +32,12 @@ export function IncomePanel({ state, content }: { state: GameState; content: Con
 				<Part label="Items and bonuses" value={multiplier(incomeMultiplier(state, content))} />
 				{state.run.player.isIn && <Part label="Your Focus adds" value={`+${amount(focus)}`} />}
 			</dl>
+			{sources.gt(0) && (
+				<p className="muted">
+					A circuit source is income that opens when you win that circuit. Each level earns cash
+					every second, and the Coach buys more levels.
+				</p>
+			)}
 		</section>
 	);
 }

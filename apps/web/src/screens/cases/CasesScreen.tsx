@@ -65,8 +65,58 @@ export function CasesScreen({ snapshot, content, dispatch }: ScreenProps) {
 		return result;
 	};
 
+	const showOpening = (
+		lootCase: Case,
+		copies: OwnedCopy[],
+		upgradedIds: number[],
+		inventory: readonly OwnedCopy[],
+		chance: number,
+	) => {
+		const best = bestCopy(copies, content);
+		if (!best) return;
+		setChosenId(lootCase.id);
+		setOpening({
+			id: best.id,
+			lootCase,
+			drops: { copies, upgradedIds },
+			inventory,
+			chance,
+		});
+	};
+
 	const open = (lootCase: Case, count: number) => {
 		const chances = rarityChances(dropChances(state, content, lootCase), content);
+		// Opening one at a time keeps the same drops as clicking Open case, without the tree unlock.
+		if (count > 1 && !canBulk) {
+			const copies: OwnedCopy[] = [];
+			const upgradedIds: number[] = [];
+			let inventory = state.permanent.inventory;
+			unseenDrops.ignoreDuring(() => {
+				for (let opened = 0; opened < count; opened++) {
+					const result = send({ type: 'openCases', caseId: lootCase.id, count: 1 });
+					if (!result.ok) break;
+					copies.push(
+						...result.events.flatMap((event) => (event.type === 'casesOpened' ? event.copies : [])),
+					);
+					upgradedIds.push(
+						...result.events.flatMap((event) =>
+							event.type === 'copyUpgraded' ? event.copy.id : [],
+						),
+					);
+					inventory = result.state.permanent.inventory;
+				}
+			});
+			const best = bestCopy(copies, content);
+			if (!best) return;
+			showOpening(
+				lootCase,
+				copies,
+				upgradedIds,
+				inventory,
+				chances[content.items.get(best.itemId)?.rarity ?? 'blue'],
+			);
+			return;
+		}
 		const result = unseenDrops.ignoreDuring(() =>
 			send({ type: 'openCases', caseId: lootCase.id, count }),
 		);
@@ -76,19 +126,13 @@ export function CasesScreen({ snapshot, content, dispatch }: ScreenProps) {
 		);
 		const best = bestCopy(copies, content);
 		if (!best) return;
-		setChosenId(lootCase.id);
-		setOpening({
-			id: best.id,
+		showOpening(
 			lootCase,
-			drops: {
-				copies,
-				upgradedIds: result.events.flatMap((event) =>
-					event.type === 'copyUpgraded' ? event.copy.id : [],
-				),
-			},
-			inventory: result.state.permanent.inventory,
-			chance: chances[content.items.get(best.itemId)?.rarity ?? 'blue'],
-		});
+			copies,
+			result.events.flatMap((event) => (event.type === 'copyUpgraded' ? event.copy.id : [])),
+			result.state.permanent.inventory,
+			chances[content.items.get(best.itemId)?.rarity ?? 'blue'],
+		);
 	};
 
 	return (
@@ -127,7 +171,7 @@ export function CasesScreen({ snapshot, content, dispatch }: ScreenProps) {
 							>
 								Open case
 							</button>
-							{canBulk && waiting > 1 && (
+							{waiting > 1 && (
 								<button type="button" onClick={() => open(chosen, waiting)}>
 									Open all {waiting}
 								</button>

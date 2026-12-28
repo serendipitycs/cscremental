@@ -13,6 +13,12 @@ type Locks = NonNullable<PlayingTabOptions['locks']>;
 class FakeLocks {
 	#loseLock: ((error: Error) => void) | null = null;
 
+	/** The browser frees the lock when the tab closes. */
+	close(): void {
+		this.#loseLock?.(new Error('The tab closed'));
+		this.#loseLock = null;
+	}
+
 	readonly request = async (
 		name: string,
 		options: LockOptions,
@@ -98,6 +104,17 @@ describe.each([
 		const frozen = await openFirstTab(locks);
 		frozen.channel.close();
 		await openTab(locks, { stopMilliseconds: BRIEF }).tab.takeOver();
+		expect(await openTab(locks).tab.tryStart()).toBe(false);
+	});
+
+	it('takes over at once when the other tab is already closed', async () => {
+		const locks = createLocks();
+		const first = await openFirstTab(locks);
+		first.channel.close();
+		if (locks && 'close' in locks) (locks as unknown as FakeLocks).close();
+		const started = Date.now();
+		await openTab(locks, { answerMilliseconds: BRIEF, stopMilliseconds: PATIENT }).tab.takeOver();
+		expect(Date.now() - started).toBeLessThan(500);
 		expect(await openTab(locks).tab.tryStart()).toBe(false);
 	});
 });

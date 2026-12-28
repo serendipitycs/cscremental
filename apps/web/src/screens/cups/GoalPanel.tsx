@@ -79,7 +79,7 @@ export function GoalPanel(props: Props) {
 					text: waiting
 						? 'The cup is paused. It only moves on while you shoot, and it can’t be lost.'
 						: 'Your team is playing. A cup can’t be lost, so just let it run.',
-					rewards: cupRewards(state, content, cup.cupId, multiplier),
+					rewards: cupRewards(state, content, cup.cupId, multiplier, cup.circuit),
 					meter: (
 						<Meter
 							label={waiting ? 'Paused' : 'Playing'}
@@ -128,7 +128,7 @@ export function GoalPanel(props: Props) {
 				return {
 					title: `Enter the ${cupName(cup, content)}`,
 					text: `${how} You can’t lose a cup.${coach}${orAscend}`,
-					rewards: cupRewards(state, content, cup.cupId, multiplier),
+					rewards: cupRewards(state, content, cup.cupId, multiplier, cup.circuit),
 					meter: saving(cup.fee),
 					action: (
 						<button
