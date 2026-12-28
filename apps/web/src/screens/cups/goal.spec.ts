@@ -54,9 +54,11 @@ describe('nextGoal', () => {
 		});
 	});
 
-	it('is ascending once the last cup is won', () => {
+	it('is ascending once the last cup of the first run is won, although circuits go on', () => {
 		expect(nextGoal(readyToAscend, content).kind).toBe('ascend');
-		const oneLeft = withRun(readyToAscend, { cupsWon: 5 });
+		const oneLeft = withRun(readyToAscend, { circuit: 1, cupsWon: 5 });
 		expect(nextGoal(oneLeft, content).kind).toBe('enterCup');
+		const later = withRun(samples.lateGame, { activeCup: null });
+		expect(nextGoal(later, content)).toMatchObject({ kind: 'enterCup', cup: { circuit: 74 } });
 	});
 });

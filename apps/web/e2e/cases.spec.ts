@@ -6,13 +6,13 @@ import { expect, test } from './test.ts';
 const CASE = 'warmup-case';
 
 /** Starts after the first cup with cases to open. The seed always gives the same drops. */
-async function openCases(page: Page, seed: string): Promise<void> {
+async function openCases(page: Page, seed: string, ascensions = 0): Promise<void> {
 	const state = createGameState(seed);
 	const save = serializeGame(
 		{
 			...state,
 			run: { ...state.run, cupsWon: 1, money: num('1e6') },
-			permanent: { ...state.permanent, unopenedCases: { [CASE]: 2 } },
+			permanent: { ...state.permanent, ascensions, unopenedCases: { [CASE]: 2 } },
 		},
 		0,
 	);
@@ -90,4 +90,11 @@ test('keeps drops from cases that opened on another screen until the player has 
 	await page.goto('/#cases');
 	await expect(page.getByRole('button', { name: 'Open case' })).toBeVisible();
 	await expect(summary).toBeHidden();
+});
+
+test('says why a later run sells no cases before its team is signed', async ({ page }) => {
+	await openCases(page, 's1', 1);
+	await expect(page.getByText('once your whole team is signed')).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Buy 1' })).toBeHidden();
+	await expect(page.getByRole('button', { name: 'Open case' })).toBeEnabled();
 });

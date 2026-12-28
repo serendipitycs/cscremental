@@ -42,6 +42,26 @@ describe('backups', () => {
 		expect(await loadGame(storage, 1500)).toEqual(migrated);
 	});
 
+	it('keep a version 2 save with waiting spares, which loads the same after a restore', async () => {
+		const permanent = JSON.stringify(fixture('permanent-v2.json'));
+		const text = JSON.stringify({
+			savedAt: 1000,
+			run: fixture('run-v2.json'),
+			permanent: JSON.parse(permanent.replace('"count":29', '"count":75')) as unknown,
+		});
+		const storage = new MemoryStorage(text);
+		const migrated = await loadGame(storage, 1500);
+		const { blue } = migrated!.state.permanent.spares;
+		expect(blue).toEqual({ count: 75, bestWear: 0.01, laterWears: [1, 1] });
+		const [kept] = await listUsableBackups(storage);
+		expect(kept).toMatchObject({ versions: 'run 2, permanent 2', text });
+
+		await saveGame(storage, migrated!.state, 2000);
+		expect((await loadGame(storage, 2500))!.state).toEqual(migrated!.state);
+		await restoreBackup(storage, kept!, 3000);
+		expect(await loadGame(storage, 3500)).toEqual(migrated);
+	});
+
 	it('are made before a migration that fails, which leaves the save alone', async () => {
 		const broken = oldSave.replace('"rng":[1,2,3,4]', '"rng":[]');
 		const storage = new MemoryStorage(broken);

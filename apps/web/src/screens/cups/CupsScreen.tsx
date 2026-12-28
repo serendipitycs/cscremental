@@ -1,10 +1,11 @@
-import { canAscend, num } from '@cscremental/sim';
+import { num } from '@cscremental/sim';
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import type { ScreenProps } from '../../ui/screens.ts';
 import { useFormat } from '../../ui/use-format.ts';
 import { AscendDialog } from './AscendDialog.tsx';
 import { AscendPanel } from './AscendPanel.tsx';
+import { isConfirmingAscension } from './ascension.ts';
 import { CoachPanel } from './CoachPanel.tsx';
 import { cupName, cupRewards } from './cup-text.ts';
 import { CupsPanel } from './CupsPanel.tsx';
@@ -18,11 +19,10 @@ const NEWS_MILLISECONDS = 10_000;
 export function CupsScreen(props: ScreenProps) {
 	const { snapshot, content, dispatch } = props;
 	const { state } = snapshot;
-	const [confirming, setConfirming] = useState(false);
+	const [askedAfter, setAskedAfter] = useState<number | null>(null);
 	const goal = useRef<HTMLHeadingElement>(null);
 	const news = useNews(props);
-	const mayAscend = canAscend(state, content);
-	const askToAscend = () => setConfirming(true);
+	const askToAscend = () => setAskedAfter(state.permanent.ascensions);
 
 	return (
 		<div className="cups-screen">
@@ -45,18 +45,18 @@ export function CupsScreen(props: ScreenProps) {
 				<AscendPanel state={state} content={content} onAscend={askToAscend} />
 				<CoachPanel state={state} content={content} />
 			</div>
-			{confirming && mayAscend && (
+			{isConfirmingAscension(askedAfter, state, content) && (
 				<AscendDialog
 					state={state}
 					content={content}
 					onConfirm={() => {
 						if (!dispatch({ type: 'ascend' }).ok) return false;
 						// Nothing outside the dialog can have the focus until it is gone.
-						flushSync(() => setConfirming(false));
+						flushSync(() => setAskedAfter(null));
 						goal.current?.focus();
 						return true;
 					}}
-					onCancel={() => setConfirming(false)}
+					onCancel={() => setAskedAfter(null)}
 				/>
 			)}
 		</div>

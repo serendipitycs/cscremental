@@ -92,7 +92,7 @@ export const caseSchema = z.strictObject({
 	/** Prices after the first ascension. Omit to keep the ones above. */
 	laterRuns: z
 		.strictObject({
-			/** First price, as a share of the entry fee of the circuit the run starts at. */
+			/** First price, as a share of the entry fee of the circuit in which the team was last placed. */
 			feeShare: z.number().positive(),
 			priceGrowth: costGrowth,
 		})

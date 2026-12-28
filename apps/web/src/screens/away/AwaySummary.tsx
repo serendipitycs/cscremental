@@ -20,6 +20,12 @@ export function AwaySummary({ timeAway, state, content, onClose }: Props) {
 	useEffect(() => {
 		if (!dialog.current?.open) dialog.current?.showModal();
 	}, []);
+	useEffect(() => {
+		// The page behind can't be clicked, but the range would still hear its keys.
+		const keepKeys = (event: KeyboardEvent) => event.stopPropagation();
+		window.addEventListener('keydown', keepKeys, true);
+		return () => window.removeEventListener('keydown', keepKeys, true);
+	}, []);
 
 	const { awaySeconds, paidSeconds, money } = timeAway;
 	const share = Math.round(awayShare(state, content) * 1000) / 10;

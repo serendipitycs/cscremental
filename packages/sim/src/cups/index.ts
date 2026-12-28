@@ -17,7 +17,13 @@ export type CupEvent =
 			readonly circuit: number;
 	  }
 	/** Follows `cupWon` when that was the last cup of its circuit. */
-	| { readonly type: 'circuitWon'; readonly circuit: number; readonly isNewBest: boolean };
+	| {
+			readonly type: 'circuitWon';
+			readonly circuit: number;
+			readonly isNewBest: boolean;
+			/** By how much it raised the best circuit. More than 1 when placement skipped some. */
+			readonly newCircuits: number;
+	  };
 
 export interface NextCup {
 	/** The content id, or null for a cup of the endless circuits. */
@@ -60,8 +66,9 @@ function winCup(state: GameState, { cupId, circuit }: NextCup, { content, emit }
 	// Every circuit after the first has a single cup.
 	if (cupId !== null && cupsWon < content.cups.size) return won;
 
-	const isNewBest = circuit > state.permanent.bestCircuit;
-	emit({ type: 'circuitWon', circuit, isNewBest });
+	const newCircuits = Math.max(0, circuit - state.permanent.bestCircuit);
+	const isNewBest = newCircuits > 0;
+	emit({ type: 'circuitWon', circuit, isNewBest, newCircuits });
 	return isNewBest ? { ...won, permanent: { ...won.permanent, bestCircuit: circuit } } : won;
 }
 
