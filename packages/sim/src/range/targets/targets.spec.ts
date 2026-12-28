@@ -184,9 +184,13 @@ describe('a pair', () => {
 	}
 
 	it('fills like two headshots when both are hit within a second', () => {
-		expect(bothHits(0)).toEqual({ focus: expect.closeTo(4), completes: 'pair', pay: 1 });
-		expect(bothHits(10)).toMatchObject({ focus: expect.closeTo(4), completes: 'pair' });
-		expect(bothHits(11)).toMatchObject({ focus: expect.closeTo(2), completes: null });
+		const quick = bothHits(0);
+		expect(quick).toMatchObject({ completes: 'pair', pay: 1 });
+		expect(quick.focus).toBeCloseTo(4);
+		expect(bothHits(10).completes).toBe('pair');
+		expect(bothHits(10).focus).toBeCloseTo(4);
+		expect(bothHits(11).completes).toBeNull();
+		expect(bothHits(11).focus).toBeCloseTo(2);
 	});
 
 	it('allows half a second more on touch screens', () => {
