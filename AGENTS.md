@@ -130,6 +130,8 @@ Use original names, descriptions and art. Never use Valve's assets, skin names o
   stops the page's clock and fails on page errors. Move time with `page.clock.runFor`, never with a
   real wait. Write expected amounts with `formatNum`. There are no retries, so fix a test that fails
   sometimes instead of running it again.
+- **Browser tests of sample states** set `baseURL` to `SAMPLES_URL` from `./samples.ts`, because only the
+  development version opens them. Use it for screens that the game's own content can't reach yet.
 
 ## Changing what is saved
 
