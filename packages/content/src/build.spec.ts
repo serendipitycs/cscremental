@@ -430,7 +430,9 @@ describe('contract and season content', () => {
 		const content = buildContent(withSeasons(season('one', '2027-01-11', { cup })));
 		expect(content.seasons.get('one')?.cup).toEqual(cup);
 		const nameless = season('one', '2027-01-11', { cup: { name: 'Harbor Cup' } });
-		expect(issuesOf(withSeasons(nameless))).toHaveLength(1);
+		expect(issuesOf(withSeasons(nameless))).toEqual([
+			'seasons/one.json: cup.rival: Invalid input: expected object, received undefined',
+		]);
 	});
 
 	it('rejects seasons that overlap, also across a year and a leap day', () => {

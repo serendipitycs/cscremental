@@ -1,0 +1,13 @@
+{
+	"id": "long-noon-blade-gold",
+	"name": "Borrowed Hour",
+	"description": "A sundial's pointer, taken for one match and never returned.",
+	"rarity": "gold",
+	"slot": "blade",
+	"sideEffect": {
+		"stat": "startingIncome",
+		"op": "multiply",
+		"value": "1.05"
+	},
+	"seasonId": "long-noon"
+}

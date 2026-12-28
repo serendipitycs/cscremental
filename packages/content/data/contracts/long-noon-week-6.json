@@ -1,0 +1,12 @@
+{
+	"id": "long-noon-week-6",
+	"name": "The Last Noon",
+	"description": "Win the Tour cup 10 times.",
+	"cadence": "weekly",
+	"seasonId": "long-noon",
+	"type": "team",
+	"goal": {
+		"kind": "tourCups",
+		"target": 10
+	}
+}

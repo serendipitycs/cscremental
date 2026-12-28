@@ -7,6 +7,7 @@ import { expect, test } from './test.ts';
 test.use({ contextOptions: { reducedMotion: 'reduce' } });
 
 const content = loadContent();
+const [season] = content.seasons.values();
 /** One of each kind that belong together. */
 const signature = [...content.cosmetics.keys()].filter((id) => id.endsWith('-courtyard'));
 const targetLooks = [...content.cosmetics.values()].filter(({ kind }) => kind === 'targetLook');
@@ -34,6 +35,7 @@ async function open(page: Page, screen: string, cosmeticIds: readonly string[]):
 		permanent: {
 			...permanent,
 			ascensions: 1,
+			unopenedCases: { [season!.caseId]: 1 },
 			treeLevels: Object.fromEntries(targetNodes.map(({ id }) => [id, 1])),
 			tours: {
 				rng: [1, 2, 3, 4] as const,
@@ -72,7 +74,10 @@ async function hitTarget(page: Page): Promise<void> {
 test('shows the chosen looks on the range', async ({ page }) => {
 	await open(page, 'range', signature);
 	await hitTarget(page);
-	await expect(page.locator('.range-stage .hit-tiles')).toHaveCount(1);
+	const effect = page.locator('.range-stage .hit-tiles');
+	await expect(effect).toHaveCount(1);
+	// Without motion it stays for a while, and must not hide the next target.
+	await expect(effect).toHaveCSS('opacity', '0.3');
 	await expect(page.locator('.range-stage .look-courtyard').first()).toBeAttached();
 	await expect(page.locator('.impact-ring')).toHaveCount(0);
 });
@@ -87,6 +92,21 @@ test('keeps the normal look for every kind without a choice', async ({ page }) =
 test('shows the chosen badge frame', async ({ page }) => {
 	await open(page, 'team/recruits', signature);
 	await expect(page.locator('.recruit-card .badge .tour-line-tile')).toHaveCount(1);
+});
+
+test('opens the Tour case with its own look', async ({ page }) => {
+	await open(page, 'cases', []);
+	await expect(page.locator('.case-long-noon')).toBeVisible();
+	await page.getByRole('button', { name: 'Open case' }).click();
+	await expect(page.getByTestId('reveal').locator('.case-long-noon')).toBeVisible();
+});
+
+test('shows the crest of the rival beside its name', async ({ page }) => {
+	await open(page, 'tour', []);
+	const { name, rival } = season!.cup!;
+	const cup = page.getByRole('region', { name });
+	await expect(cup).toContainText(rival.name);
+	await expect(cup.locator('.rival-crest')).toBeVisible();
 });
 
 test('keeps every target in its place and size with every look', async ({ page }) => {

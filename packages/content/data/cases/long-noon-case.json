@@ -1,0 +1,54 @@
+{
+	"id": "long-noon-case",
+	"name": "Long Noon Case",
+	"description": "Packed before sunrise, because nobody carries anything after ten.",
+	"price": "6e4",
+	"priceGrowth": 2.5,
+	"laterRuns": {
+		"feeShare": 0.0005,
+		"priceGrowth": 1.6
+	},
+	"opensAfterCupId": "duo-cup",
+	"drops": [
+		{
+			"itemId": "long-noon-sidearm-blue",
+			"weight": 3750
+		},
+		{
+			"itemId": "long-noon-gloves-blue",
+			"weight": 3750
+		},
+		{
+			"itemId": "long-noon-primary-purple",
+			"weight": 950
+		},
+		{
+			"itemId": "long-noon-emblem-purple",
+			"weight": 950
+		},
+		{
+			"itemId": "long-noon-sidearm-pink",
+			"weight": 235
+		},
+		{
+			"itemId": "long-noon-blade-pink",
+			"weight": 235
+		},
+		{
+			"itemId": "long-noon-gloves-red",
+			"weight": 55
+		},
+		{
+			"itemId": "long-noon-primary-red",
+			"weight": 55
+		},
+		{
+			"itemId": "long-noon-blade-gold",
+			"weight": 10
+		},
+		{
+			"itemId": "long-noon-emblem-gold",
+			"weight": 10
+		}
+	]
+}

@@ -1,0 +1,12 @@
+{
+	"id": "long-noon-week-5",
+	"name": "No Shade Left",
+	"description": "Win the Tour cup 8 times.",
+	"cadence": "weekly",
+	"seasonId": "long-noon",
+	"type": "team",
+	"goal": {
+		"kind": "tourCups",
+		"target": 8
+	}
+}

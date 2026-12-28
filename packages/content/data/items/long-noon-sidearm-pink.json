@@ -1,0 +1,13 @@
+{
+	"id": "long-noon-sidearm-pink",
+	"name": "Last Ice Cube",
+	"description": "A pistol cooled by one ice cube. This morning there were two.",
+	"rarity": "pink",
+	"slot": "sidearm",
+	"sideEffect": {
+		"stat": "startingIncome",
+		"op": "multiply",
+		"value": "1.05"
+	},
+	"seasonId": "long-noon"
+}

@@ -102,13 +102,13 @@ export const RANGE_BACKDROPS: Readonly<Record<string, ReactNode>> = {
 			<path d="M0 20H160V87H0z" fill="#17243f" />
 			<path d="M0 38H160V87H0z" fill="#20304c" />
 			<path d={STARS} stroke="#8193b3" strokeWidth=".8" strokeLinecap="round" />
-			<path d="M128 10a10 10 0 1 0 9 14 8 8 0 0 1-9-14z" fill="#8b9ab2" />
+			<path d="M128 10a10 10 0 1 0 9 14 8 8 0 0 1-9-14z" fill="#5a6579" />
 			<path d="M0 56Q28 42 58 54T116 50 160 54V87H0z" fill="#2b3a55" />
 			<path d="M58 54Q88 44 116 50 96 54 84 66 74 56 58 54z" fill="#384966" />
 			<path d="M0 68Q34 54 74 68T160 62V87H0z" fill="#253249" />
 			<path d="M0 68Q34 54 74 68 44 66 26 84L0 87z" fill="#314159" />
 			<path d="M104 76 118 60 134 76zM118 60v-4" fill="#141d2e" stroke="#141d2e" />
-			<path d="m116 76 2-8 3 8z" fill="#b87f42" />
+			<path d="m116 76 2-8 3 8z" fill="#8a5f34" />
 			<path d="M0 80Q44 70 92 80T160 76V87H0z" fill="#1c273b" />
 			<path d="M0 87H160V100H0z" fill="#141c2b" />
 			<path

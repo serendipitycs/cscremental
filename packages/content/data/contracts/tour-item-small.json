@@ -1,7 +1,7 @@
 {
 	"id": "tour-item-small",
 	"name": "Tour Colors",
-	"description": "Win 1 cup with an item from this Tour equipped.",
+	"description": "Win 1 cup with an item from this Tour equipped. Pin one to keep it equipped.",
 	"cadence": "daily",
 	"type": "loadout",
 	"goal": {

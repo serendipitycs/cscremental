@@ -139,7 +139,7 @@ function Reveal({ opening, content, left, onOpenNext, onClose }: Props) {
 						className="reveal-case"
 						data-beat={lit === 0 ? 'land' : lit % 2 === 1 ? 'odd' : 'even'}
 					>
-						<CaseArt lit={lit} open={reached('open')} />
+						<CaseArt caseId={lootCase.id} lit={lit} open={reached('open')} />
 					</div>
 					{reached('open') && <Burst rank={rank} />}
 					{!isBulk && item && (

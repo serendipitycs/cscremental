@@ -1,0 +1,13 @@
+{
+	"id": "long-noon-emblem-gold",
+	"name": "Water Rights",
+	"description": "A golden well. Whoever wears it sets the price of a drink.",
+	"rarity": "gold",
+	"slot": "emblem",
+	"sideEffect": {
+		"stat": "startingIncome",
+		"op": "multiply",
+		"value": "1.05"
+	},
+	"seasonId": "long-noon"
+}
