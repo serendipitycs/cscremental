@@ -106,11 +106,16 @@ export interface EquippedCopy {
 
 export type Loadout = Readonly<Record<SlotId, EquippedCopy | null>>;
 
-/** Copies that no seat can use. They are only counted, so the inventory stays short. */
+/**
+ * Copies that no seat can use. They are only counted, so the inventory stays short. In the order they
+ * came in, every `SPARES_PER_ITEM` of them form a group that pays for one item.
+ */
 export interface SpareCopies {
 	readonly count: number;
-	/** The lowest wear among them, or 1 when there are none. */
+	/** Of the oldest group, which pays for the next item. 1 when there are none. */
 	readonly bestWear: number;
+	/** The best wear of each group after it, oldest first. The last group may still be filling up. */
+	readonly laterWears: readonly number[];
 }
 
 /** Kept across runs. */
@@ -187,7 +192,7 @@ export function openGame(run: RunState, permanent: PermanentState): GameState {
 
 export function createGameState(seed: string): GameState {
 	const emptyLoadout = { sidearm: null, primary: null, gloves: null, blade: null, emblem: null };
-	const noSpares = { count: 0, bestWear: 1 };
+	const noSpares = { count: 0, bestWear: 1, laterWears: [] };
 	return openGame(createRunState(), {
 		rng: seedRng(seed),
 		inventory: [],

@@ -4,8 +4,9 @@ import { applyCommand } from '../commands.ts';
 import { content, contentFiles } from '../content.fixture.ts';
 import type { GameEvent } from '../events.ts';
 import { num } from '../num.ts';
-import type { GameState, OwnedCopy } from '../state.ts';
-import { spareItems, type ItemCommand } from './index.ts';
+import { nextUint32, seedRng } from '../rng.ts';
+import type { GameState, OwnedCopy, Stars } from '../state.ts';
+import { MAX_STARS, spareItems, type ItemCommand } from './index.ts';
 import {
 	after,
 	CASES_OPENED,
@@ -142,9 +143,9 @@ describe('automatic combining', () => {
 });
 
 describe('spare copies', () => {
-	const NONE = { count: 0, bestWear: 1 };
+	const NONE = { count: 0, bestWear: 1, laterWears: [] };
 	const spares = (blue: { count: number; bestWear: number }) => ({
-		spares: { blue, purple: NONE, pink: NONE, red: NONE, gold: NONE },
+		spares: { blue: { laterWears: [], ...blue }, purple: NONE, pink: NONE, red: NONE, gold: NONE },
 	});
 
 	it('collects copies that would be useless even at 5 stars, counted as 1-star copies', () => {
@@ -154,7 +155,7 @@ describe('spare copies', () => {
 			copy(3, 'blue-primary'),
 		];
 		const next = after(withGolds(loose), CASES_OPENED).state;
-		expect(next.permanent.spares.blue).toEqual({ count: 10, bestWear: 0.2 });
+		expect(next.permanent.spares.blue).toMatchObject({ count: 10, bestWear: 0.2 });
 		// The primary slot still has empty seats.
 		expect(find(next, 3)).toEqual(loose[2]);
 	});
@@ -190,7 +191,7 @@ describe('spare copies', () => {
 		);
 		expect(opened.events.filter(({ type }) => type === 'sparesExchanged')).toEqual([]);
 		expect(opened.state.permanent.inventory).toHaveLength(GOLDS.length);
-		expect(opened.state.permanent.spares.blue).toEqual({ count: 29 + 95, bestWear: 0.01 });
+		expect(opened.state.permanent.spares.blue).toMatchObject({ count: 29 + 95, bestWear: 0.01 });
 
 		let { state } = opened;
 		for (const left of [94, 64, 34, 4]) {
@@ -207,6 +208,46 @@ describe('spare copies', () => {
 		expect(run(state, { type: 'exchangeSpares', rarity: 'blue', itemId: 'purple-blade' })).toEqual(
 			refusal('too-expensive'),
 		);
+	});
+
+	it('gives each item the best wear among its own 30, in the order they came in', () => {
+		let rng = seedRng('spare wears');
+		const roll = () => {
+			const next = nextUint32(rng);
+			rng = next.rng;
+			return next.value / 2 ** 32;
+		};
+		// The wear of every single spare copy, which the game itself doesn't store.
+		let all: number[] = [];
+		let state = withGolds([]);
+		let paid = 0;
+		for (let step = 0; step < 300; step++) {
+			const stars = (1 + Math.floor(roll() ** 3 * MAX_STARS)) as Stars;
+			const added = copy(1000 + step, 'blue-sidearm', { stars, wear: roll() });
+			const { permanent } = state;
+			const inventory = [...permanent.inventory, added];
+			state = { ...state, permanent: { ...permanent, inventory, nextCopyId: 2000 + step } };
+			state = after(state, CASES_OPENED).state;
+			all.push(...Array.from({ length: 3 ** (stars - 1) }, () => added.wear));
+
+			if (all.length >= 30 && roll() < 0.25) {
+				const best = Math.min(...all.slice(0, 30));
+				const itemId = 'purple-blade';
+				const result = run(state, { type: 'exchangeSpares', rarity: 'blue', itemId });
+				expect(result).toMatchObject({ ok: true, events: [{ copy: { wear: best } }] });
+				if (result.ok) state = result.state;
+				all = all.slice(30);
+				paid++;
+			}
+			const groups = Array.from({ length: Math.max(1, Math.ceil(all.length / 30)) }, (_, group) =>
+				Math.min(1, ...all.slice(group * 30, (group + 1) * 30)),
+			);
+			const { count, bestWear, laterWears } = state.permanent.spares.blue;
+			expect(count).toBe(all.length);
+			expect([bestWear, ...laterWears]).toEqual(groups);
+		}
+		expect(paid).toBeGreaterThan(20);
+		expect(state.permanent.spares.blue.laterWears.length).toBeGreaterThan(5);
 	});
 
 	it('lets the Coach choose for the weakest slot, only after an automatic ascension', () => {

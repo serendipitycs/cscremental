@@ -141,12 +141,19 @@ function pinnedItemIds({ permanent }: GameState): Set<string> {
 function addSpare(state: GameState, rules: Rules, copy: OwnedCopy): GameState {
 	const { rarity } = rules.content.items.get(copy.itemId)!;
 	const { permanent } = state;
-	const { count, bestWear } = permanent.spares[rarity];
-	const added = {
-		// A copy counts as all the 1-star copies that went into it.
-		count: count + COPIES_PER_STAR ** (copy.stars - 1),
-		bestWear: Math.min(bestWear, copy.wear),
-	};
+	const { count, bestWear, laterWears } = permanent.spares[rarity];
+	// A copy counts as all the 1-star copies that went into it.
+	const newCount = count + COPIES_PER_STAR ** (copy.stars - 1);
+	const wears = [bestWear, ...laterWears];
+	// A copy with many stars can reach into several groups, and its wear counts in each.
+	for (
+		let group = Math.floor(count / SPARES_PER_ITEM);
+		group * SPARES_PER_ITEM < newCount;
+		group++
+	) {
+		wears[group] = Math.min(wears[group] ?? 1, copy.wear);
+	}
+	const added = { count: newCount, bestWear: wears[0]!, laterWears: wears.slice(1) };
 	return {
 		...state,
 		permanent: {
@@ -202,7 +209,7 @@ export function exchange(
 	itemId: string,
 ): GameState {
 	const { permanent } = state;
-	const { count, bestWear } = permanent.spares[rarity];
+	const { count, bestWear, laterWears } = permanent.spares[rarity];
 	const copy: OwnedCopy = {
 		id: permanent.nextCopyId,
 		itemId,
@@ -218,8 +225,14 @@ export function exchange(
 			...permanent,
 			inventory: [...permanent.inventory, copy],
 			nextCopyId: permanent.nextCopyId + 1,
-			// The best wear went into the new copy, and nobody knows the wear of the others.
-			spares: { ...permanent.spares, [rarity]: { count: count - SPARES_PER_ITEM, bestWear: 1 } },
+			spares: {
+				...permanent.spares,
+				[rarity]: {
+					count: count - SPARES_PER_ITEM,
+					bestWear: laterWears[0] ?? 1,
+					laterWears: laterWears.slice(1),
+				},
+			},
 		},
 	};
 }

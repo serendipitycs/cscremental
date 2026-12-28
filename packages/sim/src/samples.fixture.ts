@@ -117,7 +117,7 @@ const lateGame: Partial<PermanentState> = {
 	...collection(),
 	unopenedCases: { box: 14 },
 	rangeCaseProgress: 0.6,
-	spares: { ...fresh.permanent.spares, blue: { count: 21, bestWear: 0.0312 } },
+	spares: { ...fresh.permanent.spares, blue: { count: 21, bestWear: 0.0312, laterWears: [] } },
 	renown: num('4.2e4'),
 	treeLevels: {
 		plates: 1,

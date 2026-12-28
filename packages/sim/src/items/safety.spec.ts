@@ -81,6 +81,11 @@ function checkStep(
 			total(before) + added + bought - paid,
 		);
 	});
+	for (const { count, laterWears } of Object.values(next.permanent.spares)) {
+		expect(laterWears, 'every group of 30 has a wear').toHaveLength(
+			Math.max(0, Math.ceil(count / 30) - 1),
+		);
+	}
 	const ghosts = (state: GameState) =>
 		state.permanent.inventory.filter((c) => !rarityOf(c)).map(({ id, stars }) => ({ id, stars }));
 	expect(ghosts(next)).toEqual(ghosts(before));
