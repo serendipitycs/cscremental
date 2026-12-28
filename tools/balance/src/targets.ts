@@ -65,8 +65,8 @@ export interface LongGameTargets {
 }
 
 /**
- * Proposed from measurements of the finished rules, and waiting for Sylvie's approval. `model` is what
- * was measured here. The design's model came close, but its idle runs were shorter.
+ * From measurements of the finished rules. Sylvie approved these ranges on Dec 28, 2026. `model` is
+ * what was measured here. The design's model came close, but its idle runs were shorter.
  */
 export const LONG_GAME_TARGETS = {
 	typical: {
@@ -95,7 +95,10 @@ export const LONG_GAME_TARGETS = {
 	},
 } satisfies Record<string, LongGameTargets>;
 
-/** Also proposed. How many times as fast as an idle player with the same tree anyone can be. */
+/**
+ * How many times as fast as an idle player with the same tree anyone can be. Sylvie approved this on
+ * Dec 28, 2026.
+ */
 export const ACTIVE_LIMIT = 1.5;
 
 function bestCircuit(run: number, model: number, margin: number) {
