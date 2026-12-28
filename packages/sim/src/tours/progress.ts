@@ -56,7 +56,9 @@ export function recordFact(
 	const finished: string[] = [];
 	const advance = (waiting: WaitingContract): WaitingContract | null => {
 		const contract = content.contracts.get(waiting.contractId);
-		if (!contract) return waiting;
+		// Seasons can follow each other without a gap, and a Tour cup of the old one may still run.
+		const isOfOtherSeason = contract?.seasonId !== undefined && contract.seasonId !== season?.id;
+		if (!contract || isOfOtherSeason) return waiting;
 		const progress = progressAfter(contract.goal, waiting.progress, fact, content, season);
 		if (progress >= contract.goal.target) {
 			finished.push(contract.id);

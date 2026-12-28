@@ -168,6 +168,37 @@ describe('a Tour cup that finishes after its season', () => {
 		);
 		expect(tours.offSeason).toEqual(empty.offSeason);
 	});
+
+	it('leaves contracts of the next season alone, even when it starts the day after', () => {
+		const content = buildContent({
+			...contentFiles,
+			...tourFiles,
+			'seasons/summit.json': { ...tourContent.seasons.get('summit'), startsOn: '2027-02-22' },
+			'contracts/summit-tour-cup.json': {
+				...tourContent.contracts.get('harbor-cups'),
+				id: 'summit-tour-cup',
+				goal: { kind: 'tourCups', target: 1 },
+				seasonId: 'summit',
+			},
+		});
+		const waiting = waitingFor(
+			'summit-tour-cup',
+			0,
+			inHarbor({ finishedWeeklies: harbor.weeklies }),
+		);
+		const play = (seasonId: string) =>
+			recordFact(waiting, content, '2027-02-22', tourCupWon(seasonId));
+		expect(play('harbor')).toEqual({ tours: waiting, finished: [], rewards: [] });
+		const { tours, finished } = play('summit');
+		expect(finished).toContain('summit-tour-cup');
+		expect(seasonProgress(tours, 'summit').marks).toBeGreaterThan(0);
+	});
+
+	it('is the only cup that still finishes a contract of its season', () => {
+		const waiting = waitingFor('harbor-cups', 2, inHarbor({ finishedWeeklies: harbor.weeklies }));
+		expect(record(waiting, cupWon(), BETWEEN).finished).toEqual([]);
+		expect(record(waiting, tourCupWon(), BETWEEN).finished).toEqual(['harbor-cups']);
+	});
 });
 
 describe('the track', () => {
