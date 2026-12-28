@@ -14,7 +14,7 @@ interface Plan {
 /**
  * Fills every slot of these seats that isn't pinned with the copies that give the most power now.
  * Never takes a copy from a pinned slot or another seat. Slots that the tree hasn't opened yet are
- * filled as well, so they count from the moment it does.
+ * filled as well, so they count from the moment it does. Returns the same state when nothing changes.
  */
 export function equipSeats(
 	state: GameState,
@@ -39,10 +39,14 @@ function fillSlot(
 	);
 
 	const picks = bestPicks(state, content, slot, seats, free);
+	const isSame = (seat: SeatId, index: number) =>
+		(picks[index] ?? null) === (loadouts[seat][slot]?.copyId ?? null);
+	if (seats.every(isSame)) return state;
+
 	const next = { ...loadouts };
 	seats.forEach((seat, index) => {
+		if (isSame(seat, index)) return;
 		const copyId = picks[index] ?? null;
-		if (copyId === (loadouts[seat][slot]?.copyId ?? null)) return;
 		next[seat] = { ...next[seat], [slot]: copyId === null ? null : { copyId, pinned: false } };
 	});
 	return { ...state, permanent: { ...state.permanent, loadouts: next } };
