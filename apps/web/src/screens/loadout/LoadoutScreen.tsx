@@ -55,8 +55,8 @@ export const LoadoutScreen = memo(function LoadoutScreen({
 	const [selection, setSelection] = useState<Selection | null>(null);
 	const [message, setMessage] = useState('');
 	const collection = useMemo(
-		() => buildCollection({ inventory, loadouts }, content),
-		[inventory, loadouts, content],
+		() => buildCollection({ inventory, loadouts }, content, openSlots(state, content)),
+		[inventory, loadouts, content, state],
 	);
 	const part: PartProps = { state, content, dispatch };
 

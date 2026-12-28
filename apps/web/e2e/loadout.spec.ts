@@ -72,6 +72,57 @@ async function openLoadout(page: Page): Promise<void> {
 	await page.getByRole('button', { name: 'Play' }).click();
 }
 
+/** One emblem in Entry's locked slot, so the first-run loadout labels can be checked. */
+function lockedEmblem(): GameState {
+	const fresh = createGameState('locked-emblem');
+	const copy: OwnedCopy = {
+		id: 1,
+		itemId: 'launch-emblem-pink',
+		stars: 1,
+		wear: 0.2,
+		origin: { kind: 'case', caseId: 'warmup-case' },
+		locked: false,
+	};
+	return {
+		...fresh,
+		run: {
+			...fresh.run,
+			cupsWon: 1,
+			recruits: {
+				...fresh.run.recruits,
+				entry: {
+					aliasId: 'alias-003',
+					favouriteSlot: 'sidearm',
+					traitId: 'closer',
+					caliber: START_CALIBER,
+					trainingLevel: 1,
+				},
+			},
+		},
+		permanent: {
+			...fresh.permanent,
+			inventory: [copy],
+			nextCopyId: 2,
+			loadouts: {
+				...fresh.permanent.loadouts,
+				entry: {
+					...fresh.permanent.loadouts.entry,
+					emblem: { copyId: 1, pinned: false },
+				},
+			},
+		},
+	};
+}
+
+async function openSave(page: Page, state: GameState, hash: string): Promise<void> {
+	const save = serializeGame(state, Date.parse('2027-01-01T12:00:00Z'));
+	await page.addInitScript((text) => {
+		localStorage.setItem('cscremental/save', text);
+	}, save);
+	await page.goto(`/${hash}`);
+	await page.getByRole('button', { name: 'Play' }).click();
+}
+
 test('shows a large collection as a short list and opens one stack in parts', async ({ page }) => {
 	await openLoadout(page);
 	const inventory = page.locator('section').filter({ hasText: 'Inventory' });
@@ -137,6 +188,26 @@ test('chooses several items for spare copies in a row', async ({ page }) => {
 	);
 });
 
+test('reads one copy of one item, and a locked slot, without counting it', async ({ page }) => {
+	await openSave(page, lockedEmblem(), '#loadout');
+	const inventory = page.locator('section').filter({ hasText: 'Inventory' });
+	await expect(inventory).toContainText('1 copy of 1 item');
+	await expect(inventory).not.toContainText('1 copy of 1 items');
+	const stack = page.getByTestId('stacks').getByRole('listitem');
+	await expect(stack).toContainText('Slot locked');
+	await expect(stack).not.toContainText('in use');
+	await expect(page.getByText('Items multiply income by')).toBeVisible();
+	await expect(page.locator('.loadout-summary .amount')).toHaveText('×1');
+
+	await stack.getByRole('button').click();
+	const details = page.getByRole('complementary', { name: 'Details' });
+	await expect(details).toContainText(
+		'This slot is locked, so the item doesn’t multiply income yet.',
+	);
+	await expect(details).toContainText('slot locked on Entry');
+	await expect(details).not.toContainText('used by Entry');
+});
+
 test.describe('on a phone', () => {
 	test.use({ viewport: { width: 360, height: 740 } });
 
@@ -152,6 +223,22 @@ test.describe('on a phone', () => {
 		await expect(sheet).toBeHidden();
 		await expect(slot).toBeFocused();
 
+		const overflow = await page.evaluate(
+			() => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+		);
+		expect(overflow).toBe(0);
+	});
+
+	test('reads the locked slot and the one-item count', async ({ page }) => {
+		await openSave(page, lockedEmblem(), '#loadout');
+		const inventory = page.locator('section').filter({ hasText: 'Inventory' });
+		await expect(inventory).toContainText('1 copy of 1 item');
+		const stack = page.getByTestId('stacks').getByRole('listitem');
+		await expect(stack).toContainText('Slot locked');
+		await stack.getByRole('button').click();
+		const sheet = page.getByRole('dialog', { name: 'Details' });
+		await expect(sheet).toContainText('slot locked on Entry');
+		await expect(sheet).toContainText('This slot is locked');
 		const overflow = await page.evaluate(
 			() => document.documentElement.scrollWidth - document.documentElement.clientWidth,
 		);
