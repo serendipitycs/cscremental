@@ -20,13 +20,6 @@ const costGrowth = z.number().min(1);
 /** Position in the first run, starting at 1. Two entries of a kind can't share one. */
 const order = z.int().positive();
 
-/** Only the placeholder upgrades use these. Everything else has modifiers. */
-export const effectSchema = z.strictObject({
-	stat: z.enum(['manualIncome', 'passiveIncome']),
-	op: z.enum(['add', 'multiply']),
-	value: positiveAmount,
-});
-
 export const modifierSchema = z.strictObject({
 	stat: z.enum([
 		/** Money for a body hit. */
@@ -107,18 +100,6 @@ export const caseSchema = z.strictObject({
 	/** The cup that puts the case on sale. Omit to sell it from the start. */
 	opensAfterCupId: id.optional(),
 	drops: z.array(z.strictObject({ itemId: id, weight: z.int().positive() })).min(1),
-});
-
-export const upgradeSchema = z.strictObject({
-	id,
-	name,
-	description,
-	baseCost: amount,
-	costGrowth,
-	/** Omit for no limit. */
-	maxLevel: z.int().positive().optional(),
-	/** Applied once per level. */
-	effects: z.array(effectSchema).min(1),
 });
 
 export const aimUpgradeSchema = z
@@ -309,7 +290,6 @@ export type AimUpgrade = z.infer<typeof aimUpgradeSchema>;
 export type Alias = z.infer<typeof aliasSchema>;
 export type Case = z.infer<typeof caseSchema>;
 export type Cup = z.infer<typeof cupSchema>;
-export type Effect = z.infer<typeof effectSchema>;
 export type Item = z.infer<typeof itemSchema>;
 export type Modifier = z.infer<typeof modifierSchema>;
 export type Rarity = z.infer<typeof raritySchema>;
@@ -320,4 +300,3 @@ export type TargetType = z.infer<typeof targetTypeSchema>;
 export type Trait = z.infer<typeof traitSchema>;
 export type TreeNode = z.infer<typeof treeNodeSchema>;
 export type TreeUnlock = z.infer<typeof treeUnlockSchema>;
-export type Upgrade = z.infer<typeof upgradeSchema>;

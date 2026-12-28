@@ -28,7 +28,7 @@ export interface AscensionSummary {
 export function ascensionSummary(
 	state: GameState,
 	content: Content,
-	amount: (value: Num) => string,
+	{ amount, whole }: Record<'amount' | 'whole', (value: Num) => string>,
 ): AscensionSummary {
 	const { run, permanent } = state;
 	const names = [...content.seats.keys()].flatMap((seat) => {
@@ -62,7 +62,7 @@ export function ascensionSummary(
 	const kept: (AscensionLine | false)[] = [
 		items > 0 && { label: 'Items', detail: `${count(items, 'copy', 'copies')} and all loadouts` },
 		cases > 0 && { label: 'Unopened cases', detail: String(cases) },
-		permanent.renown.gt(0) && { label: 'Renown', detail: amount(permanent.renown) },
+		permanent.renown.gt(0) && { label: 'Renown', detail: whole(permanent.renown) },
 		treeLevels > 0 && { label: 'Ascension tree', detail: count(treeLevels, 'level') },
 		permanent.coachUnlocked && { label: 'The Coach', detail: 'Works from the first minute' },
 		permanent.subOutUnlocked && { label: 'Subbing out', detail: 'No cup needs you to shoot' },

@@ -10,20 +10,20 @@ interface Props {
 }
 
 export function AscendPanel({ state, content, onAscend }: Props) {
-	const { amount } = useFormat();
+	const { whole } = useFormat();
 	const { renown } = state.permanent;
 	const mayAscend = canAscend(state, content);
 	return (
 		<section className="panel" aria-labelledby="cups-ascend-title">
 			<header className="cups-heading">
 				<h2 id="cups-ascend-title">Ascension</h2>
-				{renown.gt(0) && <p className="muted number">{amount(renown)} Renown</p>}
+				{renown.gt(0) && <p className="muted number">{whole(renown)} Renown</p>}
 			</header>
 			{mayAscend ? (
 				<>
 					<p>
 						Ascending now pays{' '}
-						<strong className="number">{amount(renownOnAscend(state, content))} Renown</strong>.
+						<strong className="number">{whole(renownOnAscend(state, content))} Renown</strong>.
 					</p>
 					<button type="button" onClick={onAscend}>
 						See what you lose and keep

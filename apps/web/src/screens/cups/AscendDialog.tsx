@@ -14,10 +14,11 @@ interface Props {
 
 /** Shows what ascending costs and pays, with the numbers of this moment, before it happens. */
 export function AscendDialog({ state, content, onConfirm, onCancel }: Props) {
-	const { amount } = useFormat();
+	const format = useFormat();
+	const { whole } = format;
 	const dialog = useRef<HTMLDialogElement>(null);
 	const [refused, setRefused] = useState(false);
-	const { lost, kept, renown, circuit, renownAfter } = ascensionSummary(state, content, amount);
+	const { lost, kept, renown, circuit, renownAfter } = ascensionSummary(state, content, format);
 
 	useEffect(() => {
 		if (!dialog.current?.open) dialog.current?.showModal();
@@ -34,10 +35,10 @@ export function AscendDialog({ state, content, onConfirm, onCancel }: Props) {
 				<h2 id="cups-dialog-title">Ascend and start a new run?</h2>
 				<section className="cups-pays">
 					<h3>You get</h3>
-					<p className="amount">+{amount(renown)} Renown</p>
+					<p className="amount">+{whole(renown)} Renown</p>
 					<p className="muted">
 						{RENOWN_PER_CIRCUIT} for each circuit number, and you finished Circuit {circuit}. You go
-						from {amount(state.permanent.renown)} to {amount(renownAfter)} Renown.
+						from {whole(state.permanent.renown)} to {whole(renownAfter)} Renown.
 					</p>
 					<p className="muted">All five seats open at once, and signing the new team is free.</p>
 				</section>
@@ -61,7 +62,7 @@ export function AscendDialog({ state, content, onConfirm, onCancel }: Props) {
 					Not yet
 				</button>
 				<button type="button" className="primary" onClick={() => setRefused(!onConfirm())}>
-					Ascend for {amount(renown)} Renown
+					Ascend for {whole(renown)} Renown
 				</button>
 			</footer>
 		</dialog>

@@ -1,18 +1,8 @@
+import { wearBand } from '@cscremental/sim';
 import { describe, expect, it } from 'vitest';
-import { formatWear, wearBand, wearRange } from './wear.ts';
+import { formatWear, wearRange } from './wear.ts';
 
 describe('wear', () => {
-	it('has five bands', () => {
-		expect([0, 0.05, 0.2, 0.5, 0.8, 1].map(wearBand)).toEqual([
-			'Mint',
-			'Clean',
-			'Handled',
-			'Scuffed',
-			'Battered',
-			'Battered',
-		]);
-	});
-
 	it('shows four digits that never contradict the band', () => {
 		expect(formatWear(0.0731)).toBe('0.0731');
 		expect(formatWear(0)).toBe('0.0000');
