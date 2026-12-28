@@ -178,6 +178,12 @@
 
 /* Hit effects */
 
+/* Without motion they stay until they go, so they are faint: the next target may appear behind. */
+.hit-burst,
+.hit-fall {
+	opacity: 0.3;
+}
+
 .hit-burst {
 	animation: hit-burst 340ms ease-out forwards;
 }

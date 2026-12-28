@@ -15,12 +15,13 @@ drawing shows as the normal one.
 
 Players mix cosmetics freely, so check a new one beside those of the other kinds:
 
-- **Backdrops** stay darker than every target.
+- **Backdrops** stay darker than every target, also in small bright places such as a moon or a lamp.
 - **Targets** only change the inside of the body. The outline, the head, the marks that count hits, and
   the colors of pairs and runners all tell the player something. Keep the body about as bright as the
   normal one, on average. A paler body hides the head from color-blind players, and a darker one
   disappears into the backdrop.
 - **Hit effects** are larger for a head hit, and must also look right standing still, because players
-  can turn motion off.
+  can turn motion off. They are faint then. Give every part `hit-burst` or `hit-fall`, so that it
+  doesn't hide the next target.
 - **Badge frames** leave the bars for the rank free.
 - Nothing has an `id` attribute, because a page can show the same drawing twice.

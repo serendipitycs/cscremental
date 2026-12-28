@@ -74,7 +74,10 @@ async function hitTarget(page: Page): Promise<void> {
 test('shows the chosen looks on the range', async ({ page }) => {
 	await open(page, 'range', signature);
 	await hitTarget(page);
-	await expect(page.locator('.range-stage .hit-tiles')).toHaveCount(1);
+	const effect = page.locator('.range-stage .hit-tiles');
+	await expect(effect).toHaveCount(1);
+	// Without motion it stays for a while, and must not hide the next target.
+	await expect(effect).toHaveCSS('opacity', '0.3');
 	await expect(page.locator('.range-stage .look-courtyard').first()).toBeAttached();
 	await expect(page.locator('.impact-ring')).toHaveCount(0);
 });
