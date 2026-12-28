@@ -58,11 +58,6 @@ export function within(percent: number, target: Pick<Target, 'name' | 'model'>):
 	return { ...target, min: target.model - margin, max: target.model + margin };
 }
 
-/** Drops and traits are luck, so one run may stray further from the model than the average. */
-export function forSingleRun({ name, model }: Target): Target {
-	return within(25, { name: `${name}, in a single run`, model });
-}
-
 export function exactly(target: Pick<Target, 'name' | 'model'>): Target {
 	return within(0, target);
 }
@@ -74,4 +69,45 @@ export function describeMiss(target: Target, actual: number | null): string | nu
 		`${target.name}: got ${actual ?? 'never'}, ` +
 		`allowed ${target.min} to ${target.max}, model ${target.model}`
 	);
+}
+
+/**
+ * How the daily check judges many runs of the same player. Luck hardly moves the average of 60 runs, so
+ * a change in pace shows there first. The other limits catch a wider spread and a single broken run.
+ *
+ * Measured with 400 runs per player, luck alone breaks them less than about once in a hundred
+ * times. If every run had to be within 25%, it would be 43 times in a hundred.
+ */
+export const MANY_RUNS = {
+	runs: 60,
+	/** In percent, how far the average may be from the model. */
+	average: 10,
+	/** In percent. Up to `unusualRuns` runs may be further away than this. */
+	usual: 25,
+	unusualRuns: 6,
+	/** In percent. No run may be further away than this. */
+	furthest: 40,
+} as const;
+
+/** Describes how many runs together miss a target. Empty when they're all allowed. */
+export function describeMisses(
+	{ name, model }: Pick<Target, 'name' | 'model'>,
+	values: readonly number[],
+): string[] {
+	const missesOf = (percent: number, suffix: string) => {
+		const target = within(percent, { name: `${name}, ${suffix}`, model });
+		return values.map((value) => describeMiss(target, value)).filter((miss) => miss !== null);
+	};
+	const averageTarget = within(MANY_RUNS.average, { name: `${name}, on average`, model });
+	const averageMiss = describeMiss(averageTarget, average(values));
+	const unusual = missesOf(MANY_RUNS.usual, 'in an unusual run');
+	return [
+		...(averageMiss === null ? [] : [averageMiss]),
+		...(unusual.length > MANY_RUNS.unusualRuns ? unusual : []),
+		...missesOf(MANY_RUNS.furthest, 'in a single run'),
+	];
+}
+
+export function average(values: readonly number[]): number {
+	return values.reduce((sum, value) => sum + value, 0) / values.length;
 }
