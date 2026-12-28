@@ -30,7 +30,7 @@ export function AwaySummary({ timeAway, state, content, onClose }: Props) {
 
 	const { awaySeconds, paidSeconds, money, since } = timeAway;
 	const share = Math.round(awayShare(state, content) * 1000) / 10;
-	const bought = coachPurchases(since, state, content);
+	const bought = coachPurchases(since, state, content, money);
 	return (
 		<dialog ref={dialog} className="away-summary" aria-labelledby="away-title" onClose={onClose}>
 			<h2 id="away-title">Welcome back</h2>

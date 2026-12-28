@@ -8,4 +8,9 @@ export const COACH = {
 	usualFocus: 0.8,
 	/** Keeps a tick short after a jump in money. The rest follows in the next seconds. */
 	purchasesPerSecond: 100,
+	/**
+	 * Training that costs at most this share of the cash is almost free. Cash keeps about 15 digits, so
+	 * paying it changes nothing. A larger share could delay a cup or a purchase that raises income.
+	 */
+	almostFreeShare: 1e-16,
 } as const;
