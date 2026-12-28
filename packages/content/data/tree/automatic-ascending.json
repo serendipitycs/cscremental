@@ -1,0 +1,9 @@
+{
+	"id": "automatic-ascending",
+	"name": "Next Season",
+	"description": "The Coach ends a run once its cups get slow, and starts the next one by himself.",
+	"branch": "team",
+	"cost": "1",
+	"requires": [],
+	"unlocks": ["automaticAscending"]
+}

@@ -1,0 +1,19 @@
+{
+	"id": "better-odds",
+	"name": "Inside Track",
+	"description": "Each level makes everything rarer than blue drop 5% more often.",
+	"branch": "vault",
+	"cost": "40",
+	"repeat": {
+		"costGrowth": 2,
+		"maxLevel": 3
+	},
+	"requires": ["bulk-opening"],
+	"modifiers": [
+		{
+			"stat": "caseLuck",
+			"op": "multiply",
+			"value": "1.05"
+		}
+	]
+}
