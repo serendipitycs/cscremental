@@ -1,21 +1,23 @@
-import { TICKS_PER_SECOND, type GameState } from '@cscremental/sim';
+import { num, TICKS_PER_SECOND, type GameState } from '@cscremental/sim';
 import { sampleContent as content, samples, type SampleName } from '@cscremental/sim/samples';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import type { ScreenProps } from '../../ui/screens.ts';
+import type { RecentShooting } from '../../game/recent-shooting.ts';
 import { AscendDialog } from './AscendDialog.tsx';
 import { CupsScreen } from './CupsScreen.tsx';
 
 // Rendering to text can't read the settings of a browser.
 vi.mock('../../ui/settings.ts', () => ({ useSettings: () => ({ notation: 'standard' }) }));
 
-const show = (name: SampleName): string => render(samples[name]);
+const show = (name: SampleName, recentShooting: RecentShooting | null = null): string =>
+	render(samples[name], recentShooting);
 
-function render(state: GameState): string {
+function render(state: GameState, recentShooting: RecentShooting | null = null): string {
 	const snapshot = { savedAt: null, saveError: null, stopped: false };
 	const props: ScreenProps = {
-		snapshot: { ...snapshot, state },
+		snapshot: { ...snapshot, state, recentShooting },
 		content,
 		dispatch: () => ({ ok: false, reason: 'unavailable' }),
 		subscribeToEvents: () => () => {},
@@ -32,6 +34,37 @@ describe('CupsScreen', () => {
 		const html = show('twoRecruits');
 		expect(html).toContain('Opens when you win the trio-cup');
 		expect(html).toContain('2 of 5 signed');
+		expect(html).toContain('he signs new teams');
+	});
+
+	it('says that the Coach signs a new team', () => {
+		expect(show('fullTeam')).toContain('Signs a new team');
+		expect(show('newTeam')).toContain('The Coach signs his picks if nobody chooses');
+	});
+});
+
+describe('the wait for the next goal', () => {
+	const goal = (shooting: RecentShooting | null) =>
+		/ready in [^<]+|earn it by aiming/.exec(show('start', shooting))?.[0];
+
+	it('needs income to give a time', () => {
+		expect(goal(null)).toBe('earn it by aiming');
+	});
+
+	it('counts recent pay from hits', () => {
+		expect(goal({ hitPay: num(10), focus: 0 })).toMatch(/^ready in/);
+	});
+
+	it('shows what a circuit cup after the Championship brings', () => {
+		const html = show('readyToAscend');
+		expect(html).toContain('Circuit 2 cup');
+		expect(html).toContain('Opens the Circuit 2 source');
+	});
+
+	it('explains circuit sources where they first appear', () => {
+		expect(show('lateGame')).toContain(
+			'A circuit source is income that opens when you win that circuit',
+		);
 	});
 });
 

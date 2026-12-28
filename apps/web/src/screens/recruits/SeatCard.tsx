@@ -3,7 +3,13 @@ import { isSeatOpen, rankOf, signingPrice, type Recruit } from '@cscremental/sim
 import { Meter } from '../../ui/Meter.tsx';
 import { useFormat } from '../../ui/use-format.ts';
 import { Badge, RoleIcon } from './Badge.tsx';
-import { howToOpen, rankProgress, seatHeadingId, type PartProps } from './recruit-view.ts';
+import {
+	howToOpen,
+	isSlotLocked,
+	rankProgress,
+	seatHeadingId,
+	type PartProps,
+} from './recruit-view.ts';
 import { StarButton } from './StarButton.tsx';
 import { FavouriteSlot, TraitText } from './Traits.tsx';
 
@@ -43,7 +49,10 @@ function RecruitCard({ seat, recruit, ...part }: Props & { readonly recruit: Rec
 				<Meter label="Caliber" value={value} text={text} tone="team" />
 			</div>
 			<div className="recruit-details">
-				<FavouriteSlot slot={recruit.favouriteSlot} />
+				<FavouriteSlot
+					slot={recruit.favouriteSlot}
+					locked={isSlotLocked(state, content, recruit.favouriteSlot)}
+				/>
 				<TraitText traitId={recruit.traitId} content={content} />
 			</div>
 			{state.permanent.subOutUnlocked && (

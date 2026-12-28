@@ -1,4 +1,12 @@
-import { copyPower, MAX_STARS, num, wearBand, type OwnedCopy, type Stars } from '@cscremental/sim';
+import {
+	copyPower,
+	MAX_STARS,
+	num,
+	openSlots,
+	wearBand,
+	type OwnedCopy,
+	type Stars,
+} from '@cscremental/sim';
 import { useState } from 'react';
 import { useFormat } from '../../ui/use-format.ts';
 import { stackKey as keyOf, type Collection, type Stack } from './collection.ts';
@@ -32,13 +40,21 @@ export function StackDetails(props: Props) {
 	return <OpenStack key={stack.key} {...props} stack={stack} />;
 }
 
-function OpenStack({ content, dispatch, collection, stack, onSelect }: Props & { stack: Stack }) {
+function OpenStack({
+	state,
+	content,
+	dispatch,
+	collection,
+	stack,
+	onSelect,
+}: Props & { stack: Stack }) {
 	const { multiplier } = useFormat();
 	const [message, setMessage] = useState('');
 	const { item, stars, copies, best } = stack;
 	const plan = planCombines(copies, collection.places);
 	const [next] = plan;
 	const nextStars = (stars + 1) as Stars;
+	const slotOpen = openSlots(state, content).includes(item.slot);
 	const powerAt = (level: Stars) => multiplier(num(copyPower({ ...best, stars: level }, content)));
 
 	const made = (count: number) => `Made ${count === 1 ? 'one' : count} with ${nextStars} stars.`;
@@ -61,7 +77,11 @@ function OpenStack({ content, dispatch, collection, stack, onSelect }: Props & {
 	return (
 		<>
 			<ItemHeading item={item} stars={stars}>
-				<p className="number">{powerAt(stars)}</p>
+				{slotOpen ? (
+					<p className="number">{powerAt(stars)}</p>
+				) : (
+					<p className="muted">This slot is locked, so the item doesn’t multiply income yet.</p>
+				)}
 			</ItemHeading>
 			<p className="muted">{item.description}</p>
 
@@ -72,8 +92,13 @@ function OpenStack({ content, dispatch, collection, stack, onSelect }: Props & {
 				) : next ? (
 					<>
 						<p className="muted">
-							Three copies make one with {nextStars} stars: {powerAt(stars)} becomes{' '}
-							{powerAt(nextStars)}. It keeps the best wear, {wearText(wearAfter(next))}.
+							Three copies make one with {nextStars} stars
+							{slotOpen ? (
+								<>
+									: {powerAt(stars)} becomes {powerAt(nextStars)}
+								</>
+							) : null}
+							. It keeps the best wear, {wearText(wearAfter(next))}.
 						</p>
 						<div className="row">
 							<button type="button" className="primary" onClick={() => combine(1)}>
@@ -98,6 +123,7 @@ function OpenStack({ content, dispatch, collection, stack, onSelect }: Props & {
 			</div>
 
 			<Copies
+				state={state}
 				content={content}
 				dispatch={dispatch}
 				copies={copies}
@@ -108,13 +134,14 @@ function OpenStack({ content, dispatch, collection, stack, onSelect }: Props & {
 	);
 }
 
-interface CopiesProps extends Pick<PartProps, 'content' | 'dispatch'> {
+interface CopiesProps extends Pick<PartProps, 'state' | 'content' | 'dispatch'> {
 	readonly copies: readonly OwnedCopy[];
 	readonly places: Collection['places'];
 	readonly onRefused: (text: string) => void;
 }
 
-function Copies({ content, dispatch, copies, places, onRefused }: CopiesProps) {
+function Copies({ state, content, dispatch, copies, places, onRefused }: CopiesProps) {
+	const open = openSlots(state, content);
 	const [shown, setShown] = useState(PAGE);
 	const sorted = copies.toSorted(
 		(a, b) => Number(places.has(b.id)) - Number(places.has(a.id)) || a.wear - b.wear,
@@ -138,7 +165,10 @@ function Copies({ content, dispatch, copies, places, onRefused }: CopiesProps) {
 							<span className="number">{wearText(copy.wear)}</span>
 							<span className="muted">
 								{wearBand(copy.wear)}
-								{place && ` · used by ${seatName(content, place.seat)}`}
+								{place &&
+									(open.includes(place.slot)
+										? ` · used by ${seatName(content, place.seat)}`
+										: ` · slot locked on ${seatName(content, place.seat)}`)}
 							</span>
 							<button
 								type="button"
