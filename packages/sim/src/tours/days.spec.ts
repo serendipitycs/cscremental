@@ -129,6 +129,33 @@ describe('a contract for an item from the Tour', () => {
 	});
 });
 
+describe('a Tour cup that still runs after its season', () => {
+	const cupSeason = tourContent.seasons.get('harbor')!;
+	const contracts = ['harbor-cups', 'two-cups'].map((contractId) => ({ contractId, progress: 1 }));
+	const lastDay = '2027-02-21';
+	const nextDay = (season: typeof cupSeason | null) =>
+		enterDay({ ...open(lastDay).tours, contracts }, tourContent, {
+			latestDay: lastDay,
+			today: '2027-02-22',
+			inventory: [],
+			openSlots: SLOTS,
+			cupSeason: season,
+		}).contracts;
+
+	it('keeps the contracts that it could finish', () => {
+		expect(nextDay(cupSeason).slice(0, 2)).toEqual(contracts);
+		expect(nextDay(null).slice(0, 2)).not.toContainEqual(contracts[0]);
+	});
+
+	it('brings no new ones of the old season', () => {
+		const added = nextDay(cupSeason).slice(2);
+		expect(added).toHaveLength(3);
+		for (const { contractId } of added) {
+			expect(tourContent.contracts.get(contractId)!.seasonId).toBeUndefined();
+		}
+	});
+});
+
 describe('swapping', () => {
 	const swap = ({ tours, latestDay }: Game, contractId: string) =>
 		swapContract(tours, tourContent, {
@@ -210,6 +237,8 @@ describe('a changed clock', () => {
 		const ahead = enter(between, '2027-03-02');
 		const { tours, finished } = recordFact(ahead.tours, tourContent, ahead.latestDay, {
 			kind: 'tourCupWon',
+			seasonId: 'summit',
+			itemIds: [],
 		});
 		expect(finished).toEqual(['summit-week-1']);
 		const back = enter({ ...ahead, tours }, '2027-02-23');

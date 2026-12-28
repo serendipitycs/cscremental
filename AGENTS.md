@@ -71,7 +71,8 @@ public, also for screens. A comment that starts with "Missing" says what isn't b
   `modifiedNumber`. Give them the starting value.
 - **Income comes in two kinds**, and `income.ts` puts both together. Cups raise only team income.
   Items, traits and the tree raise that and the range's pay per hit.
-- **`GameState.session`** is never saved. It holds the aim range and the time since the last command.
+- **`GameState.session`** is never saved. It holds the aim range, the time since the last command, and
+  whether an automatic ascension waits for the Tour cup.
 
 For tests, `content.fixture.ts` has content of every kind and `samples.fixture.ts` has states from
 the first minute to ascension 100. Screens import them from `@cscremental/sim/samples`. With

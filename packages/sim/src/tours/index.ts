@@ -7,10 +7,19 @@ import { focusBonus } from '../range/index.ts';
 import type { FeatureRules, Refusal, Rules } from '../rules.ts';
 import { addCopy, SEATS, type GameState, type OwnedCopy } from '../state.ts';
 import { TICKS_PER_SECOND } from '../time.ts';
+import { nextTourCup, playTourCup, tourCupBlocker } from './cup.ts';
 import { enterDay, openTours, swapContract, type Equipment } from './days.ts';
 import { countsIncome, recordFact, type ContractFact, type TourReward } from './progress.ts';
+import { currentSeason } from './schedule.ts';
 import type { TourState } from './state.ts';
 
+export {
+	nextTourCup,
+	runningTourCup,
+	tourCupBlocker,
+	type NextTourCup,
+	type RunningTourCup,
+} from './cup.ts';
 export { TOURS } from './numbers.ts';
 export { openWeekly, tiersReached, type TourReward } from './progress.ts';
 export {
@@ -35,19 +44,22 @@ export type TourCommand =
 	/** Once a day. The new contract takes the same place and never needs aiming. */
 	| { readonly type: 'swapContract'; readonly contractId: string }
 	/** Uses up the one of `itemChoices` that fits the season and rarity of the item. */
-	| { readonly type: 'chooseTourItem'; readonly itemId: string };
+	| { readonly type: 'chooseTourItem'; readonly itemId: string }
+	/** Runs beside the normal cups and can't be lost. The Coach leaves it to the player. */
+	| { readonly type: 'enterTourCup' };
 
 export type TourEvent =
 	| { readonly type: 'contractFinished'; readonly contractId: string }
 	/** Cases and Renown go to the player right after this. */
 	| { readonly type: 'tourReward'; readonly reward: TourReward }
-	| { readonly type: 'tourItemChosen'; readonly copy: OwnedCopy };
+	| { readonly type: 'tourItemChosen'; readonly copy: OwnedCopy }
+	| { readonly type: 'tourCupWon'; readonly seasonId: string };
 
 /**
  * Daily contracts and the seasons they feed. They open at the first ascension, but stay closed while
  * content has no season. So contracts alone never pay anything that no screen explains.
  *
- * Missing: the Tour cup, and choosing which cosmetics to show.
+ * Missing: choosing which cosmetics to show.
  */
 export const tourRules: FeatureRules<TourCommand> = {
 	commands: {
@@ -63,13 +75,23 @@ export const tourRules: FeatureRules<TourCommand> = {
 		},
 
 		chooseTourItem: (state, { itemId }, rules) => chooseItem(state, itemId, rules),
+
+		enterTourCup: (state, _, { content }) => {
+			const blocker = tourCupBlocker(state, content);
+			if (blocker) return blocker;
+			const { run } = state;
+			const { seasonId, fee } = nextTourCup(state, content)!;
+			const tourCup = { seasonId, elapsedTicks: 0 };
+			return { ...state, run: { ...run, money: run.money.sub(fee), tourCup } };
+		},
 	},
 
-	/** Counts the income that this tick paid. */
+	/** Plays the Tour cup, and counts the income that this tick paid. */
 	onTick: (state, rules) => {
-		if (!wantsIncome(state, rules.content)) return state;
-		const seconds = (1 + focusBonus(state, rules.content)) / TICKS_PER_SECOND;
-		return count(state, { kind: 'incomeEarned', seconds }, rules);
+		const next = playTourCup(state, rules);
+		if (!wantsIncome(next, rules.content)) return next;
+		const seconds = (1 + focusBonus(next, rules.content)) / TICKS_PER_SECOND;
+		return count(next, { kind: 'incomeEarned', seconds }, rules);
 	},
 
 	onEvent: (state, event, rules) => {
@@ -78,15 +100,14 @@ export const tourRules: FeatureRules<TourCommand> = {
 		if (event.type === 'ascended' && !tours) return open(state, content);
 		if (event.type === 'daySeen') {
 			if (!tours) return open(state, content);
-			const { previousDay, day } = event;
-			const days = { latestDay: previousDay ?? day, today: day };
-			return withTours(
-				state,
-				enterDay(tours, content, { ...days, ...equipmentOf(state, content) }),
-			);
+			return visit(state, content, event.previousDay ?? event.day, event.day);
 		}
 		if (!tours) return state;
-		return factsOf(state, event, content).reduce((next, fact) => count(next, fact, rules), state);
+		const next = factsOf(state, event, content).reduce(
+			(counted, fact) => count(counted, fact, rules),
+			state,
+		);
+		return wasLastCup(next, event, content) ? visit(next, content) : next;
 	},
 };
 
@@ -100,9 +121,37 @@ function open(state: GameState, content: Content): GameState {
 	);
 }
 
+/** Without days, it only replaces contracts that became impossible. */
+function visit(
+	state: GameState,
+	content: Content,
+	latestDay = state.permanent.latestDay!,
+	today = latestDay,
+): GameState {
+	const { tourCup } = state.run;
+	const cupSeason = tourCup && content.seasons.get(tourCup.seasonId);
+	const situation = { latestDay, today, cupSeason, ...equipmentOf(state, content) };
+	return withTours(state, enterDay(state.permanent.tours!, content, situation));
+}
+
+/** True when a Tour cup ends after its season. Contracts that waited for it have to make way. */
+function wasLastCup(state: GameState, event: GameEvent, content: Content): boolean {
+	const seasonId =
+		event.type === 'tourCupWon'
+			? event.seasonId
+			: event.type === 'ascended' && event.previousRun.tourCup?.seasonId;
+	const season = seasonId ? content.seasons.get(seasonId) : undefined;
+	if (state.permanent.latestDay === null) return false;
+	return season !== undefined && season !== currentSeason(state, content);
+}
+
 /** Closed-game income has no fact, because it would finish a contract without playing. */
 function factsOf(state: GameState, event: GameEvent, content: Content): ContractFact[] {
 	if (event.type === 'cupWon') return [{ kind: 'cupWon', itemIds: wornItemIds(state, content) }];
+	if (event.type === 'tourCupWon') {
+		const { seasonId } = event;
+		return [{ kind: 'tourCupWon', seasonId, itemIds: wornItemIds(state, content) }];
+	}
 	if (event.type === 'recruitTrained') return [{ kind: 'recruitTrained', level: event.level }];
 	if (event.type !== 'targetHit') return [];
 
