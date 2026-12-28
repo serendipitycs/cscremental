@@ -345,6 +345,16 @@ function findSeasonIssues({ seasons, contracts, cases, items }: Content): string
 				issues.push(`${file}: "${id}" belongs to another season`);
 			}
 		}
+
+		const ownItems = [...items.values()].filter(({ seasonId }) => seasonId === season.id);
+		const choices = season.track.flatMap((reward) =>
+			reward.kind === 'itemChoice' ? [reward.rarity] : [],
+		);
+		for (const rarity of new Set(choices)) {
+			if (!ownItems.some((item) => item.rarity === rarity)) {
+				issues.push(`${file}: offers a choice of ${rarity} items, but has none`);
+			}
+		}
 	}
 	return issues;
 }

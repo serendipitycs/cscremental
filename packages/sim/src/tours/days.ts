@@ -27,6 +27,7 @@ export function openTours(
 		seasons: {},
 		offSeason: NEW_OFF_SEASON,
 		itemChoices: [],
+		looks: {},
 	};
 	return dealDay(dealOffSeasonWeekly(empty, situation), situation);
 }
@@ -53,8 +54,7 @@ export function enterDay(
 	const situation = { content, season, inventory };
 	const seasonChanged = seasonOn(content, latestDay)?.id !== season?.id;
 
-	let next = seasonChanged ? { ...tours, offSeason: NEW_OFF_SEASON } : tours;
-	next = replaceImpossible(next, situation);
+	let next = replaceImpossible(tours, situation);
 	if (newDays === 0) return next;
 
 	next = { ...next, swapUsed: false };

@@ -1,0 +1,156 @@
+{
+	"version": 4,
+	"data": {
+		"rng": [1, 2, 3, 4],
+		"inventory": [
+			{
+				"id": 1,
+				"itemId": "placeholder-item-a",
+				"stars": 1,
+				"wear": 0.073142,
+				"origin": { "kind": "case", "caseId": "placeholder-case" },
+				"locked": true
+			},
+			{
+				"id": 3,
+				"itemId": "placeholder-item-b",
+				"stars": 5,
+				"wear": 0,
+				"origin": { "kind": "spares" },
+				"locked": false
+			},
+			{
+				"id": 4,
+				"itemId": "placeholder-item-c",
+				"stars": 2,
+				"wear": 0.5,
+				"origin": { "kind": "tour", "seasonId": "season-a" },
+				"locked": false
+			},
+			{
+				"id": 5,
+				"itemId": "placeholder-item-d",
+				"stars": 1,
+				"wear": 1,
+				"origin": { "kind": "rival", "rivalId": "rival-a" },
+				"locked": false
+			}
+		],
+		"nextCopyId": 6,
+		"unopenedCases": { "placeholder-case": 2 },
+		"rangeCaseProgress": 0.25,
+		"spares": {
+			"blue": { "count": 95, "bestWear": 0.01, "laterWears": [0.2, 0.030517, 1] },
+			"purple": { "count": 30, "bestWear": 0.4, "laterWears": [] },
+			"pink": { "count": 0, "bestWear": 1, "laterWears": [] },
+			"red": { "count": 0, "bestWear": 1, "laterWears": [] },
+			"gold": { "count": 0, "bestWear": 1, "laterWears": [] }
+		},
+		"loadouts": {
+			"entry": {
+				"sidearm": { "copyId": 3, "pinned": true },
+				"primary": null,
+				"gloves": null,
+				"blade": null,
+				"emblem": null
+			},
+			"support": {
+				"sidearm": null,
+				"primary": { "copyId": 1, "pinned": false },
+				"gloves": null,
+				"blade": null,
+				"emblem": null
+			},
+			"rifler": { "sidearm": null, "primary": null, "gloves": null, "blade": null, "emblem": null },
+			"sniper": { "sidearm": null, "primary": null, "gloves": null, "blade": null, "emblem": null },
+			"leader": { "sidearm": null, "primary": null, "gloves": null, "blade": null, "emblem": null }
+		},
+		"renown": "1.23e45",
+		"treeLevels": { "placeholder-root": 2 },
+		"ascensions": 6,
+		"bestCircuit": 42,
+		"subOutUnlocked": true,
+		"coachUnlocked": true,
+		"starredAliases": {
+			"entry": "alias-a",
+			"support": null,
+			"rifler": null,
+			"sniper": null,
+			"leader": null
+		},
+		"lastRunAliases": ["alias-c", "alias-d"],
+		"latestDay": "2026-12-27",
+		"tours": {
+			"rng": [5, 6, 7, 4294967295],
+			"contracts": [
+				{ "contractId": "contract-a", "progress": 0 },
+				{ "contractId": "contract-b", "progress": 120.5 }
+			],
+			"swapUsed": true,
+			"seasons": {
+				"season-a": {
+					"marks": 47,
+					"finishedWeeklies": ["weekly-a", "weekly-b"],
+					"weeklyProgress": 1
+				},
+				"season-0": { "marks": 91, "finishedWeeklies": [], "weeklyProgress": 0 }
+			},
+			"offSeason": { "marks": 4, "weekly": { "contractId": "weekly-c", "progress": 7 } },
+			"itemChoices": [{ "seasonId": "season-0", "rarity": "red" }],
+			"looks": { "badge-frame": "look-a" }
+		},
+		"squadJob": "prizeMoney",
+		"mapPoints": { "map-a": 310, "map-b": 12.5 },
+		"mapChoice": "player",
+		"rivalWins": { "rival-a": 6 },
+		"rivalSlot": "blade",
+		"academy": {
+			"prospect": {
+				"aliasId": "alias-f",
+				"favouriteSlot": "emblem",
+				"traitId": "trait-b",
+				"seat": "support"
+			},
+			"offers": ["alias-g", "alias-h", "alias-i"],
+			"graduates": 9,
+			"lastGraduates": ["alias-j", "alias-k", "alias-l"]
+		},
+		"invitationals": {
+			"medals": { "invitational-a": "gold", "invitational-b": "bronze" },
+			"attempts": 3,
+			"loadouts": {
+				"invitational-a": {
+					"entry": { "sidearm": 3, "primary": null, "gloves": null, "blade": null, "emblem": null },
+					"support": {
+						"sidearm": null,
+						"primary": null,
+						"gloves": null,
+						"blade": null,
+						"emblem": null
+					},
+					"rifler": {
+						"sidearm": null,
+						"primary": null,
+						"gloves": null,
+						"blade": 2,
+						"emblem": null
+					},
+					"sniper": {
+						"sidearm": null,
+						"primary": null,
+						"gloves": null,
+						"blade": null,
+						"emblem": null
+					},
+					"leader": {
+						"sidearm": null,
+						"primary": null,
+						"gloves": null,
+						"blade": null,
+						"emblem": null
+					}
+				}
+			}
+		}
+	}
+}

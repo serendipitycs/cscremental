@@ -449,6 +449,20 @@ describe('contract and season content', () => {
 		]);
 	});
 
+	it('rejects a choice between items of a rarity that the season lacks', () => {
+		const cases = Array.from({ length: 28 }, () => ({ kind: 'cases', count: 1 }));
+		const choice = (rarity: string) => ({ kind: 'itemChoice', rarity });
+		const track = [...cases, choice('pink'), choice('red')];
+		expect(
+			issuesOf({
+				...withSeasons(season('one', '2027-01-11', { track }), season('two', '2027-02-22')),
+				'items/always.json': { ...item('always'), rarity: 'red' },
+				'items/other.json': { ...item('other'), rarity: 'red', seasonId: 'two' },
+				'items/own.json': { ...item('own'), rarity: 'pink', seasonId: 'one' },
+			}),
+		).toEqual(['seasons/one.json: offers a choice of red items, but has none']);
+	});
+
 	it('needs enough contracts that work without aiming and without a season', () => {
 		const aiming = { type: 'range', goal: { kind: 'headshots', target: 40 } };
 		const tourItem = {

@@ -13,5 +13,8 @@ export const count = z.int().nonnegative();
 export const seat = z.enum(SEATS);
 export const slot = z.enum(SLOTS);
 
+export const offer = z.object({ aliasId: z.string(), favouriteSlot: slot, traitId: z.string() });
+export const squadJob = z.enum(['prizeMoney', 'scouting']);
+
 /** Every seat must be present. */
 export const perSeat = <T extends z.ZodType>(value: T) => z.record(seat, value);
