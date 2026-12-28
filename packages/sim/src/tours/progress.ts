@@ -25,6 +25,8 @@ export type TourReward =
 	/** Null stands for the newest normal case. */
 	| { readonly kind: 'cases'; readonly caseId: string | null; readonly count: number }
 	| { readonly kind: 'cosmetic'; readonly cosmeticId: string }
+	/** A matching set with one cosmetic of each kind. */
+	| { readonly kind: 'signatureLook'; readonly cosmeticIds: readonly string[] }
 	| { readonly kind: 'renown'; readonly bestRuns: number }
 	/** Already waits in `itemChoices`. */
 	| { readonly kind: 'itemChoice'; readonly seasonId: string; readonly rarity: Rarity };

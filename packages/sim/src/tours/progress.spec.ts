@@ -209,7 +209,7 @@ describe('the track', () => {
 
 	it('gives a case for every six Marks after the last tier', () => {
 		const oneCase = [{ kind: 'cases', caseId: 'harbor-box', count: 1 }];
-		expect(finishDaily(89).rewards).toEqual(oneCase);
+		expect(finishDaily(89).rewards).toMatchObject([{ kind: 'signatureLook' }]);
 		expect(finishDaily(90).rewards).toEqual([]);
 		expect(finishDaily(95).rewards).toEqual(oneCase);
 		expect(finishDaily(96).rewards).toEqual([]);

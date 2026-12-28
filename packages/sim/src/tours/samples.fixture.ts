@@ -110,9 +110,10 @@ export const tourSamples = {
 		{ tourCup: { seasonId: 'harbor', elapsedTicks: 1700 } },
 	),
 
-	/** The last day of the season: all contracts are done and the track is finished. */
+	/** The last day of the season: all contracts are done, the track is finished and two looks are used. */
 	tourFinished: build('2027-02-21', {
 		contracts: [],
+		looks: { badgeFrame: 'harbor-signature-badgeframe', hitEffect: 'harbor-look-7' },
 		seasons: {
 			harbor: {
 				marks: 97,

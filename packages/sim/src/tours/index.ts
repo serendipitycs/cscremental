@@ -1,4 +1,4 @@
-import type { Content } from '@cscremental/content';
+import type { Content, CosmeticKind } from '@cscremental/content';
 import type { GameEvent } from '../events.ts';
 import { teamIncome } from '../income.ts';
 import { openSlots, wornItemIds } from '../items/index.ts';
@@ -9,6 +9,7 @@ import { addCopy, SEATS, type GameState, type OwnedCopy } from '../state.ts';
 import { TICKS_PER_SECOND } from '../time.ts';
 import { nextTourCup, playTourCup, tourCupBlocker } from './cup.ts';
 import { enterDay, openTours, swapContract, type Equipment } from './days.ts';
+import { chooseLook } from './looks.ts';
 import { countsIncome, recordFact, type ContractFact, type TourReward } from './progress.ts';
 import { currentSeason } from './schedule.ts';
 import type { TourState } from './state.ts';
@@ -20,6 +21,7 @@ export {
 	type NextTourCup,
 	type RunningTourCup,
 } from './cup.ts';
+export { lookInUse, ownedCosmetics } from './looks.ts';
 export { TOURS } from './numbers.ts';
 export { openWeekly, tiersReached, type TourReward } from './progress.ts';
 export {
@@ -46,7 +48,13 @@ export type TourCommand =
 	/** Uses up the one of `itemChoices` that fits the season and rarity of the item. */
 	| { readonly type: 'chooseTourItem'; readonly itemId: string }
 	/** Runs beside the normal cups and can't be lost. The Coach leaves it to the player. */
-	| { readonly type: 'enterTourCup' };
+	| { readonly type: 'enterTourCup' }
+	/** Only a cosmetic that the player owns. Null goes back to the normal look. */
+	| {
+			readonly type: 'chooseLook';
+			readonly kind: CosmeticKind;
+			readonly cosmeticId: string | null;
+	  };
 
 export type TourEvent =
 	| { readonly type: 'contractFinished'; readonly contractId: string }
@@ -58,8 +66,6 @@ export type TourEvent =
 /**
  * Daily contracts and the seasons they feed. They open at the first ascension, but stay closed while
  * content has no season. So contracts alone never pay anything that no screen explains.
- *
- * Missing: choosing which cosmetics to show.
  */
 export const tourRules: FeatureRules<TourCommand> = {
 	commands: {
@@ -75,6 +81,13 @@ export const tourRules: FeatureRules<TourCommand> = {
 		},
 
 		chooseTourItem: (state, { itemId }, rules) => chooseItem(state, itemId, rules),
+
+		chooseLook: (state, { kind, cosmeticId }, { content }) => {
+			const { tours } = state.permanent;
+			if (!tours) return 'locked';
+			const chosen = chooseLook(tours, content, kind, cosmeticId);
+			return typeof chosen === 'string' ? chosen : withTours(state, chosen);
+		},
 
 		enterTourCup: (state, _, { content }) => {
 			const blocker = tourCupBlocker(state, content);

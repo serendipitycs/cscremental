@@ -96,6 +96,7 @@ never touch the same file. Only the recruits' aliases share one.
 | `items`, `cases`  | Items, and the cases that drop them                                |
 | `tree`            | Nodes of the ascension tree                                        |
 | `contracts`       | Daily and weekly contracts                                         |
+| `cosmetics`       | What a season gives to change how the game looks                   |
 | `seasons`         | Six-week seasons: first day, case, weekly contracts and track      |
 
 1. Create `packages/content/data/<kind>/<id>.json`. The `id` in the file must match the file name.
