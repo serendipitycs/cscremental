@@ -34,6 +34,12 @@ export interface Target {
 	readonly hitsLeft: number;
 	/** The other half of a pair, even after that one was hit. */
 	readonly partnerId: number | null;
+	/** Set while the other half of a pair was hit and there is still time to hit this one too. */
+	readonly partnerHit: {
+		readonly ticksLeft: number;
+		/** What that hit filled less than a headshot. This half makes up for it. */
+		readonly missingScore: number;
+	} | null;
 }
 
 /** Never saved, so it starts fresh whenever the game opens. */
@@ -41,8 +47,12 @@ export interface RangeState {
 	/** Its own generator, so that aiming never changes what cases drop. */
 	readonly rng: RngState;
 	readonly mode: AimMode;
+	/** The player taps, which five lanes allows too. Taps get more time for a pair. */
+	readonly isTouch: boolean;
 	readonly targets: readonly Target[];
 	readonly nextTargetId: number;
+	/** The type that comes next, if it is already rolled and waits for room. */
+	readonly nextType: TargetType['id'] | null;
 	/** Until the next target may appear. */
 	readonly spawnTicksLeft: number;
 	readonly ammo: number;
@@ -70,8 +80,10 @@ export function createRangeState(savedRng: RngState): RangeState {
 	return {
 		rng: seedRng(`range ${savedRng.join(' ')}`),
 		mode: 'mouse',
+		isTouch: false,
 		targets: [],
 		nextTargetId: 1,
+		nextType: null,
 		spawnTicksLeft: 0,
 		ammo: RANGE.magazineSize,
 		reloadTicksLeft: null,

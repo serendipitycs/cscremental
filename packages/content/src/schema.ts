@@ -206,7 +206,7 @@ const headRadius = z.number().positive();
  */
 export const targetTypeSchema = z.discriminatedUnion('id', [
 	z.strictObject({ id: z.literal('standard'), ...targetFields, headRadius }),
-	/** Has no head. Each hit counts as a body hit, and the last one as a headshot. */
+	/** Has no head. Each hit counts as a body hit, and the last one fills extra Focus. */
 	z.strictObject({
 		id: z.literal('plate'),
 		...targetFields,

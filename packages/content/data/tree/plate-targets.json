@@ -1,0 +1,9 @@
+{
+	"id": "plate-targets",
+	"name": "Steel Plates",
+	"description": "Adds plates to the aim range: big, still targets that take three hits. The last hit fills three times the Focus of a body hit.",
+	"branch": "range",
+	"cost": "4",
+	"requires": [],
+	"unlocks": ["plateTargets"]
+}

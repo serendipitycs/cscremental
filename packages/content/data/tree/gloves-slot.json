@@ -1,0 +1,9 @@
+{
+	"id": "gloves-slot",
+	"name": "Glove Box",
+	"description": "Opens the Gloves slot for all five seats.",
+	"branch": "vault",
+	"cost": "1",
+	"requires": [],
+	"opensSlot": "gloves"
+}
