@@ -147,6 +147,7 @@ export function play(content: Content, player: Player, options: PlayOptions): Pl
 			newEvents = [];
 		}
 
+		openCases(state, send);
 		takeSide(state, isAiming, send);
 		if (isAiming || !state.permanent.coachUnlocked) {
 			buyAll(isAiming ? player.skill : null);
@@ -193,6 +194,12 @@ export function averageAimingShare(
 function hasStopped(state: GameState, { stopsAiming }: Player, minute: number): boolean {
 	if (stopsAiming === 'never') return false;
 	return stopsAiming === 'fullTeam' ? state.permanent.subOutUnlocked : minute >= stopsAiming;
+}
+
+/** Opening is up to the player, also for someone who stopped aiming. One case a second. */
+function openCases({ permanent }: GameState, send: Send): void {
+	const waiting = Object.entries(permanent.unopenedCases).find(([, count]) => count > 0);
+	if (waiting) send({ type: 'openCases', caseId: waiting[0], count: 1 });
 }
 
 /** Subs in to aim, and out to leave. */

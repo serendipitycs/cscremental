@@ -15,6 +15,12 @@ describe('first run of a typical player', () => {
 		expect(report.notBuilt).toEqual([]);
 	});
 
+	it('opens every case, because items add power', () => {
+		const opened = report.moments.filter(({ event }) => event.type === 'casesOpened').length;
+		// One free case, and what the Coach buys once the team is full.
+		expect(opened).toBeGreaterThan(5);
+	});
+
 	it('fills the team and ascends on time', () => {
 		expect(describeMiss(TARGETS.typicalSubOut, report.teamCompletedAt)).toBeNull();
 		expect(describeMiss(TARGETS.typicalAscension, report.ascendedAt)).toBeNull();
