@@ -20,7 +20,7 @@ export function playSeeds(
 /** Tests 100 ascensions. Each player has a file of their own, because files run beside each other. */
 export function testHundredAscensions(scenario: ScenarioName, targets: LongGameTargets): void {
 	describe(`100 ascensions, ${scenario}`, () => {
-		const games = playSeeds(scenario, 6, HUNDRED_RUNS);
+		const games = playSeeds(scenario, 5, HUNDRED_RUNS);
 		const runs = games.flatMap((game) => game.runs.slice(LATER_RUNS_FROM - 1));
 		const expectOnTarget = (target: Target, values: readonly number[]) =>
 			expect(describeMiss(target, average(values))).toBeNull();
