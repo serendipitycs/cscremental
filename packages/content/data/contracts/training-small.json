@@ -3,6 +3,7 @@
 	"name": "First Drills",
 	"description": "Train one recruit to level 10.",
 	"cadence": "daily",
+	"untilBestCircuit": 20,
 	"type": "team",
 	"goal": {
 		"kind": "trainingLevel",

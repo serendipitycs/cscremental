@@ -11,6 +11,7 @@ import type { GameEvent } from '../events.ts';
 import { incomePerSecond, teamIncome } from '../income.ts';
 import { copies, copy, equip } from '../items/items.fixture.ts';
 import { num } from '../num.ts';
+import { seedRng } from '../rng.ts';
 import { samples } from '../samples.fixture.ts';
 import { createGameState, type GameState, type PermanentState, type RunState } from '../state.ts';
 import { advance } from '../tick.ts';
@@ -176,6 +177,63 @@ describe('swapContract', () => {
 		expect(ids[1]).not.toBe('two-cups');
 		expect(refusal(state, swap('headshots'))).toBe('unavailable');
 		expect(refusal(tourSamples.tourStart, swap('ghost'))).toBe('unknown-id');
+	});
+});
+
+describe('a contract that stops at a best circuit', () => {
+	const drill = { ...tourContent.contracts.get('level-10')!, id: 'drill', untilBestCircuit: 20 };
+	const content = buildContent({
+		...contentFiles,
+		...tourFiles,
+		'contracts/drill.json': drill,
+	});
+	const idsOf = ({ permanent }: GameState) =>
+		permanent.tours!.contracts.map(({ contractId }) => contractId);
+	const SEEDS = Array.from({ length: 100 }, (_, index) => `seed ${index}`);
+	const at = (bestCircuit: number, seed: string, contractIds: readonly string[] = []) =>
+		change(tourSamples.tourStart, {
+			permanent: { bestCircuit, latestDay: IN_SEASON },
+			tours: {
+				rng: seedRng(seed),
+				contracts: contractIds.map((contractId) => ({ contractId, progress: 1 })),
+			},
+		});
+	const comesUp = (deal: (seed: string) => GameState) =>
+		SEEDS.some((seed) => idsOf(deal(seed)).includes('drill'));
+	const swap: Command = { type: 'swapContract', contractId: 'two-cups' };
+
+	it.each<[string, (bestCircuit: number, seed: string) => GameState]>([
+		['a new day', (best, seed) => visit(at(best, seed), '2027-01-22', content).state],
+		['a swap', (best, seed) => apply(at(best, seed, ['two-cups']), swap, content).state],
+		[
+			'the place of an impossible one',
+			(best, seed) => visit(at(best, seed, ['removed']), IN_SEASON, content).state,
+		],
+	])('comes up below it and not from there on: %s', (_, deal) => {
+		expect(comesUp((seed) => deal(19, seed))).toBe(true);
+		expect(comesUp((seed) => deal(20, seed))).toBe(false);
+	});
+
+	it('is not dealt at the first ascension either', () => {
+		const ascend = (bestCircuit: number, seed: string) => {
+			const permanent = { bestCircuit, latestDay: IN_SEASON, rng: seedRng(seed) };
+			return apply(change(samples.readyToAscend, { permanent }), { type: 'ascend' }, content).state;
+		};
+		expect(comesUp((seed) => ascend(19, seed))).toBe(true);
+		expect(comesUp((seed) => ascend(20, seed))).toBe(false);
+	});
+
+	it('stays with its progress when it already waits, and can still be finished', () => {
+		const waiting = at(20, 'seed', ['drill', 'two-cups']);
+		for (const day of [IN_SEASON, '2027-01-21']) {
+			const { contracts } = visit(waiting, day, content).state.permanent.tours!;
+			expect(contracts.slice(0, 2)).toEqual(waiting.permanent.tours!.contracts);
+		}
+		const trained: GameEvent = { type: 'recruitTrained', seat: 'entry', level: 10 };
+		expect(react(waiting, trained, content).events).toContainEqual({
+			type: 'contractFinished',
+			contractId: 'drill',
+		});
 	});
 });
 

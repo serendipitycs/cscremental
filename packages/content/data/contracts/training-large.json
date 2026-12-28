@@ -3,6 +3,7 @@
 	"name": "Star Pupil",
 	"description": "Train one recruit to level 30.",
 	"cadence": "daily",
+	"untilBestCircuit": 20,
 	"type": "team",
 	"goal": {
 		"kind": "trainingLevel",

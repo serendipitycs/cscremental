@@ -287,7 +287,7 @@ function findAliasIssues(aliases: readonly Alias[]): string[] {
 	return issues;
 }
 
-/** Every day needs enough to deal, also between seasons and for players who don't aim. */
+/** Every day needs enough to deal, also between seasons, late in the game and without aiming. */
 function findContractIssues({ contracts, seasons }: Content): string[] {
 	const issues: string[] = [];
 	for (const { id, cadence, type, goal, seasonId } of contracts.values()) {
@@ -304,15 +304,17 @@ function findContractIssues({ contracts, seasons }: Content): string[] {
 
 	// Contracts are optional, so that small sets of test content don't need any.
 	if (contracts.size === 0) return issues;
-	const steady = [...contracts.values()].filter((contract) => !needsSeason(contract));
+	const steady = [...contracts.values()].filter(
+		(contract) => !needsSeason(contract) && contract.untilBestCircuit === undefined,
+	);
 	const dailies = steady.filter(({ cadence, type }) => cadence === 'daily' && type !== 'range');
 	if (dailies.length < MIN_STEADY_DAILIES) {
 		issues.push(
-			`contracts: ${dailies.length} daily ones work without aiming and without a season, and the game needs ${MIN_STEADY_DAILIES}`,
+			`contracts: ${dailies.length} daily ones always work without aiming and without a season, and the game needs ${MIN_STEADY_DAILIES}`,
 		);
 	}
 	if (!steady.some(({ cadence }) => cadence === 'weekly')) {
-		issues.push('contracts: no weekly one works without a season');
+		issues.push('contracts: no weekly one always works without a season');
 	}
 	return issues;
 }

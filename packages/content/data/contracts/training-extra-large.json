@@ -3,6 +3,7 @@
 	"name": "Training Camp",
 	"description": "Train one recruit to level 40.",
 	"cadence": "daily",
+	"untilBestCircuit": 20,
 	"type": "team",
 	"goal": {
 		"kind": "trainingLevel",

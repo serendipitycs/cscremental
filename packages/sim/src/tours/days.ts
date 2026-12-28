@@ -7,10 +7,12 @@ import { TOURS } from './numbers.ts';
 import { isNewWeek, seasonOn } from './schedule.ts';
 import { NEW_OFF_SEASON, type TourState } from './state.ts';
 
-/** What the player has, which decides whether contracts for items of the season are possible. */
+/** What the player has and has reached, which decides which contracts come up. */
 export interface Equipment {
 	readonly inventory: readonly OwnedCopy[];
 	readonly openSlots: readonly SlotId[];
+	/** Omit it to deal contracts whatever circuit they are for. */
+	readonly bestCircuit?: number;
 }
 
 /** What decides which contracts are possible. */
@@ -136,7 +138,7 @@ function dealOffSeasonWeekly(tours: TourState, situation: Situation): TourState 
 	const isWaiting = waiting && situation.content.contracts.has(waiting.contractId);
 	if (situation.season || isWaiting) return tours;
 	const pool = [...situation.content.contracts.values()].filter(
-		(contract) => contract.cadence === 'weekly' && isPossible(contract, situation),
+		(contract) => contract.cadence === 'weekly' && canBeDealt(contract, situation),
 	);
 	if (pool.length === 0) return tours;
 	const { value, rng } = pick(tours.rng, pool);
@@ -144,18 +146,25 @@ function dealOffSeasonWeekly(tours: TourState, situation: Situation): TourState 
 	return { ...tours, rng, offSeason: { ...tours.offSeason, weekly } };
 }
 
-/** Daily contracts that are possible and not waiting yet. */
+/** Daily contracts that can be dealt and aren't waiting yet. */
 function dailyPool({ contracts }: TourState, situation: Situation): Contract[] {
 	const waiting = new Set(contracts.map(({ contractId }) => contractId));
 	return [...situation.content.contracts.values()].filter(
 		(contract) =>
-			contract.cadence === 'daily' && !waiting.has(contract.id) && isPossible(contract, situation),
+			contract.cadence === 'daily' && !waiting.has(contract.id) && canBeDealt(contract, situation),
 	);
 }
 
 /** Those of them that don't need aiming. */
 function steadyPool(tours: TourState, situation: Situation): Contract[] {
 	return dailyPool(tours, situation).filter(({ type }) => type !== 'range');
+}
+
+/** Stricter than `isPossible`, so that a waiting contract stays when the player outgrows it. */
+function canBeDealt(contract: Contract, situation: Situation): boolean {
+	const { bestCircuit = 0 } = situation;
+	const { untilBestCircuit = Infinity } = contract;
+	return bestCircuit < untilBestCircuit && isPossible(contract, situation);
 }
 
 function isPossible({ seasonId, goal }: Contract, situation: Situation): boolean {
