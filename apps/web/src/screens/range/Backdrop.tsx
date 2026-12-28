@@ -1,11 +1,14 @@
 import { LANES, RANGE_HEIGHT, RANGE_WIDTH } from '@cscremental/sim';
 import { memo } from 'react';
+import { RANGE_BACKDROPS } from '../../art/tours/range-backdrops.tsx';
 
 const FLOOR = 87;
 const FLOOR_LINES = [-60, -25, 10, 45, 80, 115, 150, 185, 220];
 
 /** An original drawing of the range, seen from the front so that targets fit anywhere on it. */
-export const Backdrop = memo(function Backdrop() {
+export const Backdrop = memo(function Backdrop({ look }: { look: string | null }) {
+	const scene =
+		look !== null && Object.hasOwn(RANGE_BACKDROPS, look) ? RANGE_BACKDROPS[look] : null;
 	return (
 		<>
 			<defs>
@@ -35,22 +38,7 @@ export const Backdrop = memo(function Backdrop() {
 					<stop offset="1" stopColor="#465762" />
 				</linearGradient>
 			</defs>
-			<path d={`M0 0H${RANGE_WIDTH}V${FLOOR}H0z`} fill="url(#range-wall)" />
-			<path
-				d="M32 0V87M64 0V87M96 0V87M128 0V87M0 30H160M0 60H160"
-				stroke="#0b0f13"
-				strokeOpacity="0.32"
-				strokeWidth="0.5"
-			/>
-			<path d="M42 0H70L67 2.5H45zM90 0H118L115 2.5H93z" fill="#f3ffe2" opacity="0.85" />
-			<path d={`M0 ${FLOOR}H${RANGE_WIDTH}V${RANGE_HEIGHT}H0z`} fill="url(#range-floor)" />
-			<g stroke="#b6ec5a" strokeOpacity="0.28" strokeWidth="0.4">
-				{FLOOR_LINES.map((x) => (
-					<path key={x} d={`M${80 + (x - 80) * 0.8} ${FLOOR}L${x} ${RANGE_HEIGHT}`} />
-				))}
-				<path d={`M0 ${FLOOR}H${RANGE_WIDTH}`} />
-			</g>
-			<path d={`M0 0H${RANGE_WIDTH}V${RANGE_HEIGHT}H0z`} fill="url(#range-light)" />
+			{scene ?? <Hall />}
 			<path d={`M0 0H${RANGE_WIDTH}V${RANGE_HEIGHT}H0z`} fill="url(#range-edge)" />
 		</>
 	);
@@ -70,4 +58,28 @@ export function Lanes({ lit }: { lit: ReadonlySet<number | null> }) {
 			height={RANGE_HEIGHT - 1}
 		/>
 	));
+}
+
+/** The normal look. It uses the gradients of `Backdrop`. */
+function Hall() {
+	return (
+		<>
+			<path d={`M0 0H${RANGE_WIDTH}V${FLOOR}H0z`} fill="url(#range-wall)" />
+			<path
+				d="M32 0V87M64 0V87M96 0V87M128 0V87M0 30H160M0 60H160"
+				stroke="#0b0f13"
+				strokeOpacity="0.32"
+				strokeWidth="0.5"
+			/>
+			<path d="M42 0H70L67 2.5H45zM90 0H118L115 2.5H93z" fill="#f3ffe2" opacity="0.85" />
+			<path d={`M0 ${FLOOR}H${RANGE_WIDTH}V${RANGE_HEIGHT}H0z`} fill="url(#range-floor)" />
+			<g stroke="#b6ec5a" strokeOpacity="0.28" strokeWidth="0.4">
+				{FLOOR_LINES.map((x) => (
+					<path key={x} d={`M${80 + (x - 80) * 0.8} ${FLOOR}L${x} ${RANGE_HEIGHT}`} />
+				))}
+				<path d={`M0 ${FLOOR}H${RANGE_WIDTH}`} />
+			</g>
+			<path d={`M0 0H${RANGE_WIDTH}V${RANGE_HEIGHT}H0z`} fill="url(#range-light)" />
+		</>
+	);
 }

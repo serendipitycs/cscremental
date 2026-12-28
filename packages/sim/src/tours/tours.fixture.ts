@@ -26,15 +26,22 @@ const weekly = (id: string, goal: object, seasonId?: string): Entry => ({
 	seasonId,
 });
 
-/** Tiers 1 to 30: a cosmetic and a case in turn, except for the ones below. */
+/** Tiers 1 to 30: a cosmetic and a case in turn, except for the last one and the ones below. */
 const SPECIAL_TIERS: Readonly<Record<number, object>> = {
 	5: { kind: 'renown', bestRuns: 1 },
 	10: { kind: 'itemChoice', rarity: 'pink' },
 };
+const COSMETIC_KINDS = ['badgeFrame', 'rangeBackdrop', 'targetLook', 'hitEffect'] as const;
+const signatureId = (seasonId: string, kind: string) =>
+	`${seasonId}-signature-${kind.toLowerCase()}`;
 const track = (seasonId: string) =>
 	Array.from({ length: 30 }, (_, index) => {
 		const tier = index + 1;
 		const cosmetic = { kind: 'cosmetic', cosmeticId: `${seasonId}-look-${tier}` };
+		if (tier === 30) {
+			const cosmeticIds = COSMETIC_KINDS.map((kind) => signatureId(seasonId, kind));
+			return { kind: 'signatureLook', cosmeticIds };
+		}
 		return SPECIAL_TIERS[tier] ?? (tier % 2 === 0 ? { kind: 'cases', count: 1 } : cosmetic);
 	});
 
@@ -57,6 +64,13 @@ const season = (id: string, startsOn: string): ContentFiles => {
 		...files('contracts', [
 			daily(`${id}-cups`, 'team', { kind: 'cups', target: 3 }, id),
 			...weeklies.map((week) => weekly(week, { kind: 'tourCups', target: 1 }, id)),
+		]),
+		...files('cosmetics', [
+			...Array.from({ length: 15 }, (_, index) => ({
+				id: `${id}-look-${index * 2 + 1}`,
+				kind: COSMETIC_KINDS[index % COSMETIC_KINDS.length],
+			})),
+			...COSMETIC_KINDS.map((kind) => ({ id: signatureId(id, kind), kind })),
 		]),
 		...files('seasons', [{ id, startsOn, caseId: `${id}-box`, weeklies, track: track(id) }]),
 	};

@@ -1,4 +1,5 @@
-import { SEATS } from '@cscremental/sim';
+import type { CosmeticKind } from '@cscremental/content';
+import { lookInUse, SEATS } from '@cscremental/sim';
 import { Choice } from '../../ui/Choice.tsx';
 import { expectedIncome } from '../../game/recent-shooting.ts';
 import type { ScreenProps } from '../../ui/screens.ts';
@@ -9,6 +10,7 @@ import { Stage } from './Stage.tsx';
 import { startHint } from './start-hint.ts';
 import { useImpacts } from './use-impacts.ts';
 import { useShooting } from './use-shooting.ts';
+import '../../art/tours/tours.css';
 import './range.css';
 
 const AIM_OPTIONS = [
@@ -20,6 +22,7 @@ export function RangeScreen(props: ScreenProps) {
 	const { snapshot, content, dispatch, subscribeToEvents } = props;
 	const { state } = snapshot;
 	const { range } = state.session;
+	const look = (kind: CosmeticKind) => lookInUse(state, content, kind)?.id ?? null;
 	const perSecond = expectedIncome(snapshot, content);
 	const shooting = useShooting(props);
 	const impacts = useImpacts(range.targets, subscribeToEvents, shooting.lastAim);
@@ -38,6 +41,11 @@ export function RangeScreen(props: ScreenProps) {
 				<Stage
 					range={range}
 					impacts={impacts}
+					looks={{
+						rangeBackdrop: look('rangeBackdrop'),
+						targetLook: look('targetLook'),
+						hitEffect: look('hitEffect'),
+					}}
 					shooting={shooting}
 					onSubIn={player.isIn ? null : () => dispatch({ type: 'subIn', seat: player.seat })}
 				/>

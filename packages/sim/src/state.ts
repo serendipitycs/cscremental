@@ -246,6 +246,11 @@ export interface SessionState {
 	readonly range: RangeState;
 	/** Ticks since the player last did anything, or since the game opened. */
 	readonly idleTicks: number;
+	/**
+	 * True while an automatic ascension waits for the Tour cup. Reloading forgets it, and then the run
+	 * ends with the next slow cup instead.
+	 */
+	readonly ascendsAfterTourCup: boolean;
 }
 
 export interface GameState {
@@ -284,7 +289,11 @@ export function openGame(run: RunState, permanent: PermanentState): GameState {
 	return {
 		run,
 		permanent,
-		session: { range: createRangeState(permanent.rng), idleTicks: 0 },
+		session: {
+			range: createRangeState(permanent.rng),
+			idleTicks: 0,
+			ascendsAfterTourCup: false,
+		},
 	};
 }
 

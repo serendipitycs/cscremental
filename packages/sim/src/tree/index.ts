@@ -14,7 +14,10 @@ export { AUTO_ASCEND_AFTER_SECONDS } from './numbers.ts';
 export type TreeCommand = { readonly type: 'buyNode'; readonly nodeId: string };
 
 export type TreeEvent =
-	/** A cup won late in its circuit, so the run ends unless the win took the team much further. */
+	/**
+	 * A cup won late in its circuit, so the run ends unless the win took the team much further. Comes
+	 * again after a Tour cup that the end of the run waited for.
+	 */
 	| { readonly type: 'slowCupWon'; readonly circuit: number }
 	/** Follows `ascended` when the run ended by itself, once every feature has reacted to that. */
 	| { readonly type: 'autoAscended' };
@@ -50,7 +53,16 @@ export const treeRules: FeatureRules<TreeCommand> = {
 			}
 		}
 
+		if (event.type === 'tourCupWon' && state.session.ascendsAfterTourCup) {
+			// Every circuit takes longer than the one before, so any won since then doesn't matter.
+			emit({ type: 'slowCupWon', circuit: state.run.circuit - 1 });
+			return withWaitingAscension(state, false);
+		}
+		// The player may have ascended by hand while it waited.
+		if (event.type === 'ascended') return withWaitingAscension(state, false);
+
 		if (event.type === 'slowCupWon' && isRunOver(state, event.circuit)) {
+			if (state.run.tourCup) return withWaitingAscension(state, true);
 			const next = apply(state, { type: 'ascend' });
 			if (typeof next === 'string') return state;
 			emit({ type: 'autoAscended' });
@@ -59,6 +71,11 @@ export const treeRules: FeatureRules<TreeCommand> = {
 		return state;
 	},
 };
+
+function withWaitingAscension(state: GameState, ascendsAfterTourCup: boolean): GameState {
+	if (state.session.ascendsAfterTourCup === ascendsAfterTourCup) return state;
+	return { ...state, session: { ...state.session, ascendsAfterTourCup } };
+}
 
 /** A new rank can move the team up several circuits, and then the climb goes on. */
 function isRunOver({ run }: GameState, wonCircuit: number): boolean {

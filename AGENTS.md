@@ -71,7 +71,8 @@ public, also for screens. A comment that starts with "Missing" says what isn't b
   `modifiedNumber`. Give them the starting value.
 - **Income comes in two kinds**, and `income.ts` puts both together. Cups raise only team income.
   Items, traits and the tree raise that and the range's pay per hit.
-- **`GameState.session`** is never saved. It holds the aim range and the time since the last command.
+- **`GameState.session`** is never saved. It holds the aim range, the time since the last command, and
+  whether an automatic ascension waits for the Tour cup.
 
 For tests, `content.fixture.ts` has content of every kind and `samples.fixture.ts` has states from
 the first minute to ascension 100. Screens import them from `@cscremental/sim/samples`. With
@@ -95,6 +96,7 @@ never touch the same file. Only the recruits' aliases share one.
 | `items`, `cases`  | Items, and the cases that drop them                                |
 | `tree`            | Nodes of the ascension tree                                        |
 | `contracts`       | Daily and weekly contracts                                         |
+| `cosmetics`       | What a season gives to change how the game looks                   |
 | `seasons`         | Six-week seasons: first day, case, weekly contracts and track      |
 
 1. Create `packages/content/data/<kind>/<id>.json`. The `id` in the file must match the file name.
@@ -104,6 +106,9 @@ never touch the same file. Only the recruits' aliases share one.
 Amounts and modifier values are strings, such as `"1.5e400"`, because JSON numbers stop at about
 1e308. Items have a `rarity` of `blue`, `purple`, `pink`, `red` or `gold`, a `slot` and an optional
 `seasonId`. Never delete the file of a season that has run, because items and saves keep its id.
+
+A cosmetic also needs a drawing in `apps/web/src/art/tours`. The README there says where, and a test
+fails while one is missing.
 
 To avoid conflicts:
 
@@ -133,6 +138,8 @@ Use original names, descriptions and art. Never use Valve's assets, skin names o
   stops the page's clock and fails on page errors. Move time with `page.clock.runFor`, never with a
   real wait. Write expected amounts with `formatNum`. There are no retries, so fix a test that fails
   sometimes instead of running it again.
+- **Browser tests of sample states** set `baseURL` to `SAMPLES_URL` from `./samples.ts`, because only the
+  development version opens them. Use it for screens that the game's own content can't reach yet.
 
 ## Changing what is saved
 

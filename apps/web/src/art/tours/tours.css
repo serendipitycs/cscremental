@@ -1,0 +1,251 @@
+/* The palette of The Long Noon. Rarity colors never appear here. */
+:root {
+	--noon-sand: #e6d3aa;
+	--noon-stone: #b59c76;
+	--noon-wood: #7d5b3c;
+	--noon-shade: #3a2e24;
+	--noon-tile: #2fa59b;
+	--noon-clay: #b7603f;
+	--noon-cream: #f1e8d4;
+}
+
+.tour-sand {
+	fill: var(--noon-sand);
+}
+
+.tour-stone {
+	fill: var(--noon-stone);
+}
+
+.tour-wood {
+	fill: var(--noon-wood);
+}
+
+.tour-shade {
+	fill: var(--noon-shade);
+}
+
+.tour-tile {
+	fill: var(--noon-tile);
+}
+
+.tour-clay {
+	fill: var(--noon-clay);
+}
+
+.tour-cream {
+	fill: var(--noon-cream);
+}
+
+.tour-outline,
+[class^='tour-line'] {
+	fill: none;
+}
+
+.tour-outline {
+	stroke: var(--background);
+}
+
+.tour-line-sand {
+	stroke: var(--noon-sand);
+}
+
+.tour-line-stone {
+	stroke: var(--noon-stone);
+}
+
+.tour-line-wood {
+	stroke: var(--noon-wood);
+}
+
+.tour-line-shade {
+	stroke: var(--noon-shade);
+}
+
+.tour-line-tile {
+	stroke: var(--noon-tile);
+}
+
+/* Target looks. Pairs and runners keep their own color, because it tells what they are. */
+
+.look-clay {
+	--look-fill: #d59a80;
+	--look-dark: #6f3421;
+	--look-light: #f0c9a4;
+}
+
+.look-sack {
+	--look-fill: #bba780;
+	--look-dark: #5f4c33;
+	--look-light: #e9dcbc;
+}
+
+.look-carpet {
+	--look-fill: #cb7280;
+	--look-dark: #3f1d33;
+	--look-light: #f0d9a8;
+}
+
+.look-courtyard {
+	--look-fill: #c0b8a1;
+	--look-dark: #1c5550;
+	--look-light: #fbf6e8;
+}
+
+:is(.look-clay, .look-sack, .look-carpet, .look-courtyard) .target-body {
+	fill: var(--look-fill);
+	stroke: var(--look-light);
+}
+
+:is(.look-clay, .look-sack, .look-carpet, .look-courtyard) .target-pair .target-body {
+	fill: #63c7d9;
+	stroke: #d5f6fc;
+}
+
+:is(.look-clay, .look-sack, .look-carpet, .look-courtyard) .target-runner .target-body {
+	fill: #ffb545;
+	stroke: #ffe9c4;
+}
+
+.look-dark {
+	fill: var(--look-dark);
+}
+
+.look-light {
+	fill: var(--look-light);
+}
+
+.look-tile {
+	fill: #2b9d94;
+}
+
+/* Fainter, so pairs and runners stay as bright as with the normal look. */
+:is(.target-pair, .target-runner) :is(.look-dark, .look-tile) {
+	fill-opacity: 0.35;
+}
+
+:is(.target-pair, .target-runner) .look-light {
+	fill-opacity: 0.7;
+}
+
+:is(.target-pair, .target-runner) .look-line-light {
+	stroke-opacity: 0.5;
+}
+
+:is(.target-pair, .target-runner) .look-line-weave {
+	stroke-opacity: 0.2;
+}
+
+/* Dark, so the marks that count hits stand out on every plate. */
+.look-center {
+	fill: #1d2429;
+	fill-opacity: 0.85;
+}
+
+[class^='look-line'] {
+	fill: none;
+	stroke-width: 0.09;
+}
+
+.look-line-dark {
+	stroke: var(--look-dark);
+}
+
+.look-line-light {
+	stroke: var(--look-light);
+}
+
+.look-line-tile {
+	stroke: #2b9d94;
+	stroke-width: 0.2;
+}
+
+.look-line-weave {
+	stroke: var(--look-dark);
+	stroke-opacity: 0.35;
+	stroke-width: 0.06;
+}
+
+/* Hit effects */
+
+.hit-burst {
+	animation: hit-burst 340ms ease-out forwards;
+}
+
+.hit-fall {
+	animation: hit-fall 480ms ease-in forwards;
+}
+
+.hit-sand-cloud {
+	fill: var(--noon-sand);
+	fill-opacity: 0.55;
+}
+
+.hit-sand-grains {
+	fill: none;
+	stroke: var(--noon-cream);
+	stroke-linecap: round;
+	stroke-width: 1.1;
+}
+
+.hit-water-ring {
+	fill: none;
+	stroke: #bfe9f5;
+	stroke-width: 0.8;
+}
+
+.hit-water-drops {
+	fill: #8fd6ea;
+	stroke: #e9fbff;
+	stroke-width: 0.3;
+}
+
+.hit-flint-flash {
+	fill: #fff3c9;
+}
+
+.hit-flint-sparks {
+	fill: none;
+	stroke: #ffc65c;
+	stroke-linecap: round;
+	stroke-width: 0.9;
+}
+
+.hit-tiles {
+	fill: #37b5aa;
+	stroke: var(--noon-cream);
+	stroke-linejoin: round;
+	stroke-width: 0.4;
+}
+
+.hit-tiles-star {
+	fill: var(--noon-cream);
+}
+
+@keyframes hit-burst {
+	from {
+		opacity: 1;
+		transform: scale(0.35);
+	}
+
+	60% {
+		opacity: 1;
+	}
+
+	to {
+		opacity: 0;
+		transform: scale(1.35);
+	}
+}
+
+@keyframes hit-fall {
+	from {
+		opacity: 1;
+		transform: scale(0.5);
+	}
+
+	to {
+		opacity: 0;
+		transform: translateY(7px) scale(1.15);
+	}
+}

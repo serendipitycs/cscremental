@@ -29,6 +29,11 @@ const inHarbor = (change: Partial<SeasonProgress>) => ({
 const record = (tours: TourState, fact: ContractFact, day = IN_SEASON) =>
 	recordFact(tours, tourContent, day, fact);
 const cupWon = (...itemIds: string[]): ContractFact => ({ kind: 'cupWon', itemIds });
+const tourCupWon = (seasonId = 'harbor', ...itemIds: string[]): ContractFact => ({
+	kind: 'tourCupWon',
+	seasonId,
+	itemIds,
+});
 
 describe('counting', () => {
 	it.each<[string, number, ContractFact, number | 'finished']>([
@@ -100,7 +105,7 @@ describe('counting', () => {
 });
 
 describe('weekly contracts of a season', () => {
-	const tourCup: ContractFact = { kind: 'tourCupWon' };
+	const tourCup = tourCupWon();
 
 	it('come one after the other, so missed weeks can be caught up', () => {
 		let tours = empty;
@@ -138,6 +143,64 @@ describe('weekly contracts of a season', () => {
 	});
 });
 
+describe('a Tour cup', () => {
+	it('counts like any other cup, also for what the team wears', () => {
+		const seasons = inHarbor({ finishedWeeklies: harbor.weeklies });
+		const win = tourCupWon('harbor', 'harbor-sidearm');
+		expect(record(waitingFor('five-cups', 4, seasons), win).finished).toEqual(['five-cups']);
+		expect(record(waitingFor('tour-cup-item', 0, seasons), win).finished).toEqual([
+			'tour-cup-item',
+		]);
+	});
+});
+
+describe('a Tour cup that finishes after its season', () => {
+	it.each([
+		['between seasons', BETWEEN],
+		['in the next season', '2027-03-02'],
+		['with the clock set back to before it', '2026-12-28'],
+	])('counts for its own season: %s', (_, day) => {
+		const { tours, finished } = record(waitingFor('two-cups', 1), tourCupWon(), day);
+		const isBefore = day < harbor.startsOn;
+		expect(finished).toEqual(isBefore ? ['two-cups'] : ['two-cups', 'harbor-week-1']);
+		expect(tours.seasons).toEqual(
+			inHarbor(isBefore ? { marks: 1 } : { marks: 6, finishedWeeklies: ['harbor-week-1'] }).seasons,
+		);
+		expect(tours.offSeason).toEqual(empty.offSeason);
+	});
+
+	it('leaves contracts of the next season alone, even when it starts the day after', () => {
+		const content = buildContent({
+			...contentFiles,
+			...tourFiles,
+			'seasons/summit.json': { ...tourContent.seasons.get('summit'), startsOn: '2027-02-22' },
+			'contracts/summit-tour-cup.json': {
+				...tourContent.contracts.get('harbor-cups'),
+				id: 'summit-tour-cup',
+				goal: { kind: 'tourCups', target: 1 },
+				seasonId: 'summit',
+			},
+		});
+		const waiting = waitingFor(
+			'summit-tour-cup',
+			0,
+			inHarbor({ finishedWeeklies: harbor.weeklies }),
+		);
+		const play = (seasonId: string) =>
+			recordFact(waiting, content, '2027-02-22', tourCupWon(seasonId));
+		expect(play('harbor')).toEqual({ tours: waiting, finished: [], rewards: [] });
+		const { tours, finished } = play('summit');
+		expect(finished).toContain('summit-tour-cup');
+		expect(seasonProgress(tours, 'summit').marks).toBeGreaterThan(0);
+	});
+
+	it('is the only cup that still finishes a contract of its season', () => {
+		const waiting = waitingFor('harbor-cups', 2, inHarbor({ finishedWeeklies: harbor.weeklies }));
+		expect(record(waiting, cupWon(), BETWEEN).finished).toEqual([]);
+		expect(record(waiting, tourCupWon(), BETWEEN).finished).toEqual(['harbor-cups']);
+	});
+});
+
 describe('the track', () => {
 	const finishDaily = (marks: number) =>
 		record(waitingFor('two-cups', 1, inHarbor({ marks })), cupWon());
@@ -154,7 +217,7 @@ describe('the track', () => {
 	});
 
 	it('pays several tiers at once for a weekly contract', () => {
-		const { rewards } = record({ ...empty, ...inHarbor({ marks: 1 }) }, { kind: 'tourCupWon' });
+		const { rewards } = record({ ...empty, ...inHarbor({ marks: 1 }) }, tourCupWon());
 		expect(rewards).toEqual([
 			{ kind: 'cosmetic', cosmeticId: 'harbor-look-1' },
 			{ kind: 'cases', caseId: 'harbor-box', count: 1 },
@@ -177,7 +240,7 @@ describe('the track', () => {
 
 	it('gives a case for every six Marks after the last tier', () => {
 		const oneCase = [{ kind: 'cases', caseId: 'harbor-box', count: 1 }];
-		expect(finishDaily(89).rewards).toEqual(oneCase);
+		expect(finishDaily(89).rewards).toMatchObject([{ kind: 'signatureLook' }]);
 		expect(finishDaily(90).rewards).toEqual([]);
 		expect(finishDaily(95).rewards).toEqual(oneCase);
 		expect(finishDaily(96).rewards).toEqual([]);
@@ -207,7 +270,7 @@ describe('a whole season, compared with the model of the design', () => {
 		{ kind: 'recruitTrained', level: 30 },
 		{ kind: 'incomeEarned', seconds: 600 },
 		...Array.from({ length: 5 }, () => cupWon('harbor-sidearm')),
-		{ kind: 'tourCupWon' },
+		tourCupWon(),
 	];
 
 	function play(joinsOn: number, playsOn: (weekday: number) => boolean) {

@@ -1,19 +1,25 @@
 import { RANGE_WIDTH } from '@cscremental/sim';
 import { useFormat } from '../../ui/use-format.ts';
+import { HIT_EFFECTS } from '../../art/tours/hit-effects.tsx';
 import { TargetDrawing } from './targets/index.tsx';
 import type { Reward } from './impacts.ts';
 import { percent } from './percent.ts';
 import type { ShownImpact } from './use-impacts.ts';
 
+interface FallenProps {
+	impacts: readonly ShownImpact[];
+	targetLook: string | null;
+}
+
 /** Targets that just fell. They lie behind the ones that still stand. */
-export function FallenTargets({ impacts }: { impacts: readonly ShownImpact[] }) {
+export function FallenTargets({ impacts, targetLook }: FallenProps) {
 	return impacts.map(
 		(impact) =>
 			impact.kind === 'hit' &&
 			impact.falls && (
 				<g key={impact.id} transform={`translate(${impact.target.body.x} ${impact.target.body.y})`}>
 					<g className="target-fallen">
-						<TargetDrawing target={impact.target} />
+						<TargetDrawing target={impact.target} look={targetLook} />
 					</g>
 				</g>
 			),
@@ -22,7 +28,14 @@ export function FallenTargets({ impacts }: { impacts: readonly ShownImpact[] }) 
 
 const SPARKS = 'M0-4V-7M3.5-2 6-3.5M3.5 2 6 3.5M0 4V7M-3.5 2-6 3.5M-3.5-2-6-3.5';
 
-export function Impacts({ impacts }: { impacts: readonly ShownImpact[] }) {
+interface ImpactsProps {
+	impacts: readonly ShownImpact[];
+	hitEffect: string | null;
+}
+
+export function Impacts({ impacts, hitEffect }: ImpactsProps) {
+	const effect =
+		hitEffect !== null && Object.hasOwn(HIT_EFFECTS, hitEffect) ? HIT_EFFECTS[hitEffect] : null;
 	const { amount } = useFormat();
 	return impacts.map((impact) => {
 		const { id, at } = impact;
@@ -42,8 +55,14 @@ export function Impacts({ impacts }: { impacts: readonly ShownImpact[] }) {
 		const isHead = impact.zone === 'head';
 		return (
 			<g key={id} className={isHead ? 'impact-head' : 'impact-body'} transform={place}>
-				<circle className="impact-ring" r={isHead ? 6 : 4.5} />
-				{isHead && <path className="impact-sparks" d={SPARKS} />}
+				{effect ? (
+					effect[impact.zone]
+				) : (
+					<>
+						<circle className="impact-ring" r={isHead ? 6 : 4.5} />
+						{isHead && <path className="impact-sparks" d={SPARKS} />}
+					</>
+				)}
 				<path className="impact-mark" d="M-3-3-1.2-1.2M3-3 1.2-1.2M-3 3-1.2 1.2M3 3 1.2 1.2" />
 				<text
 					className={reward.kind === 'pay' ? 'impact-text' : 'impact-text impact-focus'}

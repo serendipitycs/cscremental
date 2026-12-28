@@ -4,6 +4,8 @@ import {
 	aliasFileSchema,
 	caseSchema,
 	contractSchema,
+	COSMETIC_KINDS,
+	cosmeticSchema,
 	cupSchema,
 	itemSchema,
 	roleSchema,
@@ -17,10 +19,12 @@ import {
 	type Alias,
 	type Case,
 	type Contract,
+	type Cosmetic,
 	type Cup,
 	type Item,
 	type Role,
 	type Season,
+	type SeasonReward,
 	type Seat,
 	type TargetType,
 	type Trait,
@@ -42,6 +46,7 @@ export interface Content {
 	readonly targets: ReadonlyMap<TargetType['id'], TargetType>;
 	readonly tree: ReadonlyMap<string, TreeNode>;
 	readonly contracts: ReadonlyMap<string, Contract>;
+	readonly cosmetics: ReadonlyMap<string, Cosmetic>;
 	readonly seasons: ReadonlyMap<string, Season>;
 }
 
@@ -69,6 +74,7 @@ const KINDS = [
 	'targets',
 	'tree',
 	'contracts',
+	'cosmetics',
 	'seasons',
 ];
 const ALIAS_FILE = 'recruits/aliases.json';
@@ -142,6 +148,7 @@ export function buildContent(files: ContentFiles): Content {
 		targets: parseKind('targets', targetTypeSchema),
 		tree: parseKind('tree', treeNodeSchema),
 		contracts: parseKind('contracts', contractSchema),
+		cosmetics: parseKind('cosmetics', cosmeticSchema),
 		seasons: parseKind('seasons', seasonSchema, byStart),
 	};
 
@@ -327,7 +334,7 @@ function needsTourItem(goal: Contract['goal']): boolean {
 	return goal.kind === 'cupsWearing' && goal.wearing === 'tourItem';
 }
 
-function findSeasonIssues({ seasons, contracts, cases, items }: Content): string[] {
+function findSeasonIssues({ seasons, contracts, cases, items, cosmetics }: Content): string[] {
 	const issues: string[] = [];
 	for (const { id, seasonId } of items.values()) {
 		if (seasonId !== undefined && !seasons.has(seasonId)) {
@@ -335,7 +342,20 @@ function findSeasonIssues({ seasons, contracts, cases, items }: Content): string
 		}
 	}
 
+	const seasonCases = new Set([...seasons.values()].map(({ caseId }) => caseId));
+	for (const { id, drops } of cases.values()) {
+		if (seasonCases.has(id)) continue;
+		for (const { itemId } of drops) {
+			const seasonId = items.get(itemId)?.seasonId;
+			if (seasonId === undefined) continue;
+			issues.push(
+				`cases/${id}.json: item "${itemId}" is from "${seasonId}", which sells another case`,
+			);
+		}
+	}
+
 	let previous: Season | null = null;
+	const givenBy = new Map<string, string>();
 	for (const season of seasons.values()) {
 		const file = `seasons/${season.id}.json`;
 		if (previous && daysBetween(previous.startsOn, season.startsOn) < SEASON_WEEKS * 7) {
@@ -348,6 +368,15 @@ function findSeasonIssues({ seasons, contracts, cases, items }: Content): string
 		else if (!lootCase.laterRuns) {
 			// Tours open at the first ascension, where the first-run price is next to nothing.
 			issues.push(`cases/${season.caseId}.json: needs laterRuns, because a season sells it`);
+		}
+		for (const { itemId } of lootCase?.drops ?? []) {
+			// The case of a season is only sold during it, so a normal case would leave the shop.
+			const item = items.get(itemId);
+			if (item && item.seasonId !== season.id) {
+				issues.push(
+					`cases/${season.caseId}.json: item "${itemId}" isn't from "${season.id}", which sells this case`,
+				);
+			}
 		}
 		for (const id of findRepeated(season.weeklies)) {
 			issues.push(`${file}: weekly contract "${id}" is listed twice`);
@@ -370,8 +399,34 @@ function findSeasonIssues({ seasons, contracts, cases, items }: Content): string
 				issues.push(`${file}: offers a choice of ${rarity} items, but has none`);
 			}
 		}
+
+		const given = season.track.flatMap(cosmeticsOf);
+		for (const id of findRepeated(given)) issues.push(`${file}: gives cosmetic "${id}" twice`);
+		for (const id of new Set(given)) {
+			if (!cosmetics.has(id)) issues.push(`${file}: unknown cosmetic "${id}"`);
+			const other = givenBy.get(id);
+			if (other !== undefined) issues.push(`${file}: "${other}" already gives cosmetic "${id}"`);
+			else givenBy.set(id, season.id);
+		}
+		if (!season.track.some(({ kind }) => kind === 'signatureLook')) {
+			issues.push(`${file}: its track has no signature look`);
+		}
+		for (const reward of season.track) {
+			if (reward.kind !== 'signatureLook') continue;
+			const kinds = reward.cosmeticIds.map((id) => cosmetics.get(id)?.kind);
+			// Unknown ids are already reported on their own.
+			if (kinds.includes(undefined)) continue;
+			for (const kind of COSMETIC_KINDS) {
+				if (!kinds.includes(kind)) issues.push(`${file}: its signature look has no ${kind}`);
+			}
+		}
 	}
 	return issues;
+}
+
+function cosmeticsOf(reward: SeasonReward): readonly string[] {
+	if (reward.kind === 'cosmetic') return [reward.cosmeticId];
+	return reward.kind === 'signatureLook' ? reward.cosmeticIds : [];
 }
 
 function daysBetween(from: string, to: string): number {
