@@ -94,6 +94,16 @@ export function ascensionSummary(
 	};
 }
 
+/** What the first ascension opens for good, or null in later runs. */
+export function firstAscensionOpens(state: GameState, content: Content): string | null {
+	if (state.permanent.ascensions > 0) return null;
+	const tree = 'the Tree, where you spend Renown';
+	// Without a season, Tours stay closed after ascending.
+	return content.seasons.size === 0
+		? `Ascending opens ${tree}.`
+		: `Ascending opens ${tree}, and the Tour, with daily contracts and rewards.`;
+}
+
 export interface PayoutProgress {
 	/** From 0 to 1. */
 	readonly share: number;

@@ -9,7 +9,12 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import { useFormat } from '../../ui/use-format.ts';
 import { tourCupName } from '../tours/tour-text.ts';
-import { ascensionSummary, payoutProgress, type AscensionLine } from './ascension.ts';
+import {
+	ascensionSummary,
+	firstAscensionOpens,
+	payoutProgress,
+	type AscensionLine,
+} from './ascension.ts';
 
 interface Props {
 	state: GameState;
@@ -30,6 +35,7 @@ export function AscendDialog({ state, content, onConfirm, onCancel }: Props) {
 		content,
 		format,
 	);
+	const opens = firstAscensionOpens(state, content);
 	const progress = payoutProgress(state);
 	const tourCup = runningTourCup(state, content);
 
@@ -71,6 +77,7 @@ export function AscendDialog({ state, content, onConfirm, onCancel }: Props) {
 						{progress && renown.gt(0) && ' You get part of it now.'} You go from{' '}
 						{whole(state.permanent.renown)} to {whole(renownAfter)} Renown.
 					</p>
+					{opens && <p>{opens}</p>}
 					<p className="muted">All five seats open at once, and signing the new team is free.</p>
 				</section>
 				<div className="cups-dialog-lists">

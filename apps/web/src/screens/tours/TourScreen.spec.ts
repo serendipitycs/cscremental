@@ -138,7 +138,7 @@ describe('the Tour cup', () => {
 		const named = { ...tourContent, seasons: new Map(tourContent.seasons).set('harbor', harbor) };
 		for (const state of [tourSamples.tourStart, tourSamples.tourCupAfterSeason]) {
 			const html = show(state, named);
-			expect(html).toContain('Harbor Cup');
+			expect(html).toMatch(/Tour cup\s+Harbor Cup/);
 			expect(html).toContain('Gulls');
 			expect(html).toContain('Loud and early.');
 		}

@@ -8,12 +8,14 @@ import {
 	dropChances,
 	hasTreeUnlock,
 	isTourCase,
+	openSlots,
 	RESTOCK_SECONDS,
 	SEATS,
 	ticksUntilRestock,
 	TICKS_PER_SECOND,
 	type Command,
 	type OwnedCopy,
+	type SlotId,
 } from '@cscremental/sim';
 import { useState, useSyncExternalStore } from 'react';
 import { expectedIncome } from '../../game/recent-shooting.ts';
@@ -144,7 +146,11 @@ export function CasesScreen({ snapshot, content, dispatch }: ScreenProps) {
 
 	return (
 		<>
-			<CoachDrops inventory={permanent.inventory} content={content} />
+			<CoachDrops
+				inventory={permanent.inventory}
+				content={content}
+				openSlots={openSlots(state, content)}
+			/>
 
 			{cases.length > 1 && chosen && (
 				<Choice
@@ -239,6 +245,7 @@ export function CasesScreen({ snapshot, content, dispatch }: ScreenProps) {
 				<OpeningDialog
 					opening={opening}
 					content={content}
+					openSlots={openSlots(state, content)}
 					left={waitingFor(opening.lootCase.id)}
 					onOpenNext={() => open(opening.lootCase, 1)}
 					onClose={() => setOpening(null)}
@@ -252,7 +259,11 @@ export function CasesScreen({ snapshot, content, dispatch }: ScreenProps) {
  * What the Coach opened since the player last looked. The list doesn't change while it is on screen,
  * so a drop that arrives just before the click on "Got it" is offered next instead of vanishing.
  */
-function CoachDrops(props: { inventory: readonly OwnedCopy[]; content: Content }) {
+function CoachDrops(props: {
+	inventory: readonly OwnedCopy[];
+	content: Content;
+	openSlots: readonly SlotId[];
+}) {
 	const unseen = useSyncExternalStore(unseenDrops.subscribe, unseenDrops.get);
 	const [shown, setShown] = useState(unseen);
 	const newer = unseen.copies.length - shown.copies.length;

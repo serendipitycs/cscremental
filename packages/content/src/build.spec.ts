@@ -89,6 +89,14 @@ describe('content', () => {
 		expect(loadContent().items.size).toBeGreaterThan(0);
 	});
 
+	it('gives no upgrade, tree node or contract the name of another', () => {
+		const { aimUpgrades, tree, contracts } = loadContent();
+		const names = [aimUpgrades, tree, contracts].flatMap((entries) =>
+			[...entries.values()].map(({ name }) => name),
+		);
+		expect(names.filter((name, index) => names.indexOf(name) !== index)).toEqual([]);
+	});
+
 	it('orders entries by id whatever order the files arrive in', () => {
 		const content = buildContent({ 'items/b.json': item('b'), 'items/a.json': item('a') });
 		expect([...content.items.keys()]).toEqual(['a', 'b']);

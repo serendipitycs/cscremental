@@ -24,9 +24,8 @@ describe('upgradeGain', () => {
 		expect(upgradeGain(full, content, hitPay)).toEqual({ kind: 'focus-covers' });
 	});
 
-	it('still shows pay per hit while the player is out, because Focus then adds nothing', () => {
-		expect(hitsFillFocus(samples.fullTeam, content)).toBe(false);
-		expect(upgradeGain(samples.fullTeam, content, hitPay)).toMatchObject({ kind: 'hit-pay' });
+	it('promises nothing while the player is out, because nobody shoots', () => {
+		expect(upgradeGain(samples.fullTeam, content, hitPay)).toEqual({ kind: 'subbed-out' });
 	});
 
 	it('says nothing for upgrades that do not change pay per hit', () => {

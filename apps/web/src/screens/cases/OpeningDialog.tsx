@@ -1,5 +1,5 @@
 import type { Case, Content } from '@cscremental/content';
-import { RARITIES, type OwnedCopy } from '@cscremental/sim';
+import { RARITIES, type OwnedCopy, type SlotId } from '@cscremental/sim';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { ItemIcon } from '../../art/items/ItemIcon.tsx';
 import { RarityMark } from '../../art/items/RarityMark.tsx';
@@ -26,6 +26,7 @@ export interface Opening {
 interface Props {
 	opening: Opening;
 	content: Content;
+	openSlots: readonly SlotId[];
 	/** Cases of this kind that are left. */
 	left: number;
 	onOpenNext: () => void;
@@ -42,7 +43,8 @@ const RINGS = [0, 0, 1, 2, 3];
  * Covers the game while a case opens. The items are already in the inventory, so skipping or
  * closing it never loses anything.
  */
-export function OpeningDialog({ opening, content, left, onOpenNext, onClose }: Props) {
+export function OpeningDialog(props: Props) {
+	const { opening, onClose } = props;
 	const dialog = useRef<HTMLDialogElement>(null);
 	useEffect(() => {
 		// No cleanup, because closing it would also report that the player closed it.
@@ -51,19 +53,12 @@ export function OpeningDialog({ opening, content, left, onOpenNext, onClose }: P
 
 	return (
 		<dialog ref={dialog} className="opening" aria-label={opening.lootCase.name} onClose={onClose}>
-			<Reveal
-				key={opening.id}
-				opening={opening}
-				content={content}
-				left={left}
-				onOpenNext={onOpenNext}
-				onClose={() => dialog.current?.close()}
-			/>
+			<Reveal key={opening.id} {...props} onClose={() => dialog.current?.close()} />
 		</dialog>
 	);
 }
 
-function Reveal({ opening, content, left, onOpenNext, onClose }: Props) {
+function Reveal({ opening, content, openSlots, left, onOpenNext, onClose }: Props) {
 	const { lootCase, drops, inventory, chance } = opening;
 	const { copies } = drops;
 	const best = bestCopy(copies, content);
@@ -154,7 +149,7 @@ function Reveal({ opening, content, left, onOpenNext, onClose }: Props) {
 				done && (
 					<div className="reveal-summary" ref={result} tabIndex={-1}>
 						<h2>{copies.length} cases opened</h2>
-						<DropSummary drops={drops} inventory={inventory} content={content} />
+						<DropSummary {...{ drops, inventory, content, openSlots }} />
 					</div>
 				)
 			) : (
@@ -174,6 +169,11 @@ function Reveal({ opening, content, left, onOpenNext, onClose }: Props) {
 							<div className={shownFrom('wear')}>
 								<WearGauge wear={best.wear} digits={digits} />
 							</div>
+							{!openSlots.includes(item.slot) && (
+								<p className={`muted ${shownFrom('done')}`}>
+									This slot is locked, so the item doesn’t multiply income yet.
+								</p>
+							)}
 							{improved.length > 0 && (
 								<p className={`reveal-improved ${shownFrom('done')}`}>
 									{improved

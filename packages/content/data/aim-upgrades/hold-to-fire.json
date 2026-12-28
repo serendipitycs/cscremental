@@ -1,7 +1,7 @@
 {
 	"id": "hold-to-fire",
 	"name": "Hold to Fire",
-	"description": "Hold down to keep shooting, faster than one shot at a time.",
+	"description": "Hold down to keep shooting, without a click for every shot.",
 	"baseCost": "1500",
 	"costGrowth": 1,
 	"maxLevel": 1,
