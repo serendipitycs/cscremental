@@ -127,8 +127,8 @@ Use original names, descriptions and art. Never use Valve's assets, skin names o
   the whole set to a few seconds.
 - **Long simulations**, such as 100 ascensions, go in a `*.long.spec.ts` file there. They run once a
   day on `main`, not on pull requests.
-- **Later runs** are played by `playLongGame` in `long-game.ts`. Luck with drops can halve or double the
-  time to a circuit, so compare players with many seeds. The pacing study in [README.md](README.md)
+- **Later runs** are played by `playLongGame` in `long-game.ts`. Luck with drops can double the time to a
+  circuit, so compare players with many seeds. The pacing study in [README.md](README.md)
   does that.
 - **Browser tests** are `*.spec.ts` files in `apps/web/e2e`. Import `test` from `./test.ts`, which
   stops the page's clock and fails on page errors. Move time with `page.clock.runFor`, never with a

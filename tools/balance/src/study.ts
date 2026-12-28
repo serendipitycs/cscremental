@@ -84,9 +84,16 @@ export interface StudyGame {
 	readonly firstBought: Readonly<Record<string, number>>;
 }
 
-export function playScenario(content: Content, scenario: ScenarioName, seed: string): StudyGame {
+/** `change` can end the game sooner than the study does. */
+export function playScenario(
+	content: Content,
+	scenario: ScenarioName,
+	seed: string,
+	change: Partial<Pick<LongGameOptions, 'until' | 'hours'>> = {},
+): StudyGame {
 	const { player, ...options }: Scenario = SCENARIOS[scenario];
-	return { scenario, seed, ...summarize(playLongGame(content, player, { ...options, seed })) };
+	const report = playLongGame(content, player, { ...options, ...change, seed });
+	return { scenario, seed, ...summarize(report) };
 }
 
 function summarize({ runs, hoursToCircuit, firstBought }: LongGameReport) {

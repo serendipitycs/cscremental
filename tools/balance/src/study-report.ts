@@ -5,6 +5,13 @@ type StudyRun = StudyGame['runs'][number];
 
 /** Where the limit on active play is measured, as in the design. */
 const CIRCUITS = [60, 75, 90, 100] as const;
+/** Averaged, because luck decides when a single circuit falls. Without Dynasty few get past 60. */
+const SPANS = [
+	{ from: 40, to: 60 },
+	{ from: 60, to: 75 },
+	{ from: 60, to: 90 },
+	{ from: 60, to: 100 },
+] as const satisfies readonly Span[];
 const RUNS = [1, 2, 3, 5, 10, 20, 50, 100] as const;
 /** From here on, runs should all feel alike. */
 export const LATER_RUNS_FROM = 5;
@@ -65,12 +72,12 @@ export function formatStudy(games: readonly StudyGame[]): string {
 		'## Active play against idle play, with the 95% margin',
 		'',
 		...table(
-			['Active', 'Idle', ...CIRCUITS.map((circuit) => `Circuit ${circuit}`)],
+			['Active', 'Idle', ...SPANS.map(({ from, to }) => `Circuits ${from} to ${to}`)],
 			COMPARISONS.map(([active, idle]) => [
 				active,
 				idle,
-				...CIRCUITS.map((circuit) => {
-					const speed = compareSpeed(of(active), of(idle), circuit);
+				...SPANS.map((span) => {
+					const speed = compareSpeed(of(active), of(idle), span);
 					return speed
 						? `${speed.ratio.toFixed(2)} (${speed.low.toFixed(2)}-${speed.high.toFixed(2)})`
 						: '-';
@@ -153,6 +160,12 @@ export function longestDrought({ runs }: Pick<StudyGame, 'runs'>): number {
 	return longest;
 }
 
+/** Every circuit from the first to the last. */
+export interface Span {
+	readonly from: number;
+	readonly to: number;
+}
+
 export interface Speed {
 	/** How many times as fast the active player is. */
 	readonly ratio: number;
@@ -162,15 +175,15 @@ export interface Speed {
 }
 
 /**
- * Hours to a circuit, idle divided by active. Lucky drops can halve them for one player, so this uses
- * geometric means over many seeds. Null when anyone didn't get that far.
+ * Hours to the circuits of a span, idle divided by active. Lucky drops can halve them for one player,
+ * so this uses geometric means over many seeds. Null when anyone didn't get that far.
  */
 export function compareSpeed(
-	active: readonly StudyGame[],
-	idle: readonly StudyGame[],
-	circuit: number,
+	active: readonly Pick<StudyGame, 'hoursToCircuit'>[],
+	idle: readonly Pick<StudyGame, 'hoursToCircuit'>[],
+	{ from, to }: Span,
 ): Speed | null {
-	const [activeHours, idleHours] = [hoursTo(active, circuit), hoursTo(idle, circuit)];
+	const [activeHours, idleHours] = [hoursTo(active, from, to), hoursTo(idle, from, to)];
 	// One seed says nothing about luck.
 	if (!activeHours || !idleHours || activeHours.length < 2 || idleHours.length < 2) return null;
 	const ratio = geometricMean(idleHours) / geometricMean(activeHours);
@@ -178,10 +191,22 @@ export function compareSpeed(
 	return { ratio, low: ratio / margin, high: ratio * margin };
 }
 
-/** Null when anyone didn't get that far, because leaving them out would make the rest look fast. */
-export function hoursTo(games: readonly StudyGame[], circuit: number): number[] | null {
-	const hours = games.flatMap((game) => game.hoursToCircuit[circuit] ?? []);
-	return hours.length === games.length && hours.length > 0 ? hours : null;
+/**
+ * Each player's hours to a circuit, or their geometric mean over all circuits up to `to`. Null when
+ * anyone didn't get that far, because leaving them out would make the rest look fast.
+ */
+export function hoursTo(
+	games: readonly Pick<StudyGame, 'hoursToCircuit'>[],
+	from: number,
+	to = from,
+): number[] | null {
+	const circuits = Array.from({ length: to - from + 1 }, (_, index) => from + index);
+	const hours = games.map(({ hoursToCircuit }) => {
+		const reached = circuits.flatMap((circuit) => hoursToCircuit[circuit] ?? []);
+		return reached.length === circuits.length ? geometricMean(reached) : null;
+	});
+	const complete = hours.filter((hour) => hour !== null);
+	return complete.length === hours.length && complete.length > 0 ? complete : null;
 }
 
 export function median(values: readonly number[]): number {
