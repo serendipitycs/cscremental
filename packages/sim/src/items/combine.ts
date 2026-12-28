@@ -16,14 +16,16 @@ import { COPIES_PER_STAR, MAX_STARS, SPARES_PER_ITEM } from './numbers.ts';
 import { copyPower, powerOf } from './power.ts';
 
 /**
- * What the Coach does with new copies: he fills the seats, combines what is left, puts useless
- * copies with the spares and fills the seats again. Locked and equipped copies are never used up.
+ * What the Coach does with new copies: he fills the seats, combines what is left and puts useless
+ * copies with the spares. Filling the seats again can free a copy that nobody needs any more, so he
+ * repeats it until nothing changes. Locked and equipped copies are never used up.
  */
 export function settle(state: GameState, rules: Rules): GameState {
 	let next = equipSeats(state, rules.content, SEATS);
 	for (;;) {
-		const changed = combineLoose(next, rules) ?? spareUseless(next, rules);
-		if (!changed) return equipSeats(next, rules.content, SEATS);
+		const sorted = combineLoose(next, rules) ?? spareUseless(next, rules);
+		const changed = sorted ?? equipSeats(next, rules.content, SEATS);
+		if (changed === next) return next;
 		next = changed;
 	}
 }
