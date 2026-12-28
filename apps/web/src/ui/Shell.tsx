@@ -70,6 +70,14 @@ export function Shell({ session, snapshot }: { session: GameSession; snapshot: S
 		[session],
 	);
 
+	useEffect(
+		() =>
+			session.subscribeToNewGame(() => {
+				for (const screen of SCREENS) screen.onNewGame?.();
+			}),
+		[session],
+	);
+
 	return (
 		<div className={links.length > 1 ? 'shell' : 'shell shell-single'}>
 			<nav className="rail" aria-label="Main">

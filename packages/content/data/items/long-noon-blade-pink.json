@@ -1,0 +1,13 @@
+{
+	"id": "long-noon-blade-pink",
+	"name": "Cactus Manners",
+	"description": "A spiny blade in full bloom. Better not to shake hands.",
+	"rarity": "pink",
+	"slot": "blade",
+	"sideEffect": {
+		"stat": "startingIncome",
+		"op": "multiply",
+		"value": "1.05"
+	},
+	"seasonId": "long-noon"
+}

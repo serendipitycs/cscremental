@@ -50,8 +50,14 @@ export function enterDay(
 	{
 		latestDay,
 		today,
+		cupSeason = null,
 		...equipment
-	}: Equipment & { readonly latestDay: string; readonly today: string },
+	}: Equipment & {
+		readonly latestDay: string;
+		readonly today: string;
+		/** Of a running Tour cup. Contracts that it could still finish stay, even after that season. */
+		readonly cupSeason?: Season | null;
+	},
 ): TourState {
 	const day = laterDay(latestDay, today);
 	const newDays = Math.max(0, dayNumber(day) - dayNumber(latestDay));
@@ -59,7 +65,7 @@ export function enterDay(
 	const situation = { content, season, ...equipment };
 	const seasonChanged = seasonOn(content, latestDay)?.id !== season?.id;
 
-	let next = replaceImpossible(tours, situation);
+	let next = replaceImpossible(tours, situation, cupSeason);
 	if (newDays === 0) return next;
 
 	next = { ...next, swapUsed: false };
@@ -114,11 +120,17 @@ function dealDay(tours: TourState, situation: Situation): TourState {
 }
 
 /** A contract that can't be finished any more, such as one of a season that ended, makes way. */
-function replaceImpossible(tours: TourState, situation: Situation): TourState {
+function replaceImpossible(
+	tours: TourState,
+	situation: Situation,
+	cupSeason: Season | null,
+): TourState {
 	const { content } = situation;
 	const stillPossible = tours.contracts.filter(({ contractId }) => {
 		const contract = content.contracts.get(contractId);
-		return contract && isPossible(contract, situation);
+		if (!contract) return false;
+		if (isPossible(contract, situation)) return true;
+		return cupSeason !== null && isPossible(contract, { ...situation, season: cupSeason });
 	});
 	let next: TourState = { ...tours, contracts: stillPossible };
 	for (let missing = tours.contracts.length - stillPossible.length; missing > 0; missing--) {

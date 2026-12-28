@@ -1,6 +1,7 @@
 import { formatNum } from '@cscremental/format';
 import type { GameState, RunState } from '@cscremental/sim';
-import { sampleContent as content, samples } from '@cscremental/sim/samples';
+import { sampleContent, samples } from '@cscremental/sim/samples';
+import { tourContent, tourSamples } from '@cscremental/sim/tour-samples';
 import type * as React from 'react';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -15,7 +16,7 @@ vi.mock('react', async (importOriginal) => ({
 	useSyncExternalStore: (_: unknown, get: () => unknown) => get(),
 }));
 
-function show(state: GameState): string {
+function show(state: GameState, content = sampleContent): string {
 	return renderToStaticMarkup(
 		createElement(CasesScreen, {
 			snapshot: { state, savedAt: null, saveError: null, stopped: false },
@@ -48,5 +49,17 @@ describe('buying cases', () => {
 		const html = show(samples.fullTeam);
 		expect(buyActions(html)).toEqual(['Buy 1']);
 		expect(html).not.toContain('in the shop');
+	});
+
+	it('waits for no next case of a Tour that is over', () => {
+		const withCase = (state: GameState) =>
+			show(
+				{ ...state, permanent: { ...state.permanent, unopenedCases: { 'harbor-box': 1 } } },
+				tourContent,
+			);
+		expect(withCase(tourSamples.tourStart)).toContain('Next case in');
+		const after = withCase(tourSamples.tourOffSeason);
+		expect(after).toContain('Only on sale during its Tour.');
+		expect(after).not.toContain('Next case in');
 	});
 });

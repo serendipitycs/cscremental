@@ -1,5 +1,7 @@
 import { RANKS, type Rank, type SeatId } from '@cscremental/sim';
 import type { ReactNode } from 'react';
+import { BADGE_FRAMES } from '../../art/tours/badge-frames.tsx';
+import '../../art/tours/tours.css';
 import { badgeLook, type BadgeLook } from './badge-look.ts';
 
 const SHAPES: Readonly<Record<BadgeLook['shape'], ReactNode>> = {
@@ -37,18 +39,22 @@ interface Props {
 	readonly aliasId: string;
 	readonly seat: SeatId;
 	readonly rank: Rank;
+	/** The chosen badge frame, or null for the normal one. */
+	readonly frame: string | null;
 }
 
 /**
- * A recruit's generated picture. The frame gains a bar and gets brighter with each rank, so it works
- * without color. It is decorative, because the name, role and rank are always written beside it.
+ * A recruit's generated picture. It gains a bar with each rank, and the normal frame gets brighter
+ * too, so it works without color. It is decorative, because the name, role and rank are always written beside it.
  */
-export function Badge({ aliasId, seat, rank }: Props) {
+export function Badge({ aliasId, seat, rank, frame }: Props) {
 	const { shape, field, trim } = badgeLook(aliasId);
 	const bars = RANKS.indexOf(rank);
+	const drawnFrame = frame !== null && Object.hasOwn(BADGE_FRAMES, frame) && BADGE_FRAMES[frame];
 	return (
 		<svg className={`badge badge-${rank.id}`} viewBox="0 0 56 64" aria-hidden="true">
-			<path className="badge-frame" d="M8 1h47v47l-7 7H1V8z" />
+			<path className={drawnFrame ? 'badge-ground' : 'badge-frame'} d="M8 1h47v47l-7 7H1V8z" />
+			{drawnFrame}
 			<g fill={field} stroke={trim} strokeWidth="2" strokeLinejoin="round">
 				<g transform="translate(5.6 5.6) scale(.8)">{SHAPES[shape]}</g>
 			</g>

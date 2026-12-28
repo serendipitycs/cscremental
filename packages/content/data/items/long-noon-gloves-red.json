@@ -1,0 +1,13 @@
+{
+	"id": "long-noon-gloves-red",
+	"name": "Kiln Fired",
+	"description": "Clay gauntlets, baked until they stopped complaining.",
+	"rarity": "red",
+	"slot": "gloves",
+	"sideEffect": {
+		"stat": "startingIncome",
+		"op": "multiply",
+		"value": "1.05"
+	},
+	"seasonId": "long-noon"
+}

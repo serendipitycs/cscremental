@@ -1,0 +1,12 @@
+{
+	"id": "long-noon-week-2",
+	"name": "Road Miles",
+	"description": "Win 20 cups.",
+	"cadence": "weekly",
+	"seasonId": "long-noon",
+	"type": "team",
+	"goal": {
+		"kind": "cups",
+		"target": 20
+	}
+}

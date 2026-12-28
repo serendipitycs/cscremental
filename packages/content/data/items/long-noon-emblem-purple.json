@@ -1,0 +1,13 @@
+{
+	"id": "long-noon-emblem-purple",
+	"name": "Loose Tile",
+	"description": "A square of glazed tiles. The corner one has never stayed down.",
+	"rarity": "purple",
+	"slot": "emblem",
+	"sideEffect": {
+		"stat": "startingIncome",
+		"op": "multiply",
+		"value": "1.05"
+	},
+	"seasonId": "long-noon"
+}

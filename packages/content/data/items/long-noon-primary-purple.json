@@ -1,0 +1,13 @@
+{
+	"id": "long-noon-primary-purple",
+	"name": "Shade Merchant",
+	"description": "A rifle with its own striped awning. The shade is sold separately.",
+	"rarity": "purple",
+	"slot": "primary",
+	"sideEffect": {
+		"stat": "startingIncome",
+		"op": "multiply",
+		"value": "1.05"
+	},
+	"seasonId": "long-noon"
+}

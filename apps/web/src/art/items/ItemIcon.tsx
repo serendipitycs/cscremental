@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { BLADES } from './blades.tsx';
 import { EMBLEMS } from './emblems.tsx';
 import { GLOVES } from './gloves.tsx';
+import { LONG_NOON_ITEMS } from '../tours/long-noon-items.tsx';
 import './items.css';
 import { PRIMARIES } from './primaries.tsx';
 import { SIDEARMS } from './sidearms.tsx';
@@ -16,6 +17,7 @@ export const ITEM_ART: Readonly<Record<string, ReactNode>> = {
 	...GLOVES,
 	...BLADES,
 	...EMBLEMS,
+	...LONG_NOON_ITEMS,
 };
 
 /** A closed box, for an item that has no drawing yet. */

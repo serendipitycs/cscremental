@@ -1,0 +1,13 @@
+{
+	"id": "long-noon-primary-red",
+	"name": "Vulture Economics",
+	"description": "A feathered rifle that circles until nobody can afford to buy.",
+	"rarity": "red",
+	"slot": "primary",
+	"sideEffect": {
+		"stat": "startingIncome",
+		"op": "multiply",
+		"value": "1.05"
+	},
+	"seasonId": "long-noon"
+}

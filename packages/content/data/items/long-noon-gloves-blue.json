@@ -1,0 +1,13 @@
+{
+	"id": "long-noon-gloves-blue",
+	"name": "Factor Fifty",
+	"description": "Pale work gloves with a stripe of sun cream that nobody rubbed in.",
+	"rarity": "blue",
+	"slot": "gloves",
+	"sideEffect": {
+		"stat": "startingIncome",
+		"op": "multiply",
+		"value": "1.05"
+	},
+	"seasonId": "long-noon"
+}

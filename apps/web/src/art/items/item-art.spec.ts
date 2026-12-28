@@ -7,16 +7,16 @@ import { ITEM_ART, ItemIcon } from './ItemIcon.tsx';
 import { ItemPlate } from './ItemPlate.tsx';
 import { RARITY_SHAPES } from './RarityMark.tsx';
 
-const launchItems = [...loadContent().items.values()].filter(({ id }) => id.startsWith('launch-'));
+const items = [...loadContent().items.values()];
 const drawIcon = (itemId: string) => renderToStaticMarkup(createElement(ItemIcon, { itemId }));
 
 describe('item art', () => {
-	it('has a drawing for each launch item and no others', () => {
-		expect(Object.keys(ITEM_ART).sort()).toEqual(launchItems.map(({ id }) => id).sort());
+	it('has a drawing for each item and no others', () => {
+		expect(Object.keys(ITEM_ART).sort()).toEqual(items.map(({ id }) => id).sort());
 	});
 
 	it('gives every item a different picture', () => {
-		expect(new Set(Object.keys(ITEM_ART).map(drawIcon)).size).toBe(25);
+		expect(new Set(Object.keys(ITEM_ART).map(drawIcon)).size).toBe(items.length);
 	});
 
 	it('has no id attributes, which would repeat when an icon is shown twice', () => {
@@ -34,7 +34,7 @@ describe('item art', () => {
 });
 
 describe('ItemPlate', () => {
-	const item: Item = launchItems.find(({ id }) => id === 'launch-blade-gold')!;
+	const item: Item = items.find(({ id }) => id === 'launch-blade-gold')!;
 	const drawPlate = (decorative: boolean) =>
 		renderToStaticMarkup(createElement(ItemPlate, { item, decorative }));
 

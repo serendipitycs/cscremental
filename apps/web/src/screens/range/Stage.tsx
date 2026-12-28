@@ -14,9 +14,17 @@ import { PairLinks } from './targets/PairLinks.tsx';
 import type { ShownImpact } from './use-impacts.ts';
 import type { useShooting } from './use-shooting.ts';
 
+/** The chosen cosmetics, or null for the normal look of a kind. */
+export interface RangeLooks {
+	readonly rangeBackdrop: string | null;
+	readonly targetLook: string | null;
+	readonly hitEffect: string | null;
+}
+
 interface Props {
 	range: RangeState;
 	impacts: readonly ShownImpact[];
+	looks: RangeLooks;
 	shooting: Pick<ReturnType<typeof useShooting>, 'shoot' | 'stageHandlers'>;
 	/** Set while the player is out of the team, because nobody can shoot then. */
 	onSubIn: (() => void) | null;
@@ -30,7 +38,7 @@ const HOW_TO_RELOAD = {
 /** A target dims for this long before it leaves. */
 const LEAVING_TICKS = 4;
 
-export function Stage({ range, impacts, shooting, onSubIn }: Props) {
+export function Stage({ range, impacts, looks, shooting, onSubIn }: Props) {
 	const { mode, targets, ammo, reloadTicksLeft } = range;
 	const isReloading = reloadTicksLeft !== null;
 	const lit = new Set(targets.map(({ lane }) => lane));
@@ -47,9 +55,9 @@ export function Stage({ range, impacts, shooting, onSubIn }: Props) {
 			{...shooting.stageHandlers}
 		>
 			<svg viewBox={`0 0 ${RANGE_WIDTH} ${RANGE_HEIGHT}`} aria-hidden="true">
-				<Backdrop />
+				<Backdrop look={looks.rangeBackdrop} />
 				{mode === 'lanes' && <Lanes lit={lit} />}
-				<FallenTargets impacts={impacts} />
+				<FallenTargets impacts={impacts} targetLook={looks.targetLook} />
 				<PairLinks targets={targets} />
 				{targets.map((target) => (
 					<g
@@ -65,11 +73,11 @@ export function Stage({ range, impacts, shooting, onSubIn }: Props) {
 									: 'target'
 							}
 						>
-							<TargetDrawing target={target} />
+							<TargetDrawing target={target} look={looks.targetLook} />
 						</g>
 					</g>
 				))}
-				<Impacts impacts={impacts} />
+				<Impacts impacts={impacts} hitEffect={looks.hitEffect} />
 			</svg>
 			{mode === 'lanes' && (
 				<div className="range-lane-keys">

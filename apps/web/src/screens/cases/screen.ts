@@ -11,5 +11,6 @@ export default {
 	 */
 	isOpen: ({ run, permanent }) => run.cupsWon > 0 || permanent.ascensions > 0,
 	onEvent: (event) => unseenDrops.record(event),
+	onNewGame: () => unseenDrops.clear(),
 	Component: CasesScreen,
 } satisfies ScreenDefinition;

@@ -1,17 +1,21 @@
 import { RARITIES } from '@cscremental/sim';
+import { CASE_LOOKS } from '../../art/tours/case-looks.tsx';
+import '../../art/tours/tours.css';
 import { RARITY_SHAPES } from '../../art/items/RarityMark.tsx';
 
 interface Props {
+	caseId: string;
 	/** Lamps that are on, from blue up. */
 	lit?: number;
 	open?: boolean;
 }
 
 /** An original equipment case. Its five lamps carry the rarity shapes from most common to rarest. */
-export function CaseArt({ lit = 0, open = false }: Props) {
+export function CaseArt({ caseId, lit = 0, open = false }: Props) {
+	const look = Object.hasOwn(CASE_LOOKS, caseId) ? CASE_LOOKS[caseId] : null;
 	return (
 		<svg
-			className={open ? 'case-art case-art-open' : 'case-art'}
+			className={`case-art ${open ? 'case-art-open' : ''} ${look?.className ?? ''}`}
 			viewBox="0 0 240 180"
 			aria-hidden="true"
 		>
@@ -21,11 +25,17 @@ export function CaseArt({ lit = 0, open = false }: Props) {
 				<path className="case-shell-lit" d="M26 42 46 22H194L214 42V84H26z" />
 				<path className="case-shell" d="M26 54H214V84H26z" />
 				<path className="case-edge" d="M62 23v60M178 23v60" />
-				<path className="case-stencil" d="M106 66V52l7-3v17zM117 66V44l7-3v25zM128 66V36l7-3v33z" />
+				{look?.lid ?? (
+					<path
+						className="case-stencil"
+						d="M106 66V52l7-3v17zM117 66V44l7-3v25zM128 66V36l7-3v33z"
+					/>
+				)}
 			</g>
 			<g>
 				<path className="case-shell" d="M22 88H218V148L200 168H40L22 148z" />
 				<path className="case-shell-deep" d="M22 144H218V148L200 168H40L22 148z" />
+				{look?.front}
 				<path className="case-panel" d="M36 98H204V136H36z" />
 				<path className="case-wire" d="M52 117H188" />
 				{RARITIES.map((rarity, index) => (

@@ -42,6 +42,19 @@
 	fill: #202a32;
 }
 
+/* Sun-bleached sand and glazed tiles, for the items of Long Noon. */
+.art-sand {
+	fill: #e6d3aa;
+}
+
+.art-stone {
+	fill: #b59c76;
+}
+
+.art-tile {
+	fill: #2fa59b;
+}
+
 .art-glass {
 	fill: color-mix(in srgb, var(--rarity) 72%, transparent);
 	stroke: color-mix(in srgb, var(--rarity) 45%, white);
@@ -77,6 +90,22 @@
 
 .art-line-steel {
 	stroke: #7d909e;
+}
+
+.art-line-sand {
+	stroke: #e6d3aa;
+}
+
+.art-line-tile {
+	stroke: #2fa59b;
+}
+
+.art-line-white {
+	stroke: #f2f6f8;
+}
+
+.art-cream {
+	stroke-width: 5;
 }
 
 .art-line-dark,
