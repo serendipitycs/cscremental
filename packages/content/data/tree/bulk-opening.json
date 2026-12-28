@@ -1,0 +1,9 @@
+{
+	"id": "bulk-opening",
+	"name": "Bulk Order",
+	"description": "Open as many cases as you like at once, with one summary at the end.",
+	"branch": "vault",
+	"cost": "10",
+	"requires": ["gloves-slot"],
+	"unlocks": ["bulkOpening"]
+}

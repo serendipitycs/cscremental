@@ -1,10 +1,7 @@
-import { loadContent } from '@cscremental/content/node';
 import { serializeGame } from '@cscremental/save';
 import { createGameState, num } from '@cscremental/sim';
 import type { Page } from '@playwright/test';
 import { expect, test } from './test.ts';
-
-test.skip(loadContent().tree.size === 0, 'The tree has no nodes yet');
 
 /** A player who ascended once, and can pay for any first node whatever the content says. */
 function savedGame(): string {

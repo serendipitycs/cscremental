@@ -1,0 +1,19 @@
+{
+	"id": "longer-away",
+	"name": "Night Shift",
+	"description": "Each level keeps the team earning for 2 more hours while the game is closed.",
+	"branch": "business",
+	"cost": "5",
+	"repeat": {
+		"costGrowth": 3,
+		"maxLevel": 3
+	},
+	"requires": [],
+	"modifiers": [
+		{
+			"stat": "awayHours",
+			"op": "add",
+			"value": "2"
+		}
+	]
+}

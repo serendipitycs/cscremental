@@ -1,0 +1,9 @@
+{
+	"id": "pair-targets",
+	"name": "Double Take",
+	"description": "Adds pairs to the aim range: two targets at once. Hit both quickly, and both fill Focus like headshots.",
+	"branch": "range",
+	"cost": "10",
+	"requires": ["plate-targets"],
+	"unlocks": ["pairTargets"]
+}
