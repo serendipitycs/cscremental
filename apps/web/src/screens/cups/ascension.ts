@@ -1,6 +1,7 @@
 import { recruitName, type Content } from '@cscremental/content';
 import { formatWait } from '@cscremental/format';
 import {
+	canAscend,
 	completedCircuit,
 	fullRenownOnAscend,
 	nextCup,
@@ -107,6 +108,19 @@ export function payoutProgress(state: GameState): PayoutProgress | null {
 		startsIn: ticksUntilStart > 0 ? wait(ticksUntilStart) : null,
 		fullIn: wait(ticksUntilFull),
 	};
+}
+
+/**
+ * Whether to still ask the player to confirm. `askedAfter` is how many ascensions there had been
+ * when they opened the dialog, or null if they didn't. The run can also end by itself, and then the
+ * question must not come back in the next one.
+ */
+export function isConfirmingAscension(
+	askedAfter: number | null,
+	state: GameState,
+	content: Content,
+): boolean {
+	return askedAfter === state.permanent.ascensions && canAscend(state, content);
 }
 
 /** What still has to happen in this run before the player can ascend. */

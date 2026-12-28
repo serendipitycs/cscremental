@@ -1,8 +1,13 @@
 import { formatNum } from '@cscremental/format';
-import { TICKS_PER_SECOND, type GameState, type RunState } from '@cscremental/sim';
+import { applyCommand, TICKS_PER_SECOND, type GameState, type RunState } from '@cscremental/sim';
 import { sampleContent as content, samples } from '@cscremental/sim/samples';
 import { describe, expect, it } from 'vitest';
-import { ascensionSummary, missingForAscension, payoutProgress } from './ascension.ts';
+import {
+	ascensionSummary,
+	isConfirmingAscension,
+	missingForAscension,
+	payoutProgress,
+} from './ascension.ts';
 
 const summaryOf = (state: GameState) => {
 	const { lost, kept, ...pays } = ascensionSummary(state, content, (value) => formatNum(value));
@@ -26,7 +31,9 @@ describe('ascensionSummary', () => {
 	});
 
 	it('pays for the finished circuit on top of what the player has', () => {
-		const { renown, fullRenown, circuit, renownAfter } = summaryOf(samples.lateGame);
+		const { renown, fullRenown, circuit, renownAfter } = summaryOf(
+			withRun(samples.lateGame, { tick: 26 * 60 * TICKS_PER_SECOND }),
+		);
 		// After 26 minutes, so it pays 80% of the full amount.
 		expect(renown.toNumber()).toBe(584);
 		expect(fullRenown.toNumber()).toBe(730);
@@ -66,6 +73,28 @@ describe('payoutProgress', () => {
 
 	it('says nothing in the first run', () => {
 		expect(payoutProgress(samples.readyToAscend)).toBeNull();
+	});
+});
+
+describe('isConfirmingAscension', () => {
+	const { readyToAscend } = samples;
+	const asked = readyToAscend.permanent.ascensions;
+
+	it('asks only after the player opened the dialog, and only while ascending is possible', () => {
+		expect(isConfirmingAscension(asked, readyToAscend, content)).toBe(true);
+		expect(isConfirmingAscension(null, readyToAscend, content)).toBe(false);
+		const oneCupLeft = withRun(readyToAscend, { cupsWon: 5 });
+		expect(isConfirmingAscension(asked, oneCupLeft, content)).toBe(false);
+	});
+
+	it('does not ask again in the next run when the run ended by itself', () => {
+		const result = applyCommand(readyToAscend, content, { type: 'ascend' });
+		if (!result.ok) throw new Error(result.reason);
+		expect(isConfirmingAscension(asked, result.state, content)).toBe(false);
+
+		const readyAgain = withRun(result.state, readyToAscend.run);
+		expect(isConfirmingAscension(asked, readyAgain, content)).toBe(false);
+		expect(isConfirmingAscension(asked + 1, readyAgain, content)).toBe(true);
 	});
 });
 
