@@ -10,8 +10,6 @@ test.use({ contextOptions: { reducedMotion: 'reduce' } });
 const nodes = [...loadContent().tree.values()].filter(({ unlocks }) =>
 	unlocks.some((unlock) => ['plateTargets', 'pairTargets', 'runnerTargets'].includes(unlock)),
 );
-// The tests start to run by themselves once the tree has these nodes.
-test.skip(nodes.length < 3, 'no tree nodes unlock the targets yet');
 
 /** Opens the range with every target type. The seed decides what appears, so it's always the same. */
 async function openRange(page: Page, upgradeLevels: Record<string, number> = {}) {
