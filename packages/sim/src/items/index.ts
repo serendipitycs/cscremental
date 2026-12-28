@@ -11,6 +11,7 @@ import {
 	type SeatId,
 	type SlotId,
 } from '../state.ts';
+import { hasSeasonEnded } from '../tours/index.ts';
 import { ownedNodes } from '../tree/index.ts';
 import { combine, exchange, exchangeAll, settle, spareItems } from './combine.ts';
 import { equippedIds, equipSeats } from './equip.ts';
@@ -25,7 +26,8 @@ export { WEAR_BANDS, wearBand, type WearBand } from './wear.ts';
 export type ItemCommand =
 	/**
 	 * The first one gains the star and keeps its id, and the other two are used up. Only the first may
-	 * be equipped, and none may be locked.
+	 * be equipped, and none may be locked. All three are the same item, but once a Tour is over, normal
+	 * copies of the same slot and rarity can also raise an item from it.
 	 */
 	| { readonly type: 'combineCopies'; readonly copyIds: readonly [number, number, number] }
 	| { readonly type: 'setCopyLocked'; readonly copyId: number; readonly locked: boolean }
@@ -81,7 +83,9 @@ export const itemRules: FeatureRules<ItemCommand> = {
 			if (new Set(copyIds).size < copyIds.length) return 'unavailable';
 			const { itemId, stars } = target;
 			if (!rules.content.items.has(itemId)) return 'unknown-id';
-			if (copies.some((copy) => copy.itemId !== itemId || copy.stars !== stars)) {
+			if (
+				usedUp.some((copy) => copy.stars !== stars || !canRaise(state, rules.content, copy, itemId))
+			) {
 				return 'unavailable';
 			}
 			if (stars >= MAX_STARS) return 'max-level';
@@ -158,6 +162,17 @@ export const itemRules: FeatureRules<ItemCommand> = {
 	},
 };
 
+/** Nobody should be stuck with an unfinished item that no case drops any more. */
+function canRaise(state: GameState, content: Content, copy: OwnedCopy, itemId: string): boolean {
+	if (copy.itemId === itemId) return true;
+	const item = content.items.get(copy.itemId);
+	const target = content.items.get(itemId);
+	const { latestDay } = state.permanent;
+	if (!item || item.seasonId !== undefined || !target?.seasonId || latestDay === null) return false;
+	if (item.slot !== target.slot || item.rarity !== target.rarity) return false;
+	return hasSeasonEnded(content, target.seasonId, latestDay);
+}
+
 function withSlot(
 	state: GameState,
 	seat: SeatId,
@@ -176,6 +191,15 @@ function withSlot(
 export function openSlots(state: GameState, content: Content): SlotId[] {
 	const opened = ownedNodes(state, content).map(({ node }) => node.opensSlot);
 	return SLOTS.filter((slot) => START_SLOTS.includes(slot) || opened.includes(slot));
+}
+
+/** Item ids that count right now: in an open slot of a seat with a player. */
+export function wornItemIds(state: GameState, content: Content): string[] {
+	return openSlots(state, content).flatMap((slot) =>
+		SEATS.flatMap(
+			(seat) => (seatRarity(state, seat) && equippedCopy(state, content, seat, slot)?.itemId) ?? [],
+		),
+	);
 }
 
 /** The average of the five seats in one slot, whether it is open or not. */

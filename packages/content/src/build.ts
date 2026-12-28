@@ -333,7 +333,12 @@ function findSeasonIssues({ seasons, contracts, cases, items }: Content): string
 		}
 		previous = season;
 
-		if (!cases.has(season.caseId)) issues.push(`${file}: unknown case "${season.caseId}"`);
+		const lootCase = cases.get(season.caseId);
+		if (!lootCase) issues.push(`${file}: unknown case "${season.caseId}"`);
+		else if (!lootCase.laterRuns) {
+			// Tours open at the first ascension, where the first-run price is next to nothing.
+			issues.push(`cases/${season.caseId}.json: needs laterRuns, because a season sells it`);
+		}
 		for (const id of findRepeated(season.weeklies)) {
 			issues.push(`${file}: weekly contract "${id}" is listed twice`);
 		}

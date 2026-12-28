@@ -12,7 +12,7 @@ import {
 	type RunState,
 } from '../state.ts';
 import { TICKS_PER_SECOND } from '../time.ts';
-import { openTours } from '../tours/index.ts';
+import { openTours } from '../tours/days.ts';
 import { tourContent } from '../tours/tours.fixture.ts';
 import { canAscend, fullRenownOnAscend, renownBuildUp, renownOnAscend } from './index.ts';
 
@@ -90,7 +90,12 @@ const before: GameState = {
 	permanent: {
 		...samples.lateGame.permanent,
 		rng: [1, 2, 3, 4],
-		tours: openTours(tourContent, { rng: [1, 2, 3, 4], day: '2027-01-20', inventory: [] }),
+		tours: openTours(tourContent, {
+			rng: [1, 2, 3, 4],
+			day: '2027-01-20',
+			inventory: [],
+			openSlots: [],
+		}),
 		squadJob: 'prizeMoney',
 		mapPoints: { depot: 12 },
 		mapChoice: 'player',

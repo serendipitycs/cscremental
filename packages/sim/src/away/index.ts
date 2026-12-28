@@ -19,14 +19,23 @@ export type AwayCommand = {
 	readonly today: string;
 };
 
-export type AwayEvent = {
-	readonly type: 'awayIncomePaid';
-	/** The whole time away. */
-	readonly awaySeconds: number;
-	/** The time that was paid for, which has a limit. */
-	readonly seconds: number;
-	readonly money: Num;
-};
+export type AwayEvent =
+	/** Comes with every `returnFromAway`, also when the day is still the same. */
+	| {
+			readonly type: 'daySeen';
+			/** `latestDay` from before, or null when the game had never seen one. */
+			readonly previousDay: string | null;
+			/** The new `latestDay`. */
+			readonly day: string;
+	  }
+	| {
+			readonly type: 'awayIncomePaid';
+			/** The whole time away. */
+			readonly awaySeconds: number;
+			/** The time that was paid for, which has a limit. */
+			readonly seconds: number;
+			readonly money: Num;
+	  };
 
 export const awayRules: FeatureRules<AwayCommand> = {
 	commands: {
@@ -34,6 +43,7 @@ export const awayRules: FeatureRules<AwayCommand> = {
 			const { run, permanent } = state;
 			const latestDay = laterDay(permanent.latestDay, today);
 			const next = { ...state, permanent: { ...permanent, latestDay } };
+			emit({ type: 'daySeen', previousDay: permanent.latestDay, day: latestDay });
 
 			const seconds = Math.min(awaySeconds, awayLimitSeconds(state, content));
 			if (seconds <= 0) return next;

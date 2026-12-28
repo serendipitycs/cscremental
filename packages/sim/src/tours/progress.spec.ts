@@ -14,7 +14,7 @@ const BETWEEN = '2027-02-24';
 const harbor = tourContent.seasons.get('harbor')!;
 
 const empty: TourState = {
-	...openTours(tourContent, { rng: seedRng('seed'), day: BETWEEN, inventory: [] }),
+	...openTours(tourContent, { rng: seedRng('seed'), day: BETWEEN, inventory: [], openSlots: [] }),
 	contracts: [],
 	offSeason: { marks: 0, weekly: null },
 };
@@ -170,6 +170,7 @@ describe('the track', () => {
 			latestDay: IN_SEASON,
 			today: '2027-03-01',
 			inventory: [],
+			openSlots: [],
 		});
 		expect(later.itemChoices).toEqual([choice]);
 	});
@@ -211,12 +212,17 @@ describe('a whole season, compared with the model of the design', () => {
 
 	function play(joinsOn: number, playsOn: (weekday: number) => boolean) {
 		let latestDay = dayAt(joinsOn);
-		let tours = openTours(tourContent, { rng: seedRng('model'), day: latestDay, inventory: [] });
+		let tours = openTours(tourContent, {
+			rng: seedRng('model'),
+			day: latestDay,
+			inventory: [],
+			openSlots: [],
+		});
 		let finishedOn: number | null = null;
 		for (let index = joinsOn; index < 42; index++) {
 			if (!playsOn(index % 7)) continue;
 			const today = dayAt(index);
-			tours = enterDay(tours, tourContent, { latestDay, today, inventory: [] });
+			tours = enterDay(tours, tourContent, { latestDay, today, inventory: [], openSlots: [] });
 			latestDay = today;
 			for (const fact of everything) tours = record(tours, fact, today).tours;
 			expect(tours.contracts).toEqual([]);

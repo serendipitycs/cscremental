@@ -379,9 +379,10 @@ describe('contract and season content', () => {
 		track: Array.from({ length: 30 }, () => ({ kind: 'cases', count: 1 })),
 		...change,
 	});
+	const box = lootCase([{ itemId: 'a', weight: 1 }]);
 	const base: ContentFiles = {
 		'items/a.json': item('a'),
-		'cases/box.json': lootCase([{ itemId: 'a', weight: 1 }]),
+		'cases/box.json': { ...box, laterRuns: { feeShare: 0.0005, priceGrowth: 1.6 } },
 		...filesOf('contracts', [...dailies, ...weeklies.map((id) => weekly(id))]),
 	};
 	const withSeasons = (...seasons: ReturnType<typeof season>[]) => ({
@@ -430,6 +431,12 @@ describe('contract and season content', () => {
 			'seasons/one.json: unknown case "ghost"',
 			'seasons/one.json: unknown contract "ghost"',
 		]);
+	});
+
+	it('rejects a case for a season that has no price for later runs', () => {
+		expect(
+			issuesOf({ ...withSeasons(season('one', '2027-01-11')), 'cases/box.json': box }),
+		).toEqual(['cases/box.json: needs laterRuns, because a season sells it']);
 	});
 
 	it('rejects weekly contracts that are repeated, daily or from another season', () => {
