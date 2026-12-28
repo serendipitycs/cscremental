@@ -75,8 +75,8 @@ export function describeMiss(target: Target, actual: number | null): string | nu
  * How the daily check judges many runs of the same player. Luck hardly moves the average of 60 runs, so
  * a change in pace shows there first. The other limits catch a wider spread and a single broken run.
  *
- * Measured with 400 runs per player, luck alone breaks them about once in a thousand times. If every
- * run had to be within 25%, it would be 43 times in a hundred.
+ * Measured with 400 runs per player, luck alone breaks them less than about once in a hundred
+ * times. If every run had to be within 25%, it would be 43 times in a hundred.
  */
 export const MANY_RUNS = {
 	runs: 60,

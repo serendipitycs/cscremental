@@ -10,7 +10,7 @@ const content = loadContent();
 const MANY_GAMES = 120_000;
 const options = { minutes: 240, seed: 'balance' };
 
-describe('the pace of a first run, on average', () => {
+describe('a first run, on average', () => {
 	/** Drops and traits are luck, so one run says little. Any change to the rolls makes these new runs. */
 	const seeds = Array.from({ length: 8 }, (_, index) => `balance-${index}`);
 	const playAll = (player: Player) => {
@@ -18,8 +18,8 @@ describe('the pace of a first run, on average', () => {
 		expect(reports.flatMap(({ notBuilt }) => notBuilt)).toEqual([]);
 		return reports;
 	};
-	const expectOnTarget = (target: Target, minutes: readonly (number | null)[]) => {
-		const reached = minutes.map((minute) => minute ?? Infinity);
+	const expectOnTarget = (target: Target, values: readonly (number | null)[]) => {
+		const reached = values.map((value) => value ?? Infinity);
 		expect(describeMiss(target, average(reached))).toBeNull();
 	};
 	const ascensions = (reports: readonly PlayReport[]) =>
@@ -32,6 +32,8 @@ describe('the pace of a first run, on average', () => {
 			const teams = reports.map(({ teamCompletedAt }) => teamCompletedAt);
 			expectOnTarget(TARGETS.typicalSubOut, teams);
 			expectOnTarget(TARGETS.typicalAscension, ascensions(reports));
+			const aimingShares = reports.map((report) => averageAimingShare(report, 28, 32));
+			expectOnTarget(TARGETS.aimingShare, aimingShares);
 		},
 		MANY_GAMES,
 	);
@@ -75,9 +77,7 @@ describe('first run of a typical player', () => {
 		expect(wait).toBeLessThanOrEqual(8);
 	});
 
-	it('earns mostly from aiming at first, and less and less after that', () => {
-		expect(describeMiss(TARGETS.aimingShare, averageAimingShare(report, 28, 32))).toBeNull();
-
+	it('earns less and less of its income from aiming after minute 30', () => {
 		const shares = [31, 41, 51, 61].map((from) => averageAimingShare(report, from, from + 9)!);
 		expect(shares).toEqual(shares.toSorted((a, b) => b - a));
 	});
