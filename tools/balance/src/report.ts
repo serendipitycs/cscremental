@@ -1,43 +1,11 @@
 import { formatNum } from '@cscremental/format';
 import type { GameEvent } from '@cscremental/sim';
 import type { PlayOptions, PlayReport } from './play.ts';
-import type { SimulationOptions, SimulationReport } from './simulate.ts';
 
-/** Formats the report as Markdown, which reads well in a terminal and in a GitHub job summary. */
-export function formatReport(report: SimulationReport, options: SimulationOptions): string {
-	const { longestWait } = report;
-	return [
-		'## Balance simulation',
-		'',
-		`Seed \`${options.seed}\`, ${options.actionsPerSecond} manual actions per second, ` +
-			`buys the cheapest upgrade first.`,
-		'',
-		...table(
-			['Time', 'Money', 'Per action', 'Per second', 'Upgrades'],
-			report.checkpoints.map((checkpoint) => [
-				formatTime(checkpoint.second),
-				formatNum(checkpoint.money),
-				formatNum(checkpoint.manualIncome),
-				formatNum(checkpoint.passiveIncome),
-				String(checkpoint.upgradesBought),
-			]),
-		),
-		'',
-		...table(
-			['Upgrade', 'First bought', 'Final level'],
-			report.upgrades.map(({ id, firstBoughtAt, level }) => [
-				id,
-				firstBoughtAt === null ? 'never' : formatTime(firstBoughtAt),
-				String(level),
-			]),
-		),
-		'',
-		`Longest wait between purchases: ${formatTime(longestWait.to - longestWait.from)}, ` +
-			`starting at ${formatTime(longestWait.from)}.`,
-	].join('\n');
-}
-
-/** Formats one player's first run as Markdown. */
+/**
+ * Formats one player's first run as Markdown, which reads well in a terminal and in a GitHub job
+ * summary.
+ */
 export function formatPlay(report: PlayReport, player: string, options: PlayOptions): string {
 	const { longestWait, notBuilt } = report;
 	const at = (minute: number | null) => (minute === null ? 'never' : formatTime(minute * 60));
