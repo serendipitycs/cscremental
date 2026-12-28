@@ -24,6 +24,7 @@ import {
 	type Num,
 } from '@cscremental/sim';
 import { calendarDay, payUntil } from './paid-until.ts';
+import { ShootingMeter, type RecentShooting } from './recent-shooting.ts';
 
 /** What the team earned while the game was closed or the device slept. */
 export interface TimeAway {
@@ -31,6 +32,8 @@ export interface TimeAway {
 	/** The part of it that was paid for. */
 	readonly paidSeconds: number;
 	readonly money: Num;
+	/** State right after the away pay, so the summary can name what the Coach bought since. */
+	readonly since: GameState;
 }
 
 export interface Snapshot {
@@ -45,6 +48,8 @@ export interface Snapshot {
 	 * tests of other screens can leave it out.
 	 */
 	readonly timeAway?: TimeAway | null;
+	/** For estimates of income. Null while nobody shoots. Optional for the same reason. */
+	readonly recentShooting?: RecentShooting | null;
 }
 
 export interface SessionOptions {
@@ -76,6 +81,7 @@ export class GameSession {
 	readonly #options: SessionOptions;
 	readonly #listeners = new Set<() => void>();
 	readonly #eventListeners = new Set<(event: GameEvent) => void>();
+	readonly #shooting = new ShootingMeter();
 	#snapshot: Snapshot;
 	#unspentMilliseconds = 0;
 	/**
@@ -156,17 +162,28 @@ export class GameSession {
 		if (ticks === 0) return;
 		this.#unspentMilliseconds -= ticks * MILLISECONDS_PER_TICK;
 		const { state, events } = advance(this.#snapshot.state, this.content, ticks);
-		this.#update({ state });
-		this.#tell(events);
+		this.#play(state, events);
 	}
+
+	/**
+	 * The player scrolled, tapped or pressed a key. Those aren't commands, but they still restart the
+	 * wait before the Coach signs. Idle time is never saved.
+	 */
+	readonly noteActivity = (): void => {
+		if (this.#snapshot.stopped) return;
+		const { state } = this.#snapshot;
+		if (state.session.idleTicks === 0) return;
+		this.#update({
+			state: { ...state, session: { ...state.session, idleTicks: 0 } },
+		});
+	};
 
 	/** The result says why nothing happened, or lists the events that the command caused. */
 	dispatch(command: Command): CommandResult {
 		if (this.#snapshot.stopped) return { ok: false, reason: 'unavailable' };
 		const result = applyCommand(this.#snapshot.state, this.content, command);
 		if (!result.ok) return result;
-		this.#update({ state: result.state });
-		this.#tell(result.events);
+		this.#play(result.state, result.events);
 		return result;
 	}
 
@@ -233,7 +250,8 @@ export class GameSession {
 	/** Continues with another game from now on. The time since it was saved isn't paid. */
 	async #replaceGame(state: GameState, paidUntil: number): Promise<void> {
 		const now = this.#options.now();
-		this.#update({ state, timeAway: null });
+		this.#shooting.clear();
+		this.#update({ state, timeAway: null, recentShooting: null });
 		this.#paidUntil = payUntil(paidUntil, now);
 		this.#enterDay(now);
 		await this.save();
@@ -253,6 +271,7 @@ export class GameSession {
 				awaySeconds: paid.awaySeconds + (timeAway?.awaySeconds ?? 0),
 				paidSeconds: paid.seconds + (timeAway?.paidSeconds ?? 0),
 				money: paid.money.add(timeAway?.money ?? 0),
+				since: timeAway?.since ?? this.#snapshot.state,
 			},
 		});
 	}
@@ -262,7 +281,9 @@ export class GameSession {
 		this.dispatch({ type: 'returnFromAway', seconds: 0, today: this.#today });
 	}
 
-	#tell(events: readonly GameEvent[]): void {
+	#play(state: GameState, events: readonly GameEvent[]): void {
+		this.#shooting.record(this.#snapshot.state, state, events);
+		this.#update({ state, recentShooting: this.#shooting.recent });
 		for (const event of events) {
 			for (const listener of this.#eventListeners) listener(event);
 		}

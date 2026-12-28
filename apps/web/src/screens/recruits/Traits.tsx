@@ -1,10 +1,11 @@
 import type { Content } from '@cscremental/content';
 import type { SlotId } from '@cscremental/sim';
 
-export function FavouriteSlot({ slot }: { slot: SlotId }) {
+export function FavouriteSlot({ slot, locked = false }: { slot: SlotId; locked?: boolean }) {
 	return (
 		<p className="recruit-slot">
 			<span className="muted">Favourite slot</span> {slot}
+			{locked && <span className="muted">, still locked</span>}
 		</p>
 	);
 }

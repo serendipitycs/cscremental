@@ -4,6 +4,7 @@ import { awayLimitSeconds, awayShare, type GameState } from '@cscremental/sim';
 import { useEffect, useRef } from 'react';
 import type { TimeAway } from '../../game/session.ts';
 import { useFormat } from '../../ui/use-format.ts';
+import { coachPurchases, joinList } from './coach-spent.ts';
 import './away.css';
 
 interface Props {
@@ -27,8 +28,9 @@ export function AwaySummary({ timeAway, state, content, onClose }: Props) {
 		return () => window.removeEventListener('keydown', keepKeys, true);
 	}, []);
 
-	const { awaySeconds, paidSeconds, money } = timeAway;
+	const { awaySeconds, paidSeconds, money, since } = timeAway;
 	const share = Math.round(awayShare(state, content) * 1000) / 10;
+	const bought = coachPurchases(since, state, content);
 	return (
 		<dialog ref={dialog} className="away-summary" aria-labelledby="away-title" onClose={onClose}>
 			<h2 id="away-title">Welcome back</h2>
@@ -54,6 +56,9 @@ export function AwaySummary({ timeAway, state, content, onClose }: Props) {
 				<p className="muted">
 					Your team stops earning after {formatWait(awayLimitSeconds(state, content))} away.
 				</p>
+			)}
+			{bought.length > 0 && (
+				<p className="away-coach">The Coach already spent some of this on {joinList(bought)}.</p>
 			)}
 			<button type="button" className="primary" autoFocus onClick={() => dialog.current?.close()}>
 				Continue
