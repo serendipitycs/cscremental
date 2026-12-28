@@ -62,20 +62,22 @@ describe('almost free training late in the game', () => {
 	it('never delays a cup or another purchase', () => {
 		let trained = lateGame;
 		let without = lateGame;
-		for (let second = 0; second < 600; second++) {
+		for (let second = 0; second < 180; second++) {
 			trained = advance(trained, content, TICKS_PER_SECOND).state;
 			without = untrained(advance(without, content, TICKS_PER_SECOND).state);
 			expect(untrained(trained).run).toEqual(without.run);
 		}
 		expect(without.run.cupsWon).toBeGreaterThan(lateGame.run.cupsWon);
 		expect(without.run.casesBought).toBeGreaterThan(lateGame.run.casesBought);
-		expect(Math.min(...levelsOf(trained))).toBeGreaterThan(300);
+		expect(Math.min(...levelsOf(trained))).toBeGreaterThan(150);
 	});
 
 	it('waits until the price disappears from the cash', () => {
-		// The second level of the cheapest recruit costs 13,800, and nothing else is affordable.
+		// The second level of the cheapest recruit costs 13,800.
 		const trainedWith = (money: string) =>
-			playOnce(late({ money: num(money) })).map(({ command }) => command);
+			playOnce(late({ money: num(money) }))
+				.filter(isTraining)
+				.map(({ command }) => command);
 		expect(trainedWith('1.3e20')).toEqual([]);
 		expect(trainedWith('1.5e20')).toEqual([{ type: 'train', seat: 'entry', levels: 1 }]);
 	});

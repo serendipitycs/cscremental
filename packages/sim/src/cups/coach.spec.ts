@@ -165,7 +165,8 @@ describe('buying for the team', () => {
 
 	it('spreads a jump in money over several seconds', () => {
 		const commands = watch(coached({ run: { money: num('1e60'), upgradeLevels: maxedAim } }));
-		expect(commands).toHaveLength(100);
+		// The last five are the almost free levels, one for each recruit.
+		expect(commands).toHaveLength(100 + 5);
 	});
 });
 
