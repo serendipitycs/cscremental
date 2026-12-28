@@ -13,7 +13,7 @@ import { useFormat } from '../../ui/use-format.ts';
 import { Badge, RoleIcon } from './Badge.tsx';
 import { seatHeadingId, type PartProps } from './recruit-view.ts';
 import { StarButton } from './StarButton.tsx';
-import { FavouriteSlot, TraitText } from './Traits.tsx';
+import { FavouriteSlot, RankItems, TraitText } from './Traits.tsx';
 
 interface Props extends PartProps {
 	readonly seat: Seat;
@@ -80,6 +80,7 @@ function Offer({ seat, offer, isPick, onSign, ...part }: OfferProps) {
 					{isPick && <p className="recruit-pick">Coach&apos;s pick</p>}
 				</div>
 				<FavouriteSlot slot={offer.favouriteSlot} />
+				<RankItems rank={RANKS[0]} />
 				<TraitText traitId={offer.traitId} content={content} />
 			</div>
 			<StarButton {...part} aliasId={offer.aliasId} seat={seat.id} />

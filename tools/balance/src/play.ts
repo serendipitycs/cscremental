@@ -14,7 +14,14 @@ import {
 	type Num,
 } from '@cscremental/sim';
 import { Shooter, type Send } from './aim.ts';
-import { type Attempt, bestOption, enterableCupFee, expectedIncome, listOptions } from './buy.ts';
+import {
+	type Attempt,
+	bestOption,
+	caseToBuy,
+	enterableCupFee,
+	expectedIncome,
+	listOptions,
+} from './buy.ts';
 import type { AimSkill, Player } from './players.ts';
 
 export interface PlayOptions {
@@ -151,6 +158,8 @@ export function play(content: Content, player: Player, options: PlayOptions): Pl
 		takeSide(state, isAiming, send);
 		if (isAiming || !state.permanent.coachUnlocked) {
 			buyAll(isAiming ? player.skill : null);
+			const loot = caseToBuy(state, content);
+			if (loot && loot.price.lte(state.run.money)) send(loot.command);
 		}
 
 		// Counted from the state, because the Coach buys things too.

@@ -17,7 +17,7 @@ describe('first run of a typical player', () => {
 
 	it('opens every case, because items add power', () => {
 		const opened = report.moments.filter(({ event }) => event.type === 'casesOpened').length;
-		// One free case, and what the Coach buys once the team is full.
+		// The free case of the Duo Cup, and what the player and the Coach buy after that.
 		expect(opened).toBeGreaterThan(5);
 	});
 
@@ -26,11 +26,34 @@ describe('first run of a typical player', () => {
 		expect(describeMiss(TARGETS.typicalAscension, report.ascendedAt)).toBeNull();
 	});
 
+	it('never waits more than 8 minutes without a purchase', () => {
+		const wait = report.longestWait.to - report.longestWait.from;
+		expect(wait).toBeLessThanOrEqual(8);
+	});
+
 	it('earns mostly from aiming at first, and less and less after that', () => {
 		expect(describeMiss(TARGETS.aimingShare, averageAimingShare(report, 28, 32))).toBeNull();
 
 		const shares = [31, 41, 51, 61].map((from) => averageAimingShare(report, from, from + 9)!);
 		expect(shares).toEqual(shares.toSorted((a, b) => b - a));
+	});
+});
+
+describe('first run of a beginner and of an expert', () => {
+	it('ascends on time as a beginner', () => {
+		const report = play(content, PLAYERS.beginner, options);
+		expect(report.notBuilt).toEqual([]);
+		expect(report.ascendedAt).not.toBeNull();
+		expect(report.ascendedAt!).toBeGreaterThanOrEqual(121 * 0.85);
+		expect(report.ascendedAt!).toBeLessThanOrEqual(121 * 1.15);
+	});
+
+	it('ascends on time as an expert', () => {
+		const report = play(content, PLAYERS.expert, options);
+		expect(report.notBuilt).toEqual([]);
+		expect(report.ascendedAt).not.toBeNull();
+		expect(report.ascendedAt!).toBeGreaterThanOrEqual(54 * 0.85);
+		expect(report.ascendedAt!).toBeLessThanOrEqual(54 * 1.15);
 	});
 });
 

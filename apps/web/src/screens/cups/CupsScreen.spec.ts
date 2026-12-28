@@ -33,6 +33,12 @@ describe('CupsScreen', () => {
 		expect(html).toContain('Opens when you win the trio-cup');
 		expect(html).toContain('2 of 5 signed');
 	});
+
+	it('hides circuit sources until a circuit opens one', () => {
+		expect(show('fullTeam')).not.toContain('Circuit sources');
+		expect(show('readyToAscend')).toContain('Circuit sources');
+		expect(show('lateGame')).toContain('Buy Circuit 73 source');
+	});
 });
 
 describe('what ascending pays in a later run', () => {

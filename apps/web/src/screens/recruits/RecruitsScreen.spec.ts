@@ -25,6 +25,8 @@ describe('RecruitsScreen', () => {
 		const html = show(samples.aiming);
 		expect(count(html, 'class="badge ')).toBe(3);
 		expect(html).toContain('12.0K');
+		expect(html).toContain('items there count 20% more');
+		expect(html).toContain('Uses blue items at full strength');
 		expect(html).toContain('Win the duo-cup');
 		expect(html).not.toContain('Coach');
 	});

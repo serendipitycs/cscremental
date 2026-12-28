@@ -85,3 +85,31 @@ test('ends a slow run by itself, asks nothing in the next one and shows what the
 	await expect(page.getByRole('heading', { name: 'Warmup Case' })).toBeVisible();
 	await expect(summary).toBeHidden();
 });
+
+test.describe('on a phone', () => {
+	test.use({ viewport: { width: 360, height: 740 } });
+
+	test('keeps the ascend dialog closed and shows the Coach summary', async ({ page }) => {
+		await page.addInitScript((save) => {
+			localStorage.setItem('cscremental/save', save);
+			sessionStorage.setItem('cscremental/title-seen', 'yes');
+		}, lateRun());
+		await page.goto('/#tree');
+		await page.getByRole('button', { name: /^Team/ }).click();
+		await page.locator('[data-node="automatic-ascending"]:visible').click();
+		await page
+			.getByRole('region', { name: 'Selected node' })
+			.getByRole('button', { name: /^Buy / })
+			.click();
+		await page.goto('/#team/cups');
+		const dialog = page.getByRole('dialog', { name: 'Ascend and start a new run?' });
+		await page.getByRole('button', { name: 'See what you lose and keep' }).click();
+		await expect(dialog).toBeVisible();
+		await page.clock.runFor(3000);
+		await expect(dialog).toBeHidden();
+		await page.goto('/#cases');
+		await expect(page.getByRole('region', { name: 'Opened by the Coach' })).toContainText(
+			'2 cases',
+		);
+	});
+});
