@@ -1,0 +1,12 @@
+{
+	"id": "long-noon-week-4",
+	"name": "Water Money",
+	"description": "Earn what your team makes in 60 minutes. Earnings while away don't count.",
+	"cadence": "weekly",
+	"seasonId": "long-noon",
+	"type": "team",
+	"goal": {
+		"kind": "income",
+		"target": 3600
+	}
+}

@@ -86,18 +86,18 @@ event, also those that happen by themselves, from `subscribeToEvents`.
 Each entry is its own file, and there is no index file to edit. Agents that add different entries
 never touch the same file. Only the recruits' aliases share one.
 
-| Kind              | Contents                                                           |
-| ----------------- | ------------------------------------------------------------------ |
-| `aim-upgrades`    | Upgrades for the aim range                                         |
-| `seats`           | The five places in the team, with prices and income                |
-| `cups`            | The cups of the first run                                          |
-| `recruits/traits` | Traits. The aliases are in `recruits/aliases.json`                 |
-| `targets`         | `standard`, `plate`, `pair` and `runner`, each with its own fields |
-| `items`, `cases`  | Items, and the cases that drop them                                |
-| `tree`            | Nodes of the ascension tree                                        |
-| `contracts`       | Daily and weekly contracts                                         |
-| `cosmetics`       | What a season gives to change how the game looks                   |
-| `seasons`         | Six-week seasons: first day, case, weekly contracts and track      |
+| Kind              | Contents                                                                     |
+| ----------------- | ---------------------------------------------------------------------------- |
+| `aim-upgrades`    | Upgrades for the aim range                                                   |
+| `seats`           | The five places in the team, with prices and income                          |
+| `cups`            | The cups of the first run                                                    |
+| `recruits/traits` | Traits. The aliases are in `recruits/aliases.json`                           |
+| `targets`         | `standard`, `plate`, `pair` and `runner`, each with its own fields           |
+| `items`, `cases`  | Items, and the cases that drop them                                          |
+| `tree`            | Nodes of the ascension tree                                                  |
+| `contracts`       | Daily and weekly contracts                                                   |
+| `cosmetics`       | What a season gives to change how the game looks                             |
+| `seasons`         | Six-week seasons: first day, case, cup and rival, weekly contracts and track |
 
 1. Create `packages/content/data/<kind>/<id>.json`. The `id` in the file must match the file name.
    Copy a neighboring file for the fields, or read `packages/content/src/schema.ts`.
@@ -107,8 +107,8 @@ Amounts and modifier values are strings, such as `"1.5e400"`, because JSON numbe
 1e308. Items have a `rarity` of `blue`, `purple`, `pink`, `red` or `gold`, a `slot` and an optional
 `seasonId`. Never delete the file of a season that has run, because items and saves keep its id.
 
-A cosmetic also needs a drawing in `apps/web/src/art/tours`. The README there says where, and a test
-fails while one is missing.
+Items, cosmetics, and the case and rival of a season also need a drawing in `apps/web/src/art`. The
+README files there say where, and a test fails while one is missing.
 
 To avoid conflicts:
 

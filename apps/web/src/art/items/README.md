@@ -1,6 +1,6 @@
 # Item art
 
-Original drawings for the launch items, and a shape for each rarity. Nothing here needs an edit to use
+Original drawings for all items, and a shape for each rarity. Those of a season are in `../tours`. Nothing here needs an edit to use
 it on a screen.
 
 | Part                             | Use it for                                                               |
@@ -20,5 +20,6 @@ it on a screen.
 
 ## Add a drawing
 
-Add it under the item's ID in the file for its slot, on a 64 by 64 grid. Use the `art-` classes from
+Add it under the item's ID in the file for its slot, or in one for its season in `../tours`, on a 64 by
+64 grid. Use the `art-` classes from
 `items.css` instead of fixed colors, and no `id` attributes. An item without a drawing shows a box.

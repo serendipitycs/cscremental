@@ -1,4 +1,4 @@
-/* The palette of The Long Noon. Rarity colors never appear here. */
+/* The palette of Long Noon. Rarity colors never appear here. */
 :root {
 	--noon-sand: #e6d3aa;
 	--noon-stone: #b59c76;
@@ -37,6 +37,10 @@
 	fill: var(--noon-cream);
 }
 
+.tour-ink {
+	fill: #1d2429;
+}
+
 .tour-outline,
 [class^='tour-line'] {
 	fill: none;
@@ -64,6 +68,12 @@
 
 .tour-line-tile {
 	stroke: var(--noon-tile);
+}
+
+.rival-crest {
+	flex: none;
+	width: var(--crest-size, 4rem);
+	height: var(--crest-size, 4rem);
 }
 
 /* Target looks. Pairs and runners keep their own color, because it tells what they are. */
@@ -248,4 +258,64 @@
 		opacity: 0;
 		transform: translateY(7px) scale(1.15);
 	}
+}
+
+/* The Tour case */
+
+.case-long-noon .case-shell {
+	fill: #b59c76;
+}
+
+.case-long-noon .case-shell-lit {
+	fill: #dcc79c;
+}
+
+.case-long-noon .case-shell-deep {
+	fill: #80694b;
+}
+
+.case-long-noon .case-line {
+	stroke: #7d5b3c;
+}
+
+.case-long-noon .case-edge {
+	stroke: #80694b;
+}
+
+.case-long-noon .case-clasps {
+	fill: #e6d3aa;
+}
+
+.case-tiles {
+	fill: #237c75;
+}
+
+.case-tile-stars {
+	fill: var(--noon-cream);
+	stroke: none;
+}
+
+.case-sun-disc {
+	fill: #80694b;
+}
+
+.case-sun {
+	fill: var(--noon-cream);
+	stroke: none;
+}
+
+.case-sun-rays,
+.case-carving {
+	fill: none;
+	stroke-linecap: round;
+}
+
+.case-sun-rays {
+	stroke: var(--noon-cream);
+	stroke-width: 3;
+}
+
+.case-carving {
+	stroke: #5d4b35;
+	stroke-width: 2;
 }

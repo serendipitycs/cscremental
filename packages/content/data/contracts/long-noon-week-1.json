@@ -1,0 +1,12 @@
+{
+	"id": "long-noon-week-1",
+	"name": "Before the Heat",
+	"description": "Win the Tour cup 4 times.",
+	"cadence": "weekly",
+	"seasonId": "long-noon",
+	"type": "team",
+	"goal": {
+		"kind": "tourCups",
+		"target": 4
+	}
+}

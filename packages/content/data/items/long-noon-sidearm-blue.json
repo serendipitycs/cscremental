@@ -1,0 +1,13 @@
+{
+	"id": "long-noon-sidearm-blue",
+	"name": "Sand in Everything",
+	"description": "A sun-bleached pistol that has leaked sand since the first round.",
+	"rarity": "blue",
+	"slot": "sidearm",
+	"sideEffect": {
+		"stat": "startingIncome",
+		"op": "multiply",
+		"value": "1.05"
+	},
+	"seasonId": "long-noon"
+}

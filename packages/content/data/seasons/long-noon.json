@@ -1,0 +1,149 @@
+{
+	"id": "long-noon",
+	"name": "Long Noon",
+	"description": "Six weeks in the desert. The sun is right overhead, and it has no plans to move.",
+	"startsOn": "2099-01-05",
+	"caseId": "long-noon-case",
+	"cup": {
+		"name": "Courtyard Cup",
+		"rival": {
+			"name": "Salt Caravan",
+			"description": "They arrive late, trade for everything and leave with the trophy. Usually."
+		}
+	},
+	"weeklies": [
+		"long-noon-week-1",
+		"long-noon-week-2",
+		"long-noon-week-3",
+		"long-noon-week-4",
+		"long-noon-week-5",
+		"long-noon-week-6"
+	],
+	"track": [
+		{
+			"kind": "cases",
+			"count": 1
+		},
+		{
+			"kind": "cosmetic",
+			"cosmeticId": "long-noon-frame-rope"
+		},
+		{
+			"kind": "cases",
+			"count": 1
+		},
+		{
+			"kind": "cosmetic",
+			"cosmeticId": "long-noon-hit-sand"
+		},
+		{
+			"kind": "renown",
+			"bestRuns": 1
+		},
+		{
+			"kind": "cases",
+			"count": 1
+		},
+		{
+			"kind": "cosmetic",
+			"cosmeticId": "long-noon-target-clay"
+		},
+		{
+			"kind": "cases",
+			"count": 1
+		},
+		{
+			"kind": "cosmetic",
+			"cosmeticId": "long-noon-backdrop-market"
+		},
+		{
+			"kind": "itemChoice",
+			"rarity": "pink"
+		},
+		{
+			"kind": "cases",
+			"count": 1
+		},
+		{
+			"kind": "cosmetic",
+			"cosmeticId": "long-noon-frame-stone"
+		},
+		{
+			"kind": "cases",
+			"count": 1
+		},
+		{
+			"kind": "cosmetic",
+			"cosmeticId": "long-noon-hit-water"
+		},
+		{
+			"kind": "renown",
+			"bestRuns": 1
+		},
+		{
+			"kind": "cases",
+			"count": 1
+		},
+		{
+			"kind": "cosmetic",
+			"cosmeticId": "long-noon-target-sack"
+		},
+		{
+			"kind": "cases",
+			"count": 1
+		},
+		{
+			"kind": "cosmetic",
+			"cosmeticId": "long-noon-backdrop-quarry"
+		},
+		{
+			"kind": "cases",
+			"count": 1
+		},
+		{
+			"kind": "cosmetic",
+			"cosmeticId": "long-noon-frame-awning"
+		},
+		{
+			"kind": "cases",
+			"count": 1
+		},
+		{
+			"kind": "cosmetic",
+			"cosmeticId": "long-noon-hit-flint"
+		},
+		{
+			"kind": "renown",
+			"bestRuns": 1
+		},
+		{
+			"kind": "itemChoice",
+			"rarity": "red"
+		},
+		{
+			"kind": "cases",
+			"count": 1
+		},
+		{
+			"kind": "cosmetic",
+			"cosmeticId": "long-noon-target-carpet"
+		},
+		{
+			"kind": "cases",
+			"count": 1
+		},
+		{
+			"kind": "cosmetic",
+			"cosmeticId": "long-noon-backdrop-dunes"
+		},
+		{
+			"kind": "signatureLook",
+			"cosmeticIds": [
+				"long-noon-frame-courtyard",
+				"long-noon-backdrop-courtyard",
+				"long-noon-target-courtyard",
+				"long-noon-hit-courtyard"
+			]
+		}
+	]
+}

@@ -3,12 +3,15 @@
 Original drawings for the seasons, by the ID of the content they belong to. A look that has no
 drawing shows as the normal one.
 
-| File                  | Holds                     | Drawn by        |
-| --------------------- | ------------------------- | --------------- |
-| `badge-frames.tsx`    | `badgeFrame` cosmetics    | `Badge`         |
-| `range-backdrops.tsx` | `rangeBackdrop` cosmetics | `Backdrop`      |
-| `target-looks.tsx`    | `targetLook` cosmetics    | `TargetDrawing` |
-| `hit-effects.tsx`     | `hitEffect` cosmetics     | `Impacts`       |
+| File                  | Holds                                                       | Drawn by                |
+| --------------------- | ----------------------------------------------------------- | ----------------------- |
+| `long-noon-items.tsx` | Items of the season, part of `ITEM_ART`                     | `ItemIcon`, `ItemPlate` |
+| `case-looks.tsx`      | Lid and front of a Tour case                                | `CaseArt`               |
+| `RivalCrest.tsx`      | The rival of the Tour cup. Set its size with `--crest-size` | `RivalCrest`            |
+| `badge-frames.tsx`    | `badgeFrame` cosmetics                                      | `Badge`                 |
+| `range-backdrops.tsx` | `rangeBackdrop` cosmetics                                   | `Backdrop`              |
+| `target-looks.tsx`    | `targetLook` cosmetics                                      | `TargetDrawing`         |
+| `hit-effects.tsx`     | `hitEffect` cosmetics                                       | `Impacts`               |
 
 Players mix cosmetics freely, so check a new one beside those of the other kinds:
 

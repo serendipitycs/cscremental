@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
 
 /** An open hand from the wrist up, 36 wide and 40 high. The thumb is on the left. */
-const FINGERS =
+export const FINGERS =
 	'M18 30V13a4 4 0 0 1 8 0V30zM26 30V9a4 4 0 0 1 8 0V30zM34 30V11a4 4 0 0 1 8 0V30zM42 30V17a4 4 0 0 1 8 0V30z';
-const PALM = 'M18 27H50V41L45 48H24L18 42 8 32a4.2 4.2 0 0 1 6-6l4 4z';
+export const PALM = 'M18 27H50V41L45 48H24L18 42 8 32a4.2 4.2 0 0 1 6-6l4 4z';
 
 export const GLOVES: Record<string, ReactNode> = {
 	'launch-gloves-blue': (

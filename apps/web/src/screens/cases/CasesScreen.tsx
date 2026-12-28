@@ -154,7 +154,7 @@ export function CasesScreen({ snapshot, content, dispatch }: ScreenProps) {
 			{chosen ? (
 				<div className="cases-layout">
 					<section className="panel case-stand">
-						<CaseArt />
+						<CaseArt caseId={chosen.id} />
 						<div className="case-about">
 							<h2>{chosen.name}</h2>
 							<p className="muted">{chosen.description}</p>
