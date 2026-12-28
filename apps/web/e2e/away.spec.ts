@@ -53,6 +53,17 @@ test('pays for sleep once, and closes the summary with Escape', async ({ page, c
 	await page.clock.fastForward(HOUR);
 	await expect(summary(page)).toContainText('1h 00m');
 	const paid = await savedMoney(page);
+
+	// The range listens for keys like this, and must not shoot behind the summary.
+	await page.evaluate(() => {
+		window.addEventListener('keydown', ({ key }) => (document.title = `Heard ${key}`));
+	});
+	const title = await page.title();
+	await page.keyboard.press('1');
+	await summary(page).getByText('Time away').click();
+	await page.keyboard.press('1');
+	expect(await page.title()).toBe(title);
+
 	await page.keyboard.press('Escape');
 	await expect(summary(page)).toBeHidden();
 
