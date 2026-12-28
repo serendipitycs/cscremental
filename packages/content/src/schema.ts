@@ -354,6 +354,8 @@ export const seasonSchema = z.strictObject({
 	/** The first day on the player's own calendar, such as "2027-01-11". */
 	startsOn: z.iso.date(),
 	caseId: id,
+	/** The Tour cup and the team to beat there. Without it, screens say just "Tour cup". */
+	cup: z.strictObject({ name, rival: z.strictObject({ name, description }) }).optional(),
 	/** One weekly contract for each week, in order. */
 	weeklies: z.array(id).length(SEASON_WEEKS),
 	/** The reward of each tier, in order. */
