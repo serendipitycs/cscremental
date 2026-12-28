@@ -1,4 +1,4 @@
-import { computeStats } from '@cscremental/sim';
+import { incomePerSecond } from '@cscremental/sim';
 import { lazy, Suspense, useEffect, type ReactNode } from 'react';
 import type { GameSession, Snapshot } from '../game/session.ts';
 import { AwaySummary } from '../screens/away/AwaySummary.tsx';
@@ -149,7 +149,7 @@ export function Shell({ session, snapshot }: { session: GameSession; snapshot: S
 
 function CashBar({ session, snapshot }: { session: GameSession; snapshot: Snapshot }) {
 	const { amount } = useFormat();
-	const { passiveIncome } = computeStats(snapshot.state, session.content);
+	const { team, focus } = incomePerSecond(snapshot.state, session.content);
 	return (
 		<header className="cash-bar">
 			<a className="brand" href="#" aria-label="CSCREMENTAL, start page">
@@ -163,7 +163,7 @@ function CashBar({ session, snapshot }: { session: GameSession; snapshot: Snapsh
 			</p>
 			<p className="income">
 				<span className="label">Per second</span>
-				<span className="number">+{amount(passiveIncome)}</span>
+				<span className="number">+{amount(team.add(focus))}</span>
 			</p>
 			<a className="icon-link" href="#settings" aria-label="Settings">
 				<Icon name="settings" />

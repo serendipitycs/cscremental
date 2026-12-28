@@ -25,6 +25,7 @@
 	padding: 0 0.25rem 0 1rem;
 	border-bottom: 1px solid var(--line);
 	background: rgb(11 15 19 / 94%);
+	container-type: inline-size;
 }
 
 .cash-bar p {
@@ -77,7 +78,19 @@
 }
 
 .icon-link {
+	flex: none;
 	margin-left: auto;
+}
+
+/* Not a media query, because those ignore the text size setting. */
+@container (width < 21rem) {
+	.cash-bar .brand {
+		display: none;
+	}
+
+	.cash {
+		min-width: 6rem;
+	}
 }
 
 .icon-link:hover,
