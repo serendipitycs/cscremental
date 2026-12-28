@@ -77,6 +77,12 @@ describe('CupsScreen', () => {
 			'A circuit source is income that opens when you win that circuit',
 		);
 	});
+
+	it('hides circuit sources until a circuit opens one', () => {
+		expect(show('fullTeam')).not.toContain('Circuit sources');
+		expect(show('readyToAscend')).toContain('Circuit sources');
+		expect(show('lateGame')).toContain('Buy Circuit 73 source');
+	});
 });
 
 describe('the wait for the next goal', () => {

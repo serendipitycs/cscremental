@@ -2,7 +2,8 @@ import { recruitName, type Seat } from '@cscremental/content';
 import { formatReadyIn } from '@cscremental/format';
 import {
 	coachPick,
-	RANKS,
+	joiningCaliber,
+	rankOf,
 	signingPrice,
 	type Num,
 	type RecruitOffer,
@@ -13,7 +14,7 @@ import { useFormat } from '../../ui/use-format.ts';
 import { Badge, RoleIcon } from './Badge.tsx';
 import { isSlotLocked, seatHeadingId, type PartProps } from './recruit-view.ts';
 import { StarButton } from './StarButton.tsx';
-import { FavouriteSlot, TraitText } from './Traits.tsx';
+import { FavouriteSlot, RankItems, TraitText } from './Traits.tsx';
 
 interface Props extends PartProps {
 	readonly seat: Seat;
@@ -74,9 +75,10 @@ interface OfferProps extends PartProps {
 function Offer({ seat, offer, perSecond, isPick, onSign, ...part }: OfferProps) {
 	const { state, content } = part;
 	const signed = state.run.recruits[seat.id];
+	const rank = rankOf(joiningCaliber(state.run));
 	return (
 		<article className={isPick ? 'recruit-offer is-pick' : 'recruit-offer'}>
-			<Badge aliasId={offer.aliasId} seat={seat.id} rank={RANKS[0]} />
+			<Badge aliasId={offer.aliasId} seat={seat.id} rank={rank} />
 			<div className="recruit-offer-text">
 				<div className="recruit-offer-name">
 					<h3>{recruitName(content, offer.aliasId, seat.id)}</h3>
@@ -86,6 +88,7 @@ function Offer({ seat, offer, perSecond, isPick, onSign, ...part }: OfferProps) 
 					slot={offer.favouriteSlot}
 					locked={isSlotLocked(state, content, offer.favouriteSlot)}
 				/>
+				<RankItems rank={rank} />
 				<TraitText traitId={offer.traitId} content={content} />
 			</div>
 			<StarButton {...part} aliasId={offer.aliasId} seat={seat.id} />
