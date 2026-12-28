@@ -60,6 +60,14 @@ export function Shell({ session, snapshot }: { session: GameSession; snapshot: S
 		window.scrollTo(0, 0);
 	}, [pageKey]);
 
+	useEffect(
+		() =>
+			session.subscribeToEvents((event) => {
+				for (const screen of SCREENS) screen.onEvent?.(event);
+			}),
+		[session],
+	);
+
 	return (
 		<div className={links.length > 1 ? 'shell' : 'shell shell-single'}>
 			<nav className="rail" aria-label="Main">
