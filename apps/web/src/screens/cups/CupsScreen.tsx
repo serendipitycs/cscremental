@@ -8,7 +8,7 @@ import { AscendDialog } from './AscendDialog.tsx';
 import { AscendPanel } from './AscendPanel.tsx';
 import { isConfirmingAscension } from './ascension.ts';
 import { CoachPanel } from './CoachPanel.tsx';
-import { cupName, cupRewards } from './cup-text.ts';
+import { cupWonNews } from './cup-text.ts';
 import { CupsPanel } from './CupsPanel.tsx';
 import { GoalPanel } from './GoalPanel.tsx';
 import { IncomePanel } from './IncomePanel.tsx';
@@ -80,9 +80,9 @@ function useNews({ snapshot, content, subscribeToEvents }: ScreenProps): string 
 		() =>
 			subscribeToEvents((event) => {
 				const { state, whole, multiplier } = latest.current;
-				if (event.type === 'cupWon') {
-					const rewards = cupRewards(state, content, event.cupId, multiplier, event.circuit);
-					setNews({ text: [`${cupName(event, content)} won`, ...rewards].join(' · ') });
+				const won = cupWonNews(event, { state, content, multiplier });
+				if (won !== null) {
+					setNews({ text: won });
 				} else if (event.type === 'ascended') {
 					setNews({ text: `+${whole(num(event.renown))} Renown · A new run begins` });
 				}

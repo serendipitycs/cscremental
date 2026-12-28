@@ -133,6 +133,40 @@ test('says a cup is won while the new targets are on the range', async ({ page }
 	await waitForTarget(page, '.target-steel');
 });
 
+for (const { win, circuit, bestCircuit, freeCases } of [
+	{ win: 'a new best circuit', circuit: 3, bestCircuit: 2, freeCases: 'Free Warmup Case' },
+	{ win: 'the best circuit again', circuit: 3, bestCircuit: 3, freeCases: null },
+	{ win: 'skipped circuits', circuit: 5, bestCircuit: 2, freeCases: 'Free Warmup Case ×3' },
+]) {
+	test(`promises only the free cases that come with ${win}`, async ({ page }) => {
+		const { run, permanent } = samples.fullTeam;
+		const started: GameState = {
+			...samples.fullTeam,
+			run: { ...run, startCircuit: circuit, circuit, cupsWon: 0, activeCup: { elapsedTicks: 0 } },
+			permanent: { ...permanent, ascensions: 1, bestCircuit },
+		};
+		const elapsedTicks = nextCup(started, content)!.ticks - 10;
+		const nearWin = { ...started, run: { ...started.run, activeCup: { elapsedTicks } } };
+		const rewards = ['×1.5 team income', `Opens the Circuit ${circuit} source`];
+		if (freeCases) rewards.push(freeCases);
+		const news = [`Circuit ${circuit} cup won`, ...rewards].join(' · ');
+
+		await openWith(page, nearWin, '/#team/cups');
+		const goal = page.getByRole('list', { name: 'What it brings' });
+		await expect(goal.getByRole('listitem')).toHaveText(rewards);
+		await expect(page.locator('.cups-ladder')).toContainText(rewards.join(' · '));
+		await page.clock.runFor(1500);
+		await expect(page.locator('.cups-news')).toHaveText(news);
+
+		await page.goto('/#range');
+		// Starts again from the save from before the win.
+		await page.reload();
+		await expect(page.getByRole('region', { name: 'Cup' })).toContainText('1s left');
+		await page.clock.runFor(1500);
+		await expect(page.locator('.range-cup-news')).toHaveText(news);
+	});
+}
+
 test('says that Hold to Fire opens the first seat, then points to the team', async ({ page }) => {
 	const ready: GameState = {
 		...createGameState('hold'),
