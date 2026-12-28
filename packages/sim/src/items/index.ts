@@ -20,6 +20,7 @@ import { copiesById, equippedCopy, seatPower, seatRarity } from './power.ts';
 export { COPIES_PER_STAR, FAVOURITE_BONUS, MAX_STARS, SPARES_PER_ITEM } from './numbers.ts';
 export { copyPower, copyPowerInSeat, seatPower, seatRarity } from './power.ts';
 export { spareItems } from './combine.ts';
+export { WEAR_BANDS, wearBand, type WearBand } from './wear.ts';
 
 export type ItemCommand =
 	/**
