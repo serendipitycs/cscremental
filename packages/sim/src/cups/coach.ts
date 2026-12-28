@@ -4,7 +4,7 @@ import { openSources, sourcePrice } from '../circuits/index.ts';
 import type { Command } from '../commands.ts';
 import { incomePerSecond } from '../income.ts';
 import { modifiedNumber } from '../modifiers.ts';
-import { num, type Num } from '../num.ts';
+import type { Num } from '../num.ts';
 import { aimUpgradePrice, bodyHitPay, isShooting, RANGE } from '../range/index.ts';
 import type { FeatureRules, Rules } from '../rules.ts';
 import { countOf, SEATS, type GameState } from '../state.ts';
@@ -72,7 +72,9 @@ function choosePurchase(
 	const aimUpgrades = aimUpgradePurchases(state, content, income).filter(({ command }) =>
 		isAllowed(command),
 	);
-	const tool = aimUpgrades.find(({ price }) => price.lte(income.mul(COACH.toolSeconds)));
+	const tool = aimUpgrades.find(
+		({ isTool, price }) => isTool && price.lte(income.mul(COACH.toolSeconds)),
+	);
 	if (tool?.price.lte(money)) return tool.command;
 
 	let best: { readonly purchase: Purchase; readonly score: Num } | null = null;
@@ -130,10 +132,15 @@ function teamPurchases(state: GameState, content: Content, income: Num): Purchas
 	return purchases;
 }
 
-function aimUpgradePurchases(state: GameState, content: Content, income: Num): Purchase[] {
+interface AimPurchase extends Purchase {
+	/** Useful even when hits pay nothing, because it makes shooting easier. */
+	readonly isTool: boolean;
+}
+
+function aimUpgradePurchases(state: GameState, content: Content, income: Num): AimPurchase[] {
 	const levels = state.run.upgradeLevels;
 	return [...content.aimUpgrades.values()].flatMap((upgrade) => {
-		const { id, maxLevel = Infinity, requires } = upgrade;
+		const { id, maxLevel = Infinity, requires, unlocks } = upgrade;
 		const level = countOf(levels, id);
 		if (level >= maxLevel || requires.some((other) => countOf(levels, other) === 0)) return [];
 		const upgradeLevels = { ...levels, [id]: level + 1 };
@@ -142,19 +149,35 @@ function aimUpgradePurchases(state: GameState, content: Content, income: Num): P
 			command: { type: 'buyAimUpgrade', aimUpgradeId: id },
 			price: aimUpgradePrice(state, upgrade),
 			gain: expectedIncome(next, content).sub(income),
+			isTool: unlocks.length > 0,
 		};
 	});
 }
 
-/** Money per second, with an estimate for the range while the player shoots. */
+/**
+ * Money per second. While the player shoots, hits only pay what they are worth beyond the Focus
+ * income, and what one hit can't cover is left for the next. So over time the player gets the higher
+ * of the two.
+ */
 function expectedIncome(state: GameState, content: Content): Num {
-	const { team, focus } = incomePerSecond(state, content);
-	return team.add(focus).add(expectedHitPay(state, content));
+	if (!state.run.player.isIn || !isShooting(state)) {
+		const { team, focus } = incomePerSecond(state, content);
+		return team.add(focus);
+	}
+	const { team, focus } = incomePerSecond(withUsualFocus(state), content);
+	const hits = hitWorthPerSecond(state, content);
+	return team.add(hits.gt(focus) ? hits : focus);
+}
+
+/** An upgrade takes longer to pay off than the bar takes to fill, so a bar that is still low misleads. */
+function withUsualFocus(state: GameState): GameState {
+	const { range } = state.session;
+	const focus = Math.max(range.focus, COACH.usualFocus);
+	return { ...state, session: { ...state.session, range: { ...range, focus } } };
 }
 
 /** Counts every shot as a body hit. For a typical player, misses roughly cancel out headshots. */
-function expectedHitPay(state: GameState, content: Content): Num {
-	if (!state.run.player.isIn || !isShooting(state)) return num(0);
+function hitWorthPerSecond(state: GameState, content: Content): Num {
 	const shots = modifiedNumber(state, content, 'fireRate', RANGE.fireRate);
 	return bodyHitPay(state, content).mul(Math.min(shots, RANGE.maxHitsPerSecond));
 }
