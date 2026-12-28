@@ -1,0 +1,11 @@
+{
+	"id": "cups-large",
+	"name": "On the Podium",
+	"description": "Win 4 cups.",
+	"cadence": "daily",
+	"type": "team",
+	"goal": {
+		"kind": "cups",
+		"target": 4
+	}
+}

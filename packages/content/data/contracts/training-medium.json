@@ -1,0 +1,11 @@
+{
+	"id": "training-medium",
+	"name": "Extra Practice",
+	"description": "Train one recruit to level 20.",
+	"cadence": "daily",
+	"type": "team",
+	"goal": {
+		"kind": "trainingLevel",
+		"target": 20
+	}
+}

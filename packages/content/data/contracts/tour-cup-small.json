@@ -1,0 +1,11 @@
+{
+	"id": "tour-cup-small",
+	"name": "Tour Stop",
+	"description": "Win the Tour cup 2 times.",
+	"cadence": "daily",
+	"type": "team",
+	"goal": {
+		"kind": "tourCups",
+		"target": 2
+	}
+}
