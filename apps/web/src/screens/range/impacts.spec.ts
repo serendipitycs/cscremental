@@ -9,6 +9,7 @@ const hit = (targetId: number, zone: Hit['zone'], change: Partial<Hit> = {}): Hi
 	type: 'targetHit',
 	targetId,
 	zone,
+	completes: null,
 	pay: num(2),
 	streak: 1,
 	focusGain: 0.05,
@@ -44,5 +45,18 @@ describe('impactOf', () => {
 	it('ignores targets that were never on screen, and other events', () => {
 		expect(impactOf(hit(99, 'body'), targets, null)).toBeNull();
 		expect(impactOf({ type: 'firstTeamCompleted' }, targets, null)).toBeNull();
+	});
+});
+
+describe('a hit that finishes something', () => {
+	it('makes a plate fall, and shows its last hit as a headshot', () => {
+		const last = impactOf(hit(1, 'body', { completes: 'plate' }), targets, null);
+		expect(last).toMatchObject({ falls: true, zone: 'head', isPair: false });
+	});
+
+	it('names the pair and shows it as a headshot', () => {
+		expect(impactOf(hit(2, 'body'), targets, null)).toMatchObject({ zone: 'body', isPair: false });
+		const second = impactOf(hit(3, 'body', { completes: 'pair' }), targets, null);
+		expect(second).toMatchObject({ falls: true, zone: 'head', isPair: true });
 	});
 });

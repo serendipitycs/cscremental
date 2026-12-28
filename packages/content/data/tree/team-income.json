@@ -1,0 +1,18 @@
+{
+	"id": "team-income",
+	"name": "Dynasty",
+	"description": "Each level raises all income by 25%.",
+	"branch": "team",
+	"cost": "2",
+	"repeat": {
+		"costGrowth": 1.25
+	},
+	"requires": ["automatic-ascending"],
+	"modifiers": [
+		{
+			"stat": "income",
+			"op": "multiply",
+			"value": "1.25"
+		}
+	]
+}

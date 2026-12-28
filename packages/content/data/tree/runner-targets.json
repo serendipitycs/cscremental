@@ -1,0 +1,9 @@
+{
+	"id": "runner-targets",
+	"name": "Moving Day",
+	"description": "Adds runners to the aim range: targets that cross it and fill twice the Focus.",
+	"branch": "range",
+	"cost": "25",
+	"requires": ["pair-targets"],
+	"unlocks": ["runnerTargets"]
+}

@@ -10,11 +10,9 @@ import { CupsScreen } from './CupsScreen.tsx';
 // Rendering to text can't read the settings of a browser.
 vi.mock('../../ui/settings.ts', () => ({ useSettings: () => ({ notation: 'standard' }) }));
 
-function show(name: SampleName): string {
-	return showState(samples[name]);
-}
+const show = (name: SampleName): string => render(samples[name]);
 
-function showState(state: GameState): string {
+function render(state: GameState): string {
 	const snapshot = { savedAt: null, saveError: null, stopped: false };
 	const props: ScreenProps = {
 		snapshot: { ...snapshot, state },
@@ -42,8 +40,8 @@ describe('CupsScreen', () => {
 	});
 
 	it('says a cup that needs the player only moves while they shoot, even just after a shot', () => {
-		const shooting = showState(lastShot(samples.twoRecruits, 0));
-		const idle = showState(lastShot(samples.twoRecruits, 10 * TICKS_PER_SECOND));
+		const shooting = render(lastShot(samples.twoRecruits, 0));
+		const idle = render(lastShot(samples.twoRecruits, 10 * TICKS_PER_SECOND));
 		for (const html of [shooting, idle]) {
 			expect(html).toContain('This cup only moves on while you shoot, and it can’t be lost.');
 			expect(html).not.toContain('just let it run');
@@ -55,9 +53,38 @@ describe('CupsScreen', () => {
 			...samples.fullTeam,
 			run: { ...samples.fullTeam.run, cupsWon: 4, activeCup: { elapsedTicks: 50 } },
 		};
-		const html = showState(lastShot(regional, 10 * TICKS_PER_SECOND));
+		const html = render(lastShot(regional, 10 * TICKS_PER_SECOND));
 		expect(html).toContain('Your team is playing. A cup can’t be lost, so just let it run.');
 		expect(html).not.toContain('only moves on while you shoot');
+	});
+});
+
+describe('what ascending pays in a later run', () => {
+	/** Between two cups, where the next goal also mentions ascending. */
+	const showAfter = (minutes: number): string => {
+		const tick = minutes * 60 * TICKS_PER_SECOND;
+		const run = { ...samples.lateGame.run, tick, activeCup: null };
+		return render({ ...samples.lateGame, run }).replace(/<[^>]*>/g, '');
+	};
+
+	it('says when Renown starts, and never offers to ascend for none', () => {
+		const text = showAfter(4);
+		expect(text).toContain('Ascending pays Renown in 6m 00s.');
+		expect(text).toContain('full in 26m 00s');
+		expect(text).not.toContain('ascend now');
+		expect(showAfter(10)).not.toContain('ascend now');
+	});
+
+	it('says what it pays now and when it is full', () => {
+		const text = showAfter(26);
+		expect(text).toContain('Or ascend now for 584 Renown. It pays in full in 4m 00s.');
+		expect(text).toContain('730 Renown when full');
+	});
+
+	it('says only the amount once it is full', () => {
+		const text = showAfter(30);
+		expect(text).toContain('Or ascend now for 730 Renown.');
+		expect(text).not.toMatch(/full in|when full/);
 	});
 });
 

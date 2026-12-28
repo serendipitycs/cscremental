@@ -99,6 +99,23 @@
 
 /* Targets */
 
+/* A moving target is half a step ahead at each tick, so it's never far from where the rules have it. */
+.target-place {
+	transform: translate(calc(var(--x) + var(--step) / 2), var(--y));
+	transition: transform 100ms linear;
+}
+
+/* Without motion it steps from place to place, exactly where the rules have it. */
+:root[data-motion='reduced'] .target-place {
+	transform: translate(var(--x), var(--y));
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.target-place {
+		transform: translate(var(--x), var(--y));
+	}
+}
+
 .target,
 .target-fallen {
 	transform-origin: 0 0;
@@ -137,6 +154,65 @@
 	stroke: #0b0f13;
 	stroke-opacity: 0.55;
 	stroke-width: 0.12;
+}
+
+.target-steel {
+	fill: url('#target-steel');
+}
+
+.target-rim {
+	fill: none;
+	stroke: #0b0f13;
+	stroke-opacity: 0.35;
+	stroke-width: 0.04;
+}
+
+.target-rivet {
+	fill: #0b0f13;
+	fill-opacity: 0.45;
+}
+
+.target-dent {
+	fill: #0b0f13;
+	fill-opacity: 0.75;
+}
+
+.target-hits {
+	fill: var(--accent);
+	stroke: #0b0f13;
+	stroke-width: 0.04;
+}
+
+.target-pair .target-body {
+	fill: #63c7d9;
+	stroke: #d5f6fc;
+}
+
+.target-link {
+	fill: none;
+	stroke: #63c7d9;
+	stroke-opacity: 0.7;
+	stroke-width: 0.8;
+	stroke-dasharray: 2.5 2;
+}
+
+.target-ring {
+	fill: rgb(99 199 217 / 18%);
+	stroke: #d5f6fc;
+	stroke-width: 2;
+	vector-effect: non-scaling-stroke;
+}
+
+.target-runner .target-body {
+	fill: #ffb545;
+	stroke: #ffe9c4;
+}
+
+.target-trail {
+	fill: none;
+	stroke: #ffb545;
+	stroke-opacity: 0.75;
+	stroke-width: 0.13;
 }
 
 .target-shadow {

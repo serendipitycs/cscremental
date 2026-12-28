@@ -1,7 +1,15 @@
 import type { Content } from '@cscremental/content';
-import { canAscend, RENOWN_PER_CIRCUIT, renownOnAscend, type GameState } from '@cscremental/sim';
+import {
+	canAscend,
+	fullRenownOnAscend,
+	RENOWN_BUILD_UP,
+	RENOWN_PER_CIRCUIT,
+	renownOnAscend,
+	type GameState,
+} from '@cscremental/sim';
+import { Meter } from '../../ui/Meter.tsx';
 import { useFormat } from '../../ui/use-format.ts';
-import { missingForAscension } from './ascension.ts';
+import { missingForAscension, payoutProgress } from './ascension.ts';
 
 interface Props {
 	state: GameState;
@@ -13,6 +21,19 @@ export function AscendPanel({ state, content, onAscend }: Props) {
 	const { whole } = useFormat();
 	const { renown } = state.permanent;
 	const mayAscend = canAscend(state, content);
+	const pays = renownOnAscend(state, content);
+	const progress = payoutProgress(state);
+	const buildUp = progress && (
+		<>
+			<Meter label="Renown payout" value={progress.share} text={`full in ${progress.fullIn}`} />
+			<p className="muted">
+				{mayAscend && `${whole(fullRenownOnAscend(state, content))} Renown when full. `}
+				{progress.startsIn
+					? `The payout starts to grow in ${progress.startsIn} and is full after ${RENOWN_BUILD_UP.fullSeconds / 60} minutes of play.`
+					: 'The payout grows while you play.'}
+			</p>
+		</>
+	);
 	return (
 		<section className="panel" aria-labelledby="cups-ascend-title">
 			<header className="cups-heading">
@@ -21,10 +42,14 @@ export function AscendPanel({ state, content, onAscend }: Props) {
 			</header>
 			{mayAscend ? (
 				<>
-					<p>
-						Ascending now pays{' '}
-						<strong className="number">{whole(renownOnAscend(state, content))} Renown</strong>.
-					</p>
+					{pays.gt(0) ? (
+						<p>
+							Ascending now pays <strong className="number">{whole(pays)} Renown</strong>.
+						</p>
+					) : (
+						<p>Ascending pays no Renown yet, because this run is too short.</p>
+					)}
+					{buildUp}
 					<button type="button" onClick={onAscend}>
 						See what you lose and keep
 					</button>
@@ -36,6 +61,7 @@ export function AscendPanel({ state, content, onAscend }: Props) {
 						You start over with a new team and get {RENOWN_PER_CIRCUIT} Renown for each circuit
 						number you reached. Renown stays for good.
 					</p>
+					{buildUp}
 				</>
 			)}
 		</section>

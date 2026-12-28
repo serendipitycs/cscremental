@@ -1,7 +1,16 @@
-import { LANES, RANGE_HEIGHT, RANGE_WIDTH, type RangeState } from '@cscremental/sim';
+import {
+	LANES,
+	RANGE_HEIGHT,
+	RANGE_WIDTH,
+	TICKS_PER_SECOND,
+	type RangeState,
+	type Target,
+} from '@cscremental/sim';
+import type { CSSProperties } from 'react';
 import { Backdrop, Lanes } from './Backdrop.tsx';
 import { FallenTargets, Impacts } from './Impacts.tsx';
 import { TargetDrawing } from './targets/index.tsx';
+import { PairLinks } from './targets/PairLinks.tsx';
 import type { ShownImpact } from './use-impacts.ts';
 import type { useShooting } from './use-shooting.ts';
 
@@ -41,11 +50,13 @@ export function Stage({ range, impacts, shooting, onSubIn }: Props) {
 				<Backdrop />
 				{mode === 'lanes' && <Lanes lit={lit} />}
 				<FallenTargets impacts={impacts} />
+				<PairLinks targets={targets} />
 				{targets.map((target) => (
 					<g
 						key={target.id}
 						data-target={target.id}
-						transform={`translate(${target.body.x} ${target.body.y})`}
+						className="target-place"
+						style={placeOf(target)}
 					>
 						<g
 							className={
@@ -66,7 +77,7 @@ export function Stage({ range, impacts, shooting, onSubIn }: Props) {
 						<button
 							key={lane}
 							type="button"
-							aria-label={`Lane ${lane + 1}${lit.has(lane) ? ', target up' : ''}`}
+							aria-label={laneLabel(lane, targets)}
 							onClick={(event) => {
 								// A click by pointer has already fired on press. Enter and Space count no clicks.
 								if (event.detail === 0) shooting.shoot({ lane });
@@ -94,6 +105,22 @@ export function Stage({ range, impacts, shooting, onSubIn }: Props) {
 			{message !== null && <p className="range-message">{message}</p>}
 		</div>
 	);
+}
+
+/** `--step` is how far it moves in one tick. The style sheet turns that into a smooth motion. */
+function placeOf({ body, lane, speed }: Target): CSSProperties {
+	return {
+		'--x': `${body.x}px`,
+		'--y': `${body.y}px`,
+		'--step': `${lane === null ? speed / TICKS_PER_SECOND : 0}px`,
+	} as CSSProperties;
+}
+
+function laneLabel(lane: number, targets: readonly Target[]): string {
+	const inLane = targets.filter((target) => target.lane === lane);
+	if (inLane.length === 0) return `Lane ${lane + 1}`;
+	const hits = inLane.reduce((sum, { hitsLeft }) => sum + hitsLeft, 0);
+	return `Lane ${lane + 1}, target up${hits > 1 ? `, ${hits} hits` : ''}`;
 }
 
 function messageFor({ mode, ammo, reloadTicksLeft }: RangeState): string | null {
