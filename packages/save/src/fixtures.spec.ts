@@ -13,7 +13,7 @@ const dataOf = (file: string) => (JSON.parse(read(file)) as { data: object }).da
 
 const emptySeats = { entry: null, support: null, rifler: null, sniper: null, leader: null };
 const emptyLoadout = { sidearm: null, primary: null, gloves: null, blade: null, emblem: null };
-const noSpares = { count: 0, bestWear: 1 };
+const noSpares = { count: 0, bestWear: 1, laterWears: [] };
 
 /** What each stored version must become, oldest first. Update these when a migration is added. */
 const expected = {
@@ -77,7 +77,18 @@ const expected = {
 			lastRunAliases: [],
 			latestDay: null,
 		},
-		{ ...dataOf('permanent-v2.json'), renown: num('1.23e45') },
+		{
+			...dataOf('permanent-v2.json'),
+			renown: num('1.23e45'),
+			spares: {
+				blue: { count: 29, bestWear: 0.01, laterWears: [] },
+				purple: noSpares,
+				pink: noSpares,
+				red: noSpares,
+				gold: noSpares,
+			},
+		},
+		{ ...dataOf('permanent-v3.json'), renown: num('1.23e45') },
 	],
 };
 
@@ -113,4 +124,21 @@ it('copies from version 1 get a rolled wear that never changes', () => {
 	const data = { ...stored.data, rng: seedRng('cscremental') };
 	const { inventory } = decodeSection(permanentSection, { ...stored, data });
 	expect(inventory.map(({ wear }) => wear)).toEqual([0.657573, 0.160733]);
+});
+
+it.each([
+	[0, []],
+	[1, []],
+	[30, []],
+	[31, [1]],
+	[60, [1]],
+	[95, [1, 1, 1]],
+])('%d spare copies from version 2 keep their count and best wear', (count, laterWears) => {
+	const stored = JSON.parse(read('permanent-v2.json')) as { data: { spares: object } };
+	const old = { count, bestWear: 0.0312 };
+	const data = { ...stored.data, spares: { ...stored.data.spares, blue: old, red: old } };
+	const { spares } = decodeSection(permanentSection, { ...stored, data });
+	expect(spares.blue).toEqual({ ...old, laterWears });
+	expect(spares.red).toEqual({ ...old, laterWears });
+	expect(spares.pink).toEqual(noSpares);
 });

@@ -1,0 +1,86 @@
+{
+	"version": 3,
+	"data": {
+		"rng": [1, 2, 3, 4],
+		"inventory": [
+			{
+				"id": 1,
+				"itemId": "placeholder-item-a",
+				"stars": 1,
+				"wear": 0.073142,
+				"origin": { "kind": "case", "caseId": "placeholder-case" },
+				"locked": true
+			},
+			{
+				"id": 3,
+				"itemId": "placeholder-item-b",
+				"stars": 5,
+				"wear": 0,
+				"origin": { "kind": "spares" },
+				"locked": false
+			}
+		],
+		"nextCopyId": 4,
+		"unopenedCases": { "placeholder-case": 2 },
+		"rangeCaseProgress": 0.25,
+		"spares": {
+			"blue": { "count": 95, "bestWear": 0.01, "laterWears": [0.2, 0.030517, 1] },
+			"purple": { "count": 30, "bestWear": 0.4, "laterWears": [] },
+			"pink": { "count": 0, "bestWear": 1, "laterWears": [] },
+			"red": { "count": 0, "bestWear": 1, "laterWears": [] },
+			"gold": { "count": 0, "bestWear": 1, "laterWears": [] }
+		},
+		"loadouts": {
+			"entry": {
+				"sidearm": { "copyId": 3, "pinned": true },
+				"primary": null,
+				"gloves": null,
+				"blade": null,
+				"emblem": null
+			},
+			"support": {
+				"sidearm": null,
+				"primary": { "copyId": 1, "pinned": false },
+				"gloves": null,
+				"blade": null,
+				"emblem": null
+			},
+			"rifler": {
+				"sidearm": null,
+				"primary": null,
+				"gloves": null,
+				"blade": null,
+				"emblem": null
+			},
+			"sniper": {
+				"sidearm": null,
+				"primary": null,
+				"gloves": null,
+				"blade": null,
+				"emblem": null
+			},
+			"leader": {
+				"sidearm": null,
+				"primary": null,
+				"gloves": null,
+				"blade": null,
+				"emblem": null
+			}
+		},
+		"renown": "1.23e45",
+		"treeLevels": { "placeholder-root": 2 },
+		"ascensions": 6,
+		"bestCircuit": 42,
+		"subOutUnlocked": true,
+		"coachUnlocked": true,
+		"starredAliases": {
+			"entry": "alias-a",
+			"support": null,
+			"rifler": null,
+			"sniper": null,
+			"leader": null
+		},
+		"lastRunAliases": ["alias-c", "alias-d"],
+		"latestDay": "2026-12-27"
+	}
+}
