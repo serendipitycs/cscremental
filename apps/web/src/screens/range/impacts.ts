@@ -15,11 +15,14 @@ export type Impact =
 	| {
 			readonly kind: 'hit';
 			readonly at: Point;
+			/** `head` also when a body hit counted as a headshot. */
 			readonly zone: 'body' | 'head';
 			readonly reward: Reward;
 			readonly target: Target;
 			/** False for a target that takes more hits. */
 			readonly falls: boolean;
+			/** This hit completed a pair, so its reward includes what the first one missed. */
+			readonly isPair: boolean;
 	  }
 	| { readonly kind: 'miss'; readonly at: Point };
 
@@ -37,7 +40,7 @@ export function impactOf(
 
 	const target = seen.find(({ id }) => id === event.targetId);
 	if (!target) return null;
-	const { zone } = event;
+	const { zone, completes } = event;
 	const center = zone === 'head' && target.head ? target.head.center : target.body;
 	const isNear =
 		lastAim !== null &&
@@ -46,10 +49,12 @@ export function impactOf(
 	return {
 		kind: 'hit',
 		at: isNear ? lastAim : center,
-		zone,
+		zone: completes ? 'head' : zone,
 		reward: rewardOf(event),
 		target,
-		falls: target.hitsLeft <= 1,
+		// `seen` can be a hit behind, but the event knows when a plate falls.
+		falls: target.type !== 'plate' || completes === 'plate',
+		isPair: completes === 'pair',
 	};
 }
 

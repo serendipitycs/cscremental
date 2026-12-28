@@ -48,6 +48,7 @@ describe('shoot', () => {
 				type: 'targetHit',
 				targetId: 1,
 				zone: 'body',
+				completes: null,
 				pay: num(1),
 				streak: 1,
 				focusGain: 0.025,

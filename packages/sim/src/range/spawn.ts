@@ -1,102 +1,76 @@
-import type { Content } from '@cscremental/content';
-import { nextUint32, type RngState, type Roll } from '../rng.ts';
+import type { Content, TargetType } from '@cscremental/content';
+import type { Roll } from '../rng.ts';
+import type { GameState } from '../state.ts';
 import { TICKS_PER_SECOND } from '../time.ts';
-import { AIM_MODES, LANES, RANGE, RANGE_HEIGHT, RANGE_WIDTH } from './numbers.ts';
-import type { Point, RangeState, Target } from './state.ts';
+import { openTargetTypes } from './index.ts';
+import { AIM_MODES, RANGE } from './numbers.ts';
+import type { RangeState, Target } from './state.ts';
+import { placeStill, rollBetween, type Room } from './targets/place.ts';
+import { placeRunner } from './targets/runner.ts';
 
-/** Places tried per tick. In a crowded range the target appears a tick later instead. */
-const PLACE_ATTEMPTS = 8;
-
-/**
- * Adds a target when one is due and there is room for it.
- *
- * Missing: only the standard target appears. `t5` picks from `openTargetTypes` by `share`. The wait
- * after a target must count every hit it needs, so that `maxHitsPerSecond` holds for all types.
- */
-export function spawnTarget(range: RangeState, content: Content): RangeState {
-	const { maxTargets, targetScale } = AIM_MODES[range.mode];
-	const type = content.targets.get('standard');
+/** Adds a target, or both halves of a pair, when one is due and there is room for it. */
+export function spawnTarget(state: GameState, content: Content): RangeState {
+	const { range } = state.session;
+	const { maxTargets } = AIM_MODES[range.mode];
 	if (range.spawnTicksLeft > 0 || range.targets.length >= maxTargets) return range;
-	if (type?.id !== 'standard') return range;
 
-	const bodyRadius = type.bodyRadius * targetScale;
-	const headRadius = type.headRadius * targetScale;
-	const base = {
-		id: range.nextTargetId,
-		type: type.id,
-		bodyRadius,
-		speed: 0,
-		ageTicks: 0,
-		lifeTicks: Math.round(type.seconds * TICKS_PER_SECOND),
-		hitsLeft: 1,
-		partnerId: null,
-	};
-	const { value: target, rng } =
-		range.mode === 'lanes'
-			? placeInLane(range, (lane, body) => ({ ...base, body, head: null, lane }))
-			: placeAnywhere(range, bodyRadius, headRadius, (body) => ({
-					...base,
-					body,
-					head: { center: { x: body.x, y: body.y - bodyRadius - headRadius }, radius: headRadius },
-					lane: null,
-				}));
-	if (!target) return { ...range, rng };
+	const { value: type, rng } = nextType(range, openTargetTypes(state, content));
+	if (!type) return range;
+	// Without room, the same type tries again. Rolling a new one would favor those that need less.
+	const waiting = { ...range, rng, nextType: type.id };
+	if (range.targets.length + (type.id === 'pair' ? 2 : 1) > maxTargets) return waiting;
+
+	const placed = place(type, waiting);
+	if (!placed.value) return { ...waiting, rng: placed.rng };
+	const hits = placed.value.reduce((sum, { hitsLeft }) => sum + hitsLeft, 0);
 	return {
 		...range,
-		rng,
-		targets: [...range.targets, target],
-		nextTargetId: range.nextTargetId + 1,
-		spawnTicksLeft: Math.ceil((target.hitsLeft * TICKS_PER_SECOND) / RANGE.maxHitsPerSecond),
+		rng: placed.rng,
+		targets: [...range.targets, ...placed.value],
+		nextTargetId: range.nextTargetId + placed.value.length,
+		nextType: null,
+		spawnTicksLeft: Math.ceil((hits * TICKS_PER_SECOND) / RANGE.maxHitsPerSecond),
 	};
 }
 
-/** Lane targets have no head, because a key can't choose between head and body. */
-function placeInLane(
-	{ rng, targets }: RangeState,
-	create: (lane: number, body: Point) => Target,
-): Roll<Target | null> {
-	const free = Array.from({ length: LANES }, (_, lane) => lane).filter((lane) =>
-		targets.every((target) => target.lane !== lane),
-	);
-	const roll = rollBetween(rng, 0, free.length);
-	const lane = free[Math.floor(roll.value)];
-	if (lane === undefined) return { value: null, rng };
-	const body = { x: ((lane + 0.5) * RANGE_WIDTH) / LANES, y: RANGE_HEIGHT / 2 };
-	return { value: create(lane, body), rng: roll.rng };
-}
+/** Rolls only when there is a choice, so runs without other types keep the targets they had. */
+function nextType(
+	{ rng, nextType }: RangeState,
+	open: readonly TargetType[],
+): Roll<TargetType | undefined> {
+	const waiting = open.find(({ id }) => id === nextType);
+	const standard = open.find(({ id }) => id === 'standard');
+	if (waiting || open.length <= 1) return { value: waiting ?? standard, rng };
 
-function placeAnywhere(
-	{ rng, targets, mode }: RangeState,
-	bodyRadius: number,
-	headRadius: number,
-	create: (body: Point) => Target,
-): Roll<Target | null> {
-	const { gap } = AIM_MODES[mode];
-	const side = bodyRadius + RANGE.edgeGap;
-	let next = rng;
-	for (let attempt = 0; attempt < PLACE_ATTEMPTS; attempt++) {
-		const x = rollBetween(next, side, RANGE_WIDTH - side);
-		const y = rollBetween(x.rng, side + headRadius * 2, RANGE_HEIGHT - side);
-		next = y.rng;
-		const target = create({ x: x.value, y: y.value });
-		if (targets.every((other) => isApart(target, other, gap))) return { value: target, rng: next };
+	const roll = rollBetween(rng, 0, 1);
+	let left = roll.value;
+	for (const type of open) {
+		if (type.id === 'standard') continue;
+		left -= type.share;
+		if (left < 0) return { value: type, rng: roll.rng };
 	}
-	return { value: null, rng: next };
+	return { value: standard, rng: roll.rng };
 }
 
-function isApart(a: Target, b: Target, gap: number): boolean {
-	return (
-		Math.abs(a.body.x - b.body.x) >= a.bodyRadius + b.bodyRadius + gap ||
-		topOf(a) >= b.body.y + b.bodyRadius + gap ||
-		topOf(b) >= a.body.y + a.bodyRadius + gap
-	);
+function place(type: TargetType, room: Room): Roll<readonly Target[] | null> {
+	if (type.id === 'pair') return placePair(type, room);
+	const { value, rng } = type.id === 'runner' ? placeRunner(type, room) : placeStill(type, room);
+	return { value: value && [value], rng };
 }
 
-function topOf({ body, bodyRadius, head }: Target): number {
-	return head ? head.center.y - head.radius : body.y - bodyRadius;
-}
-
-function rollBetween(rng: RngState, min: number, max: number): Roll<number> {
-	const roll = nextUint32(rng);
-	return { value: min + (roll.value / 2 ** 32) * (max - min), rng: roll.rng };
+function placePair(type: TargetType, room: Room): Roll<readonly Target[] | null> {
+	const { value: first, rng } = placeStill(type, room);
+	if (!first) return { value: null, rng };
+	const { value: second, rng: next } = placeStill(type, {
+		...room,
+		rng,
+		targets: [...room.targets, first],
+		nextTargetId: first.id + 1,
+	});
+	if (!second) return { value: null, rng: next };
+	const pair = [
+		{ ...first, partnerId: second.id },
+		{ ...second, partnerId: first.id },
+	];
+	return { value: pair, rng: next };
 }

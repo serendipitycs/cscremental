@@ -49,3 +49,5 @@ export const RANGE_WIDTH = 160;
 export const RANGE_HEIGHT = 100;
 /** For keys 1 to 5. */
 export const LANES = 5;
+/** Above the other targets, because a runner passes through lanes that have one. */
+export const LANE_RUNNER_Y = 26;

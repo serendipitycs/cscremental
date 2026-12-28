@@ -7,7 +7,15 @@ import type { GameState } from '../state.ts';
 import { TICKS_PER_SECOND } from '../time.ts';
 import { bodyHitPay, hasAimUnlock } from './index.ts';
 import { AIM_MODES, LANES, RANGE, RANGE_WIDTH } from './numbers.ts';
-import { withRange, type Aim, type Point, type RangeState, type Target } from './state.ts';
+import {
+	withRange,
+	type Aim,
+	type AimMode,
+	type Point,
+	type RangeState,
+	type Target,
+} from './state.ts';
+import { focusScore } from './targets/focus-score.ts';
 
 interface Hit {
 	readonly target: Target;
@@ -28,25 +36,35 @@ export function fire(state: GameState, aim: Aim, { content, emit }: Rules): Game
 		ticksSinceShot: 0,
 	});
 
-	const hit = findHit(aim, range);
+	const hit = findHit(aim, range, content);
 	if (!hit) {
 		emit({ type: 'shotMissed', aim });
 		return withRange(shot, { streak: Math.floor(range.streak * RANGE.missKeeps) });
 	}
 
 	const { target, zone } = hit;
-	// Missing: plates, pairs and runners score differently. That is `t5`.
-	const score =
-		(zone === 'head' ? RANGE.headshotMultiplier : 1) * (1 + RANGE.streakBonus * range.streak);
-	const { pay, focusTicksOwed } = hitPay(state, content, score);
+	const streakBonus = 1 + RANGE.streakBonus * range.streak;
+	const { pay, focusTicksOwed } = hitPay(
+		state,
+		content,
+		(zone === 'head' ? RANGE.headshotMultiplier : 1) * streakBonus,
+	);
+	const { score, completes, partnerHit } = focusScore(
+		target,
+		zone,
+		streakBonus,
+		range.mode,
+		content,
+	);
 	const streak = Math.min(range.streak + 1, RANGE.maxStreak);
 	const gain = modifiedNumber(state, content, 'focusGain', RANGE.focusPerHit) * score;
 	const focus = Math.min(range.focus + gain, 1);
 	const focusGain = focus - range.focus;
-	emit({ type: 'targetHit', targetId: target.id, zone, pay, streak, focusGain, focus });
+	emit({ type: 'targetHit', targetId: target.id, zone, completes, pay, streak, focusGain, focus });
 
 	const next = withRange(shot, {
 		targets: range.targets.flatMap((other) => {
+			if (other.id === target.partnerId) return [{ ...other, partnerHit }];
 			if (other.id !== target.id) return [other];
 			return other.hitsLeft > 1 ? [{ ...other, hitsLeft: other.hitsLeft - 1 }] : [];
 		}),
@@ -106,27 +124,35 @@ function isPossible(aim: Aim, { mode }: RangeState): boolean {
 	return Number.isFinite(aim.x) && Number.isFinite(aim.y);
 }
 
-function findHit(aim: Aim, { mode, targets }: RangeState): Hit | null {
+function findHit(aim: Aim, { mode, targets }: RangeState, content: Content): Hit | null {
 	if (mode === 'lanes') {
 		const lane = 'lane' in aim ? aim.lane : Math.floor((aim.x / RANGE_WIDTH) * LANES);
-		const target = targets.find((other) => other.lane === lane);
+		const inLane = targets.filter((other) => other.lane === lane);
+		// A runner is gone from the lane first, so it goes before one that stands still.
+		const target = inLane.find(({ speed }) => speed !== 0) ?? inLane[0];
 		return target ? { target, zone: 'body' } : null;
 	}
 	if ('lane' in aim) return null;
 
 	let nearest: Hit | null = null;
-	let shortest: number = AIM_MODES[mode].margin;
+	let shortest = Infinity;
 	for (const target of targets) {
 		const toBody = distance(aim, target.body) - target.bodyRadius;
 		const toHead = target.head
 			? distance(aim, target.head.center) - target.head.radius
 			: Number.POSITIVE_INFINITY;
 		const outside = Math.max(Math.min(toBody, toHead), 0);
-		if (outside > shortest || (nearest && outside === shortest)) continue;
+		if (outside > marginOf(target, mode, content) || outside >= shortest) continue;
 		nearest = { target, zone: toHead <= 0 ? 'head' : 'body' };
 		shortest = outside;
 	}
 	return nearest;
+}
+
+/** How far outside a target a shot still counts as a body hit. */
+function marginOf(target: Target, mode: AimMode, content: Content): number {
+	const type = content.targets.get(target.type);
+	return mode === 'touch' && type?.id === 'runner' ? type.touchMargin : AIM_MODES[mode].margin;
 }
 
 function distance(a: Point, b: Point): number {

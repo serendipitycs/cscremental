@@ -6,7 +6,8 @@ import { hasAimUnlock, isShooting } from './index.ts';
 import { RANGE } from './numbers.ts';
 import { fire } from './shots.ts';
 import { spawnTarget } from './spawn.ts';
-import { withRange, type RangeState } from './state.ts';
+import { withRange, type RangeState, type Target } from './state.ts';
+import { moveTarget } from './targets/runner.ts';
 
 /** Held shots come before new targets, so nobody hits a target that was never on the screen. */
 export function advanceRange(state: GameState, rules: Rules): GameState {
@@ -14,11 +15,8 @@ export function advanceRange(state: GameState, rules: Rules): GameState {
 	const { isIn } = state.run.player;
 	const next = withRange(state, {
 		...loadMagazine(state, rules),
-		// Missing: runners have to move. That is `t5`.
 		targets: isIn
-			? range.targets
-					.filter(({ ageTicks, lifeTicks }) => ageTicks + 1 < lifeTicks)
-					.map((target) => ({ ...target, ageTicks: target.ageTicks + 1 }))
+			? range.targets.filter(({ ageTicks, lifeTicks }) => ageTicks + 1 < lifeTicks).map(ageTarget)
 			: [],
 		heldAim: isIn ? range.heldAim : null,
 		spawnTicksLeft: Math.max(range.spawnTicksLeft - 1, 0),
@@ -28,7 +26,18 @@ export function advanceRange(state: GameState, rules: Rules): GameState {
 	});
 	if (!isIn) return next;
 	const fired = keepFiring(next, rules);
-	return withRange(fired, spawnTarget(fired.session.range, rules.content));
+	return withRange(fired, spawnTarget(fired, rules.content));
+}
+
+function ageTarget(target: Target): Target {
+	const { partnerHit } = target;
+	return moveTarget({
+		...target,
+		ageTicks: target.ageTicks + 1,
+		partnerHit: partnerHit?.ticksLeft
+			? { ...partnerHit, ticksLeft: partnerHit.ticksLeft - 1 }
+			: null,
+	});
 }
 
 function loadMagazine(
