@@ -84,12 +84,18 @@ export interface StudyGame {
 	readonly firstBought: Readonly<Record<string, number>>;
 }
 
-/** `change` can end the game sooner than the study does. */
+export interface StudyJob {
+	readonly scenario: ScenarioName;
+	readonly seed: string;
+	/** Can end the game sooner than the study does. */
+	readonly change?: Partial<Pick<LongGameOptions, 'until' | 'hours'>>;
+}
+
 export function playScenario(
 	content: Content,
 	scenario: ScenarioName,
 	seed: string,
-	change: Partial<Pick<LongGameOptions, 'until' | 'hours'>> = {},
+	change: StudyJob['change'] = {},
 ): StudyGame {
 	const { player, ...options }: Scenario = SCENARIOS[scenario];
 	const report = playLongGame(content, player, { ...options, ...change, seed });
