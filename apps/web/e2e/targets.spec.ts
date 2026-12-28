@@ -92,6 +92,8 @@ test.describe('on a phone', () => {
 	test('has 1.5 seconds for a pair in five lanes too', async ({ page }) => {
 		await openRange(page);
 		await page.getByRole('radio', { name: 'Five lanes' }).check();
+		// The choice is below the range, so the page has scrolled.
+		await page.getByRole('heading', { name: 'Aim range' }).scrollIntoViewIfNeeded();
 		await waitForTarget(page, '.target-pair');
 		const [first, second] = await centersOf(page, '.target-pair .target-body');
 		await page.touchscreen.tap(first!.x, first!.y);
