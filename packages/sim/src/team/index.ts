@@ -71,7 +71,14 @@ export function recruitIncome(state: GameState, content: Content, seat: SeatId):
 	return recruit && data ? incomeAtLevel(data, recruit.trainingLevel) : num(0);
 }
 
-function incomeAtLevel({ incomePerLevel, milestones }: Seat, level: number): Num {
+/** Recruits and the sources of the endless circuits earn by the same rule. */
+export function incomeAtLevel(
+	{
+		incomePerLevel,
+		milestones,
+	}: Pick<Seat, 'milestones'> & { readonly incomePerLevel: Num | string },
+	level: number,
+): Num {
 	return milestones
 		.filter((milestone) => level >= milestone.level)
 		.reduce((income, { multiplier }) => income.mul(multiplier), num(incomePerLevel).mul(level));

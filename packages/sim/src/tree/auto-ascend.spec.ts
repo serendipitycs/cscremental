@@ -58,7 +58,7 @@ function win(state: GameState, { ascendWith = ascend, nextCircuit = CIRCUIT + 1 
 	const { rules, events, deliver } = createEngine(content, [circuits, tree]);
 	rules.emit({ type: 'cupWon', cupId: null, circuit: CIRCUIT });
 	if (nextCircuit > CIRCUIT) {
-		rules.emit({ type: 'circuitWon', circuit: CIRCUIT, isNewBest: false });
+		rules.emit({ type: 'circuitWon', circuit: CIRCUIT, isNewBest: false, newCircuits: 0 });
 	}
 	return { state: deliver(state), events };
 }

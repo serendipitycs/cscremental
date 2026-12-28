@@ -36,6 +36,22 @@ export const TARGETS = {
 	contenderCups: exactly({ name: 'Cups won until Contender, without traits', model: 4 }),
 	starCups: exactly({ name: 'Cups won until Star, without traits', model: 6 }),
 	legendCups: exactly({ name: 'Cups won until Legend, without traits', model: 8 }),
+	laterRunMinutes: {
+		name: 'Length of a later run, in minutes',
+		model: 35,
+		min: 25,
+		max: 45,
+	},
+	thousandfoldCircuits: {
+		name: 'Circuits further with 1,000 times the power',
+		model: 24,
+		min: 21,
+		max: 27,
+	},
+	thousandfoldLength: within(15, {
+		name: 'Run length with 1,000 times the power, compared with before',
+		model: 1,
+	}),
 } satisfies Record<string, Target>;
 
 /** Allows a value to be this many percent below or above the model. */
