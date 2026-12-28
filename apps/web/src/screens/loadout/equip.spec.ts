@@ -1,4 +1,4 @@
-import type { Command, CommandResult } from '@cscremental/sim';
+import { SLOTS, type Command, type CommandResult } from '@cscremental/sim';
 import { samples } from '@cscremental/sim/samples';
 import { describe, expect, it } from 'vitest';
 import { countChangedSlots, equipByHand } from './equip.ts';
@@ -32,8 +32,9 @@ describe('equipByHand', () => {
 	});
 });
 
-it('counts the slots that got another copy', () => {
-	expect(countChangedSlots(loadouts, loadouts)).toBe(0);
+it('counts the open slots that got another copy', () => {
+	expect(countChangedSlots(loadouts, loadouts, SLOTS)).toBe(0);
 	const after = { ...loadouts, entry: loadouts.support };
-	expect(countChangedSlots(loadouts, after)).toBe(5);
+	expect(countChangedSlots(loadouts, after, SLOTS)).toBe(5);
+	expect(countChangedSlots(loadouts, after, ['sidearm', 'primary'])).toBe(2);
 });

@@ -1,5 +1,5 @@
 import type { Rarity } from '@cscremental/content';
-import { itemPower, type GameState } from '@cscremental/sim';
+import { itemPower, openSlots, type GameState } from '@cscremental/sim';
 import { memo, useMemo, useState } from 'react';
 import type { ScreenProps } from '../../ui/screens.ts';
 import { useFormat } from '../../ui/use-format.ts';
@@ -66,7 +66,11 @@ export const LoadoutScreen = memo(function LoadoutScreen({
 			setMessage(refusalText(result.reason));
 			return;
 		}
-		const changed = countChangedSlots(loadouts, result.state.permanent.loadouts);
+		const changed = countChangedSlots(
+			loadouts,
+			result.state.permanent.loadouts,
+			openSlots(state, content),
+		);
 		if (changed === 0) setMessage('Already the best you have.');
 		else setMessage(changed === 1 ? 'Changed 1 slot.' : `Changed ${changed} slots.`);
 	};

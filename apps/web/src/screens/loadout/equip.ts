@@ -1,5 +1,5 @@
-import type { Command, CommandResult, Loadout, Refusal, SeatId } from '@cscremental/sim';
-import { SEATS, SLOTS } from '@cscremental/sim';
+import type { Command, CommandResult, Loadout, Refusal, SeatId, SlotId } from '@cscremental/sim';
+import { SEATS } from '@cscremental/sim';
 import type { Place } from './collection.ts';
 
 type Dispatch = (command: Command) => CommandResult;
@@ -14,9 +14,14 @@ export function equipByHand(dispatch: Dispatch, place: Place, copyId: number): C
 	return equipped.ok ? dispatch({ type: 'setSlotPinned', ...place, pinned: true }) : equipped;
 }
 
-export function countChangedSlots(before: Loadouts, after: Loadouts): number {
+/** Leaves out closed slots. They fill up as well, but the player can't see them yet. */
+export function countChangedSlots(
+	before: Loadouts,
+	after: Loadouts,
+	open: readonly SlotId[],
+): number {
 	return SEATS.flatMap((seat) =>
-		SLOTS.filter((slot) => before[seat][slot]?.copyId !== after[seat][slot]?.copyId),
+		open.filter((slot) => before[seat][slot]?.copyId !== after[seat][slot]?.copyId),
 	).length;
 }
 
