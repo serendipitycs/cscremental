@@ -56,7 +56,7 @@ function describeEvent(event: GameEvent): string {
 
 const formatShare = (share: number) => `${Math.round(share * 100)}%`;
 
-function table(header: string[], rows: string[][]): string[] {
+export function table(header: string[], rows: string[][]): string[] {
 	const widths = header.map((title, column) =>
 		Math.max(title.length, ...rows.map((row) => row[column]?.length ?? 0)),
 	);
