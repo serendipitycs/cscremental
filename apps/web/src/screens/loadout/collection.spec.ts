@@ -1,10 +1,17 @@
 import { sampleContent as content, samples } from '@cscremental/sim/samples';
-import { RARITIES, type OwnedCopy, type PermanentState, type Stars } from '@cscremental/sim';
+import {
+	openSlots,
+	RARITIES,
+	type OwnedCopy,
+	type PermanentState,
+	type Stars,
+} from '@cscremental/sim';
 import { describe, expect, it } from 'vitest';
 import { buildCollection, slotChoices, viewStacks, type View } from './collection.ts';
 
 const { permanent } = samples.lateGame;
-const collection = buildCollection(permanent, content);
+const slots = openSlots(samples.lateGame, content);
+const collection = buildCollection(permanent, content, slots);
 const everything: View = { slot: 'all', rarity: 'all', show: 'all', sort: 'rarity' };
 const keys = (view: Partial<View>) =>
 	viewStacks(collection.stacks, { ...everything, ...view }, ({ stars }) => stars).map(
@@ -14,7 +21,13 @@ const keys = (view: Partial<View>) =>
 describe('buildCollection', () => {
 	it('puts copies of the same item and stars in one stack', () => {
 		const stack = collection.stacks.find(({ key }) => key === 'blue-sidearm/1');
-		expect(stack).toMatchObject({ worn: 0, locked: 0, combines: 1, best: { wear: 0.0123 } });
+		expect(stack).toMatchObject({
+			worn: 0,
+			slotLocked: 0,
+			locked: 0,
+			combines: 1,
+			best: { wear: 0.0123 },
+		});
 		expect(stack?.copies).toHaveLength(3);
 	});
 
@@ -24,10 +37,24 @@ describe('buildCollection', () => {
 		expect(collection.worn.get(copyId)?.id).toBe(copyId);
 	});
 
+	it('marks copies in locked slots apart from those that multiply income', () => {
+		const { copyId } = permanent.loadouts.entry.emblem!;
+		const stack = collection.stacks.find(({ copies }) => copies.some(({ id }) => id === copyId));
+		expect(stack?.worn).toBeGreaterThan(0);
+		expect(stack?.slotLocked).toBe(stack?.worn);
+
+		const sidearmId = permanent.loadouts.entry.sidearm!.copyId;
+		const sidearm = collection.stacks.find(({ copies }) =>
+			copies.some(({ id }) => id === sidearmId),
+		);
+		expect(sidearm?.worn).toBeGreaterThan(0);
+		expect(sidearm?.slotLocked).toBe(0);
+	});
+
 	it('skips items that content no longer has', () => {
 		const [copy] = permanent.inventory;
 		const inventory = [{ ...copy!, itemId: 'removed' }];
-		expect(buildCollection({ ...permanent, inventory }, content).stacks).toEqual([]);
+		expect(buildCollection({ ...permanent, inventory }, content, slots).stacks).toEqual([]);
 	});
 
 	it('keeps thousands of copies in at most five stacks per item', () => {
@@ -39,7 +66,9 @@ describe('buildCollection', () => {
 			stars: ((id % 5) + 1) as Stars,
 		}));
 		const large: PermanentState = { ...permanent, inventory };
-		expect(buildCollection(large, content).stacks.length).toBeLessThanOrEqual(items.length * 5);
+		expect(buildCollection(large, content, slots).stacks.length).toBeLessThanOrEqual(
+			items.length * 5,
+		);
 	});
 });
 
@@ -84,7 +113,7 @@ describe('slotChoices', () => {
 		const loadouts = { ...permanent.loadouts, support: { ...support, sidearm } };
 		const place = { seat: 'entry', slot: 'sidearm' } as const;
 		const choices = slotChoices(
-			buildCollection({ ...permanent, loadouts }, content),
+			buildCollection({ ...permanent, loadouts }, content, slots),
 			place,
 			() => 1,
 		);

@@ -1,4 +1,4 @@
-import type { AimUpgrade, Content } from '@cscremental/content';
+import type { Content } from '@cscremental/content';
 import { formatReadyIn } from '@cscremental/format';
 import {
 	aimUpgradePrice,
@@ -11,6 +11,7 @@ import {
 import { PriceButton } from '../../ui/PriceButton.tsx';
 import type { ScreenProps } from '../../ui/screens.ts';
 import { useFormat } from '../../ui/use-format.ts';
+import { upgradeGain } from './upgrade-gain.ts';
 
 interface Props {
 	state: GameState;
@@ -28,11 +29,6 @@ export function AimUpgrades({ state, content, perSecond, dispatch, hasTeam }: Pr
 		num(a.baseCost).cmp(b.baseCost),
 	);
 
-	function payAfter({ id }: AimUpgrade) {
-		const levels = { ...upgradeLevels, [id]: countOf(upgradeLevels, id) + 1 };
-		return bodyHitPay({ ...state, run: { ...state.run, upgradeLevels: levels } }, content);
-	}
-
 	return (
 		<section className="panel">
 			<h2>Range upgrades</h2>
@@ -47,7 +43,7 @@ export function AimUpgrades({ state, content, perSecond, dispatch, hasTeam }: Pr
 					const isMax = maxLevel !== undefined && level >= maxLevel;
 					const missing = requires.find((other) => countOf(upgradeLevels, other) === 0);
 					const price = aimUpgradePrice(state, upgrade);
-					const nextPay = isMax ? pay : payAfter(upgrade);
+					const gain = isMax ? null : upgradeGain(state, content, upgrade);
 					const readyIn = formatReadyIn({ price, money, perSecond });
 					const note =
 						missing !== undefined
@@ -60,10 +56,13 @@ export function AimUpgrades({ state, content, perSecond, dispatch, hasTeam }: Pr
 									{name} {maxLevel !== 1 && <span className="muted number">level {level}</span>}
 								</h3>
 								<p className="muted">{description}</p>
-								{nextPay.gt(pay) && (
+								{gain?.kind === 'hit-pay' && (
 									<p className="range-gain number">
-										{amount(pay)} → {amount(nextPay)} a hit
+										{amount(gain.now)} → {amount(gain.next)} a hit
 									</p>
+								)}
+								{gain?.kind === 'focus-covers' && (
+									<p className="muted">Hits fill Focus instead, so this doesn’t raise income.</p>
 								)}
 							</div>
 							{isMax ? (

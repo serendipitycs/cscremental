@@ -1,5 +1,7 @@
 import { formatNum } from '@cscremental/format';
+import { serializeGame } from '@cscremental/save';
 import { num } from '@cscremental/sim';
+import { samples } from '@cscremental/sim/samples';
 import type { Page } from '@playwright/test';
 import { expect, test } from './test.ts';
 
@@ -49,6 +51,43 @@ test('pays for hits by mouse, and reloads an empty magazine', async ({ page }) =
 	await expect(money).toHaveText(amount(2));
 });
 
+async function openFullTeamRange(page: Page) {
+	const { fullTeam } = samples;
+	const save = serializeGame(
+		{
+			...fullTeam,
+			run: { ...fullTeam.run, player: { seat: 'leader', isIn: true } },
+		},
+		Date.parse('2027-01-01T12:00:00Z'),
+	);
+	await page.addInitScript((text) => {
+		localStorage.setItem('cscremental/save', text);
+	}, save);
+	await page.goto('/');
+	await page.getByRole('button', { name: 'Play' }).click();
+	await expect(page.getByRole('heading', { name: 'Aim range' })).toBeVisible();
+	await page.clock.runFor(200);
+}
+
+async function shootUntilFocusCoversHits(page: Page, tap: boolean) {
+	await page.getByRole('radio', { name: 'Five lanes' }).check();
+	await page.clock.runFor(200);
+	const upgrade = page.getByRole('listitem').filter({ hasText: 'Steady Grip' });
+	const lit = page.getByRole('button', { name: 'target up' });
+	for (let shot = 0; shot < 80; shot++) {
+		if ((await upgrade.innerText()).includes('Hits fill Focus instead')) return;
+		if ((await lit.count()) === 0) {
+			await page.clock.runFor(200);
+			continue;
+		}
+		const lane = /Lane (\d)/.exec((await lit.first().getAttribute('aria-label'))!)![1]!;
+		if (tap) await lit.first().tap();
+		else await page.keyboard.press(lane);
+		await page.clock.runFor(400);
+	}
+	await expect(upgrade).toContainText('Hits fill Focus instead, so this doesn’t raise income.');
+}
+
 test('buys an upgrade with money from the range', async ({ page }) => {
 	await openRange(page);
 	const upgrade = page.getByRole('listitem').filter({ hasText: 'Steady Grip' });
@@ -61,6 +100,16 @@ test('buys an upgrade with money from the range', async ({ page }) => {
 	}
 	await buy.click();
 	await expect(upgrade).toContainText('level 1');
+});
+
+test('stops promising more pay per hit once Focus covers hits', async ({ page }) => {
+	test.setTimeout(60_000);
+	await openFullTeamRange(page);
+	const upgrade = page.getByRole('listitem').filter({ hasText: 'Steady Grip' });
+	await expect(upgrade).toContainText('→');
+	await shootUntilFocusCoversHits(page, false);
+	await expect(upgrade).toContainText('Hits fill Focus instead, so this doesn’t raise income.');
+	await expect(upgrade).not.toContainText('→');
 });
 
 test('keeps five lanes on keys 1 to 5 after a reload', async ({ page }) => {
@@ -82,6 +131,17 @@ test.describe('on a phone', () => {
 		const body = await centerOf(page, 'body');
 		await page.touchscreen.tap(body.x, body.y);
 		await expect(page.getByTestId('money')).toHaveText(amount(1));
+		const width = await page.evaluate(() => document.documentElement.scrollWidth);
+		expect(width).toBeLessThanOrEqual(390);
+	});
+
+	test('says Steady Grip does not raise income once Focus is full', async ({ page }) => {
+		test.setTimeout(60_000);
+		await openFullTeamRange(page);
+		const upgrade = page.getByRole('listitem').filter({ hasText: 'Steady Grip' });
+		await shootUntilFocusCoversHits(page, true);
+		await expect(upgrade).toContainText('Hits fill Focus instead, so this doesn’t raise income.');
+		await expect(upgrade).not.toContainText('→');
 		const width = await page.evaluate(() => document.documentElement.scrollWidth);
 		expect(width).toBeLessThanOrEqual(390);
 	});
