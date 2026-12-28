@@ -1,6 +1,7 @@
 import type { Content } from '@cscremental/content';
 import { formatReadyIn, formatWait } from '@cscremental/format';
 import {
+	canAscend,
 	cupBlocker,
 	incomePerSecond,
 	renownOnAscend,
@@ -11,6 +12,7 @@ import {
 import type { ReactNode, Ref } from 'react';
 import { Meter } from '../../ui/Meter.tsx';
 import { useFormat } from '../../ui/use-format.ts';
+import { payoutProgress } from './ascension.ts';
 import { cupName, cupRewards } from './cup-text.ts';
 import { nextGoal } from './goal.ts';
 import { savedShare } from './training.ts';
@@ -120,8 +122,7 @@ export function GoalPanel({ state, content, headingRef, onEnterCup, onAscend }: 
 				const coach = state.permanent.coachUnlocked
 					? ' The Coach enters it as soon as you have the fee.'
 					: '';
-				const renown = renownOnAscend(state, content);
-				const orAscend = renown.gt(0) ? ` Or ascend now for ${amount(renown)} Renown.` : '';
+				const orAscend = canAscend(state, content) ? ` ${ascendOffer()}` : '';
 				return {
 					title: `Enter the ${cupName(cup, content)}`,
 					text: `${how} You can’t lose a cup.${coach}${orAscend}`,
@@ -156,6 +157,15 @@ export function GoalPanel({ state, content, headingRef, onEnterCup, onAscend }: 
 					text: 'There is no cup to enter right now. Training raises your income in the meantime.',
 				};
 		}
+	}
+
+	function ascendOffer(): string {
+		const renown = renownOnAscend(state, content);
+		const progress = payoutProgress(state);
+		if (progress?.startsIn) return `Ascending pays Renown in ${progress.startsIn}.`;
+		if (renown.lte(0)) return '';
+		const full = progress ? ` It pays in full in ${progress.fullIn}.` : '';
+		return `Or ascend now for ${amount(renown)} Renown.${full}`;
 	}
 
 	function saving(price: Num): ReactNode {

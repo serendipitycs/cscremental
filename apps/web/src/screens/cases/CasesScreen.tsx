@@ -28,7 +28,7 @@ import { OpeningDialog, type Opening } from './OpeningDialog.tsx';
 import { bestCopy } from './summary.ts';
 import { unseenDrops } from './unseen-drops.ts';
 
-/** Offered besides 1 once the tree unlocks bulk opening. */
+/** Offered besides 1 once the tree unlocks bulk opening, or what is left when that is less. */
 const BULK_BUY = 10;
 
 export function CasesScreen({ snapshot, content, dispatch }: ScreenProps) {
@@ -52,6 +52,8 @@ export function CasesScreen({ snapshot, content, dispatch }: ScreenProps) {
 	const income = incomePerSecond(state, content);
 	const stock = caseStock(state);
 	const restock = ticksUntilRestock(state);
+	const bulkCount = Math.min(BULK_BUY, stock ?? Infinity);
+	const buyCounts = canBulk && bulkCount > 1 ? [1, bulkCount] : [1];
 
 	const send = (command: Command) => {
 		const result = dispatch(command);
@@ -126,10 +128,9 @@ export function CasesScreen({ snapshot, content, dispatch }: ScreenProps) {
 									Open all {waiting}
 								</button>
 							)}
-							{(canBulk ? [1, BULK_BUY] : [1]).map((count) => {
+							{buyCounts.map((count) => {
 								const price = casePrice(state, content, chosen.id, count);
 								const perSecond = income.team.add(income.focus);
-								const isShort = stock !== null && count > stock;
 								return (
 									price && (
 										<PriceButton
@@ -137,16 +138,14 @@ export function CasesScreen({ snapshot, content, dispatch }: ScreenProps) {
 											action={`Buy ${count} ${chosen.name}`}
 											price={amount(price)}
 											note={
-												isShort
-													? stock === 0
-														? 'Out of stock'
-														: `Only ${stock} in stock`
+												stock === 0
+													? 'Out of stock'
 													: run.money.gte(price)
 														? `Buy ${count}`
 														: (formatReadyIn({ price, money: run.money, perSecond }) ??
 															`Buy ${count}`)
 											}
-											disabled={isShort || run.money.lt(price)}
+											disabled={stock === 0 || run.money.lt(price)}
 											onClick={() => send({ type: 'buyCases', caseId: chosen.id, count })}
 										/>
 									)

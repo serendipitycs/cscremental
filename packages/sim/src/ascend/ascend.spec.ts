@@ -189,10 +189,22 @@ describe('the Renown build-up', () => {
 		expect(paysAfter(300 * MINUTE)).toBe(730);
 	});
 
+	it.each([
+		[93, 6000, 0],
+		[93, 6012, 0],
+		[93, 6013, 1],
+		[26, 9000, 65],
+		[93, 12_000, 465],
+		[93, 17_999, 929],
+		[93, 18_000, 930],
+		[93, 90_000, 930],
+	])('pays as designed for Circuit %s at tick %s: %s', (completed, tick, renown) => {
+		const state = playedFor(tick);
+		const run = { ...state.run, circuit: completed + 1 };
+		expect(renownOnAscend({ ...state, run }, content).toNumber()).toBe(renown);
+	});
+
 	it('pays whole Renown, rounded down', () => {
-		// The first tick that is worth a whole point is 12000 / 730 = 16.4 ticks in.
-		expect(paysAfter(10 * MINUTE + 16)).toBe(0);
-		expect(paysAfter(10 * MINUTE + 17)).toBe(1);
 		// Exactly 70% of 730, which is not a whole number of points in floating point.
 		expect(paysAfter(24 * MINUTE)).toBe(511);
 	});

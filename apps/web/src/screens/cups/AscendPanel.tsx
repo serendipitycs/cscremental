@@ -21,6 +21,7 @@ export function AscendPanel({ state, content, onAscend }: Props) {
 	const { amount } = useFormat();
 	const { renown } = state.permanent;
 	const mayAscend = canAscend(state, content);
+	const pays = renownOnAscend(state, content);
 	const progress = payoutProgress(state);
 	const buildUp = progress && (
 		<>
@@ -41,10 +42,13 @@ export function AscendPanel({ state, content, onAscend }: Props) {
 			</header>
 			{mayAscend ? (
 				<>
-					<p>
-						Ascending now pays{' '}
-						<strong className="number">{amount(renownOnAscend(state, content))} Renown</strong>.
-					</p>
+					{pays.gt(0) ? (
+						<p>
+							Ascending now pays <strong className="number">{amount(pays)} Renown</strong>.
+						</p>
+					) : (
+						<p>Ascending pays no Renown yet, because this run is too short.</p>
+					)}
 					{buildUp}
 					<button type="button" onClick={onAscend}>
 						See what you lose and keep

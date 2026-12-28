@@ -48,8 +48,8 @@ export function AscendDialog({ state, content, onConfirm, onCancel }: Props) {
 					)}
 					<p className="muted">
 						{RENOWN_PER_CIRCUIT} for each circuit number, and you finished Circuit {circuit}.
-						{progress && ' You get part of it now.'} You go from {amount(state.permanent.renown)} to{' '}
-						{amount(renownAfter)} Renown.
+						{progress && renown.gt(0) && ' You get part of it now.'} You go from{' '}
+						{amount(state.permanent.renown)} to {amount(renownAfter)} Renown.
 					</p>
 					<p className="muted">All five seats open at once, and signing the new team is free.</p>
 				</section>
@@ -73,7 +73,7 @@ export function AscendDialog({ state, content, onConfirm, onCancel }: Props) {
 					Not yet
 				</button>
 				<button type="button" className="primary" onClick={() => setRefused(!onConfirm())}>
-					Ascend for {amount(renown)} Renown
+					{renown.gt(0) ? `Ascend for ${amount(renown)} Renown` : 'Ascend without Renown'}
 				</button>
 			</footer>
 		</dialog>

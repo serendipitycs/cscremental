@@ -40,6 +40,17 @@ function mustApply(state: GameState, command: Command): GameState {
 }
 
 describe('the case shop in later runs', () => {
+	it.each([
+		[699, 0, 0],
+		[700, 0, 1],
+		[1400, 1, 1],
+		[15_600, 19, 3],
+		[18_000, 0, 25],
+		[4800, 18, 0],
+	])('has the designed stock at tick %s with %s bought: %s', (tick, casesBought, left) => {
+		expect(caseStock(shop(tick, casesBought))).toBe(left);
+	});
+
 	it('is empty at first and gets one case every 70 seconds', () => {
 		expect(RESTOCK).toBe(700);
 		expect(caseStock(shop(0))).toBe(0);
@@ -75,9 +86,24 @@ describe('the case shop in later runs', () => {
 		expect(reasonOf(advance(almost, content, 1).state, buy(1))).toBeNull();
 	});
 
+	it('says that it is empty before it says that the player is short of cash', () => {
+		const broke = (tick: number) => {
+			const state = shop(tick);
+			return { ...state, run: { ...state.run, money: num(0) } };
+		};
+		expect(reasonOf(broke(RESTOCK - 1), buy(1))).toBe('unavailable');
+		expect(reasonOf(broke(RESTOCK), buy(1))).toBe('too-expensive');
+	});
+
+	it('starts again with each run', () => {
+		const { state } = advance(mustApply(samples.lateGame, { type: 'ascend' }), content, 1);
+		expect(caseStock(state)).toBe(0);
+		expect(ticksUntilRestock(state)).toBe(RESTOCK - 1);
+	});
+
 	it('gets nothing while the game is closed', () => {
 		const { run, permanent, session } = samples.lateGame;
-		const state = { run: { ...run, casesBought: 22, money: num(0) }, permanent, session };
+		const state = { run: { ...run, money: num(0) }, permanent, session };
 		const back = mustApply(state, {
 			type: 'returnFromAway',
 			seconds: 8 * 60 * 60,
