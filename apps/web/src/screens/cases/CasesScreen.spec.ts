@@ -1,6 +1,7 @@
 import { formatNum } from '@cscremental/format';
 import type { GameState, RunState } from '@cscremental/sim';
 import { sampleContent as content, samples } from '@cscremental/sim/samples';
+import type * as React from 'react';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
@@ -10,7 +11,7 @@ import { CasesScreen } from './CasesScreen.tsx';
 vi.mock('../../ui/use-format.ts', () => ({ useFormat: () => ({ amount: formatNum }) }));
 // What the Coach opened comes from a store that React only reads in a browser.
 vi.mock('react', async (importOriginal) => ({
-	...(await importOriginal<typeof import('react')>()),
+	...(await importOriginal<typeof React>()),
 	useSyncExternalStore: (_: unknown, get: () => unknown) => get(),
 }));
 
