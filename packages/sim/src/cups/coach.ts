@@ -8,7 +8,7 @@ import type { Num } from '../num.ts';
 import { aimUpgradePrice, bodyHitPay, isShooting, RANGE } from '../range/index.ts';
 import type { FeatureRules, Rules } from '../rules.ts';
 import { countOf, SEATS, type GameState } from '../state.ts';
-import { trainingPrice } from '../team/index.ts';
+import { affordableTraining, trainingPrice } from '../team/index.ts';
 import { TICKS_PER_SECOND } from '../time.ts';
 import { isTourCase } from '../tours/index.ts';
 import { cupBlocker, nextCup } from './index.ts';
@@ -26,22 +26,57 @@ export const coachRules: FeatureRules<never> = {
 		if (!state.permanent.coachUnlocked) return state;
 		// Comparing every purchase takes a while, so he does it once per second.
 		if (state.run.tick % TICKS_PER_SECOND !== 0) return state;
-		return spendMoney(state, rules);
+		const { state: next, isDone } = spendMoney(state, rules);
+		return isDone ? trainAlmostFree(next, rules, 1) : next;
+	},
+
+	// Recruits keep training while the game is closed. The event comes after the pay.
+	onEvent: (state, event, rules) => {
+		if (event.type !== 'awayIncomePaid' || !state.permanent.coachUnlocked) return state;
+		return trainAlmostFree(state, rules, Math.floor(event.seconds));
 	},
 };
 
-function spendMoney(state: GameState, { content, apply }: Rules): GameState {
+/**
+ * Trains every recruit by up to `levels`, as long as it costs almost nothing. Late in a run it no
+ * longer raises income, because an amount keeps only about 15 digits, so nothing else would train
+ * them. The price disappears from the cash in the same way, so this practically never delays another
+ * purchase.
+ */
+function trainAlmostFree(state: GameState, { content, apply }: Rules, levels: number): GameState {
+	let next = state;
+	for (const seat of SEATS) {
+		const money = next.run.money.mul(COACH.almostFreeShare);
+		const count = Math.min(
+			levels,
+			affordableTraining({ ...next, run: { ...next.run, money } }, content, seat),
+		);
+		if (count < 1) continue;
+		const result = apply(next, { type: 'train', seat, levels: count });
+		if (typeof result !== 'string') next = result;
+	}
+	return next;
+}
+
+/**
+ * `isDone` is false when more purchases wait for the next second. Training in between could change
+ * what he picks then.
+ */
+function spendMoney(
+	state: GameState,
+	{ content, apply }: Rules,
+): { readonly state: GameState; readonly isDone: boolean } {
 	const refused = new Set<string>();
 	let next = state;
 	for (let count = 0; count < COACH.purchasesPerSecond; count++) {
 		const command = choosePurchase(next, content, (option) => !refused.has(JSON.stringify(option)));
-		if (!command) break;
+		if (!command) return { state: next, isDone: true };
 		const result = apply(next, command);
 		// Without this, one refusal would keep him from buying anything else.
 		if (typeof result === 'string') refused.add(JSON.stringify(command));
 		else next = result;
 	}
-	return next;
+	return { state: next, isDone: false };
 }
 
 interface Purchase {

@@ -1,4 +1,4 @@
-import type { Content, Contract, SeasonReward } from '@cscremental/content';
+import type { Content, Contract, CosmeticKind, SeasonReward } from '@cscremental/content';
 import { formatWait } from '@cscremental/format';
 import { renownForBestRuns, TOURS, type GameState, type Num } from '@cscremental/sim';
 import { wearText } from '../loadout/wear.ts';
@@ -30,6 +30,17 @@ const GOAL_LABELS: Readonly<Record<Exclude<Contract['goal']['kind'], 'income'>, 
 	cupsWearing: 'Cups won',
 };
 
+export const COSMETIC_KIND_NAMES: Readonly<Record<CosmeticKind, string>> = {
+	badgeFrame: 'Badge frame',
+	rangeBackdrop: 'Range backdrop',
+	targetLook: 'Target look',
+	hitEffect: 'Hit effect',
+};
+
+/** A season may name its cup. The season is the one the cup was entered in, which may have ended. */
+export const tourCupName = (content: Content, seasonId: string): string =>
+	content.seasons.get(seasonId)?.cup?.name ?? 'Tour cup';
+
 export const marksOf = ({ cadence }: Contract): number =>
 	cadence === 'weekly' ? TOURS.marksPerWeekly : TOURS.marksPerContract;
 
@@ -52,7 +63,7 @@ export function rewardText(
 		case 'cases':
 			return caseText(content, caseId, reward.count);
 		case 'cosmetic':
-			return 'Cosmetic';
+			return content.cosmetics.get(reward.cosmeticId)?.name ?? 'Cosmetic';
 		case 'signatureLook':
 			return 'Signature look';
 		case 'renown':
@@ -70,6 +81,11 @@ export function newsText(entry: TourNewsEntry, content: Content): string {
 				? `${contract.name} finished: +${marksText(marksOf(contract))}`
 				: 'Contract finished';
 		}
+		case 'tourCupWon': {
+			const season = content.seasons.get(entry.seasonId);
+			if (season?.cup) return `${season.cup.name} won`;
+			return season ? `${season.name} Tour cup won` : 'Tour cup won';
+		}
 		case 'freeCase':
 			return `${caseText(content, entry.caseId, entry.count)} to open`;
 		case 'tourItemChosen': {
@@ -79,7 +95,12 @@ export function newsText(entry: TourNewsEntry, content: Content): string {
 		case 'tourReward': {
 			const { reward } = entry;
 			if (reward.kind === 'itemChoice') return `${capitalize(reward.rarity)} item to choose`;
-			if (reward.kind === 'cosmetic') return 'New cosmetic';
+			if (reward.kind === 'cosmetic') {
+				const cosmetic = content.cosmetics.get(reward.cosmeticId);
+				return cosmetic
+					? `New ${COSMETIC_KIND_NAMES[cosmetic.kind].toLowerCase()}: ${cosmetic.name}`
+					: 'New cosmetic';
+			}
 			if (reward.kind === 'signatureLook') return 'New signature look';
 			if (reward.kind === 'cases') return 'Cases to open';
 			// Not an amount, because the best circuit may have gone up since.

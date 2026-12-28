@@ -1,4 +1,4 @@
-import { serializeGame } from '@cscremental/save';
+import { exportSave, serializeGame } from '@cscremental/save';
 import { createGameState, num } from '@cscremental/sim';
 import { samples } from '@cscremental/sim/samples';
 import { expect, test } from './test.ts';
@@ -85,6 +85,33 @@ test('ends a slow run by itself, asks nothing in the next one and shows what the
 	await page.goto('/#cases');
 	await expect(page.getByRole('heading', { name: 'Warmup Case' })).toBeVisible();
 	await expect(summary).toBeHidden();
+});
+
+test('forgets what the Coach opened in a game that an import replaced', async ({ page }) => {
+	const otherGame = exportSave(lateRun());
+	await page.addInitScript((save) => {
+		localStorage.setItem('cscremental/save', save);
+		sessionStorage.setItem('cscremental/title-seen', 'yes');
+	}, lateRun());
+	await page.goto('/#tree');
+	await page.locator('[data-node="automatic-ascending"]:visible').click();
+	await page
+		.getByRole('region', { name: 'Selected node' })
+		.getByRole('button', { name: /^Buy / })
+		.click();
+	await page.clock.runFor(3000);
+	await page.goto('/#cases');
+	const summary = page.getByRole('region', { name: 'Opened by the Coach' });
+	await expect(summary).toContainText('2 cases');
+
+	await page.goto('/#settings');
+	await page.getByLabel('Save text').fill(otherGame);
+	page.once('dialog', (dialog) => void dialog.accept());
+	await page.getByRole('button', { name: 'Import' }).click();
+	await expect(page.getByText('Save imported.')).toBeVisible();
+	await page.goto('/#cases');
+	await expect(page.getByRole('button', { name: 'Open all 2' })).toBeVisible();
+	await expect(summary).toHaveCount(0);
 });
 
 test.describe('on a phone', () => {
