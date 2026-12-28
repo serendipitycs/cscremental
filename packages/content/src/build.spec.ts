@@ -369,24 +369,52 @@ describe('contract and season content', () => {
 
 	const weeklies = [1, 2, 3, 4, 5, 6].map((week) => `week-${week}`);
 	const dailies = [1, 2, 3, 4, 5, 6, 7].map((number) => contract(`daily-${number}`));
+	const cosmetic = (id: string, kind: string) => ({ id, name: id, description: 'Test', kind });
+	const cosmeticKinds = ['badgeFrame', 'rangeBackdrop', 'targetLook', 'hitEffect'];
+	const cosmeticsOf = (seasonId: string) =>
+		cosmeticKinds.map((kind) => cosmetic(`${seasonId}-${kind.toLowerCase()}`, kind));
+	const signatureOf = (seasonId: string) => ({
+		kind: 'signatureLook',
+		cosmeticIds: cosmeticsOf(seasonId).map(({ id }) => id),
+	});
+	/** Tiers that end with these rewards. The ones before give cases. */
+	const trackOf = (...rewards: object[]) => [
+		...Array.from({ length: 30 - rewards.length }, () => ({ kind: 'cases', count: 1 })),
+		...rewards,
+	];
 	const season = (id: string, startsOn: string, change: object = {}) => ({
 		id,
 		name: id,
 		description: 'Test',
 		startsOn,
-		caseId: 'box',
+		caseId: `${id}-box`,
 		weeklies,
-		track: Array.from({ length: 30 }, () => ({ kind: 'cases', count: 1 })),
+		track: trackOf(signatureOf(id)),
 		...change,
 	});
-	const box = lootCase([{ itemId: 'a', weight: 1 }]);
+	const laterRuns = { feeShare: 0.0005, priceGrowth: 1.6 };
+	const tourCase = (id: string, itemId: string) => ({
+		...lootCase([{ itemId, weight: 1 }]),
+		id,
+		laterRuns,
+	});
 	const base: ContentFiles = {
-		'items/a.json': item('a'),
-		'cases/box.json': { ...box, laterRuns: { feeShare: 0.0005, priceGrowth: 1.6 } },
 		...filesOf('contracts', [...dailies, ...weeklies.map((id) => weekly(id))]),
 	};
 	const withSeasons = (...seasons: ReturnType<typeof season>[]) => ({
 		...base,
+		...filesOf(
+			'items',
+			seasons.map(({ id }) => ({ ...item(`${id}-item`), seasonId: id })),
+		),
+		...filesOf(
+			'cases',
+			seasons.map(({ id }) => tourCase(`${id}-box`, `${id}-item`)),
+		),
+		...filesOf(
+			'cosmetics',
+			seasons.flatMap(({ id }) => cosmeticsOf(id)),
+		),
 		...filesOf('seasons', seasons),
 	});
 
@@ -436,15 +464,17 @@ describe('contract and season content', () => {
 		).toEqual([
 			'contracts/daily-1.json: unknown season "ghost"',
 			'items/a.json: unknown season "ghost"',
+			'cases/one-box.json: item "one-item" is from "one", which sells another case',
 			'seasons/one.json: unknown case "ghost"',
 			'seasons/one.json: unknown contract "ghost"',
 		]);
 	});
 
 	it('rejects a case for a season that has no price for later runs', () => {
+		const cheap = { ...lootCase([{ itemId: 'one-item', weight: 1 }]), id: 'one-box' };
 		expect(
-			issuesOf({ ...withSeasons(season('one', '2027-01-11')), 'cases/box.json': box }),
-		).toEqual(['cases/box.json: needs laterRuns, because a season sells it']);
+			issuesOf({ ...withSeasons(season('one', '2027-01-11')), 'cases/one-box.json': cheap }),
+		).toEqual(['cases/one-box.json: needs laterRuns, because a season sells it']);
 	});
 
 	it('rejects weekly contracts that are repeated, daily or from another season', () => {
@@ -464,10 +494,40 @@ describe('contract and season content', () => {
 		]);
 	});
 
+	it('rejects a normal case, or one of another season, as the case of a season', () => {
+		const files = {
+			...withSeasons(
+				season('one', '2027-01-11', { caseId: 'normal' }),
+				season('two', '2027-02-22', { caseId: 'one-box' }),
+			),
+			'items/always.json': item('always'),
+			'cases/normal.json': tourCase('normal', 'always'),
+		};
+		expect(issuesOf(files)).toEqual([
+			'cases/two-box.json: item "two-item" is from "two", which sells another case',
+			'cases/normal.json: item "always" isn\'t from "one", which sells this case',
+			'cases/one-box.json: item "one-item" isn\'t from "two", which sells this case',
+		]);
+	});
+
+	it('rejects an item of a season in a normal case', () => {
+		const files = {
+			...withSeasons(season('one', '2027-01-11')),
+			'items/always.json': item('always'),
+		};
+		const normal = (itemId: string) => ({
+			...files,
+			'cases/normal.json': tourCase('normal', itemId),
+		});
+		expect(issuesOf(normal('always'))).toEqual([]);
+		expect(issuesOf(normal('one-item'))).toEqual([
+			'cases/normal.json: item "one-item" is from "one", which sells another case',
+		]);
+	});
+
 	it('rejects a choice between items of a rarity that the season lacks', () => {
-		const cases = Array.from({ length: 28 }, () => ({ kind: 'cases', count: 1 }));
 		const choice = (rarity: string) => ({ kind: 'itemChoice', rarity });
-		const track = [...cases, choice('pink'), choice('red')];
+		const track = trackOf(choice('pink'), choice('red'), signatureOf('one'));
 		expect(
 			issuesOf({
 				...withSeasons(season('one', '2027-01-11', { track }), season('two', '2027-02-22')),
@@ -476,6 +536,38 @@ describe('contract and season content', () => {
 				'items/own.json': { ...item('own'), rarity: 'pink', seasonId: 'one' },
 			}),
 		).toEqual(['seasons/one.json: offers a choice of red items, but has none']);
+	});
+
+	it('rejects cosmetics that are unknown or given twice, and signature looks without every kind', () => {
+		const set = signatureOf('one').cosmeticIds;
+		const [frame, backdrop, ...rest] = set as [string, string, ...string[]];
+		const withTrack = (...rewards: object[]) => ({
+			...withSeasons(season('one', '2027-01-11', { track: trackOf(...rewards) })),
+			'cosmetics/frame-2.json': cosmetic('frame-2', 'badgeFrame'),
+		});
+		const single = (cosmeticId: string) => ({ kind: 'cosmetic', cosmeticId });
+		const signature = (...cosmeticIds: string[]) => ({ kind: 'signatureLook', cosmeticIds });
+
+		expect(issuesOf(withTrack(single('frame-2'), signature(...set)))).toEqual([]);
+		expect(issuesOf(withTrack(single('ghost'), single(frame), signature(...set)))).toEqual([
+			'seasons/one.json: gives cosmetic "one-badgeframe" twice',
+			'seasons/one.json: unknown cosmetic "ghost"',
+		]);
+		expect(issuesOf(withTrack(signature(frame, 'frame-2', ...rest)))).toEqual([
+			'seasons/one.json: its signature look has no rangeBackdrop',
+		]);
+		expect(issuesOf(withTrack(signature(frame, backdrop)))).toHaveLength(1);
+		expect(issuesOf(withTrack(single(frame)))).toEqual([
+			'seasons/one.json: its track has no signature look',
+		]);
+	});
+
+	it('rejects a cosmetic that another season gives too', () => {
+		const track = trackOf({ kind: 'cosmetic', cosmeticId: 'one-hiteffect' }, signatureOf('two'));
+		const files = withSeasons(season('one', '2027-01-11'), season('two', '2027-02-22', { track }));
+		expect(issuesOf(files)).toEqual([
+			'seasons/two.json: "one" already gives cosmetic "one-hiteffect"',
+		]);
 	});
 
 	it('needs enough contracts that work without aiming and without a season', () => {

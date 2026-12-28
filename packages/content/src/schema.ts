@@ -332,11 +332,26 @@ export const contractSchema = z.discriminatedUnion('type', [
 	}),
 ]);
 
+/** Each kind changes another part of the screen, so a player can use one of each. */
+const cosmeticKindSchema = z.enum(['badgeFrame', 'rangeBackdrop', 'targetLook', 'hitEffect']);
+
+/** Changes only how the game looks. Players keep it for good, so never delete a released one. */
+export const cosmeticSchema = z.strictObject({
+	id,
+	name,
+	description,
+	kind: cosmeticKindSchema,
+});
+
 const seasonRewardSchema = z.discriminatedUnion('kind', [
 	/** Cases of the season. */
 	z.strictObject({ kind: z.literal('cases'), count: z.int().positive() }),
-	/** Nothing checks the id yet, because cosmetics have no files. */
 	z.strictObject({ kind: z.literal('cosmetic'), cosmeticId: id }),
+	/** A matching set with one cosmetic of each kind. */
+	z.strictObject({
+		kind: z.literal('signatureLook'),
+		cosmeticIds: z.array(id).length(cosmeticKindSchema.options.length),
+	}),
 	/** Renown, as a multiple of the full pay for a run that ends at the player's best circuit. */
 	z.strictObject({ kind: z.literal('renown'), bestRuns: z.number().positive() }),
 	/** An item of the season that the player chooses. */
@@ -362,6 +377,7 @@ export const seasonSchema = z.strictObject({
 	track: z.array(seasonRewardSchema).length(SEASON_TIERS),
 });
 
+export const COSMETIC_KINDS = cosmeticKindSchema.options;
 export const RARITIES = raritySchema.options;
 export const ROLES = roleSchema.options;
 export const SLOTS = slotSchema.options;
@@ -370,6 +386,8 @@ export type AimUpgrade = z.infer<typeof aimUpgradeSchema>;
 export type Alias = z.infer<typeof aliasSchema>;
 export type Case = z.infer<typeof caseSchema>;
 export type Contract = z.infer<typeof contractSchema>;
+export type Cosmetic = z.infer<typeof cosmeticSchema>;
+export type CosmeticKind = z.infer<typeof cosmeticKindSchema>;
 export type Cup = z.infer<typeof cupSchema>;
 export type Item = z.infer<typeof itemSchema>;
 export type Modifier = z.infer<typeof modifierSchema>;

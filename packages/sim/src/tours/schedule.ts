@@ -42,9 +42,10 @@ export function seasonDaysLeft(season: Season, day: string): number {
 	return season.weeklies.length * DAYS_PER_WEEK - dayOfSeason(season, day);
 }
 
-/** The weekly contracts that have opened by a day. They stay open until the season ends. */
+/** The weekly contracts that have opened by a day. A Tour cup can still finish one after the season. */
 export function openedWeeklies(season: Season, day: string): readonly string[] {
-	return season.weeklies.slice(0, Math.floor(dayOfSeason(season, day) / DAYS_PER_WEEK) + 1);
+	const count = Math.floor(dayOfSeason(season, day) / DAYS_PER_WEEK) + 1;
+	return season.weeklies.slice(0, Math.max(0, count));
 }
 
 /** True when a Monday came after `previousDay`. Weeks of a season count from its first day instead. */

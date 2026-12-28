@@ -57,6 +57,7 @@ function RewardIcon({ reward }: { reward: SeasonReward }) {
 		case 'cases':
 			return <Icon name="cases" />;
 		case 'cosmetic':
+		case 'signatureLook':
 			return <Icon name="style" />;
 		case 'renown':
 			return <Icon name="tree" />;
