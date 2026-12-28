@@ -6,7 +6,6 @@ import type { Num } from '../num.ts';
 import { focusBonus } from '../range/index.ts';
 import type { FeatureRules, Refusal, Rules } from '../rules.ts';
 import { addCopy, SEATS, type GameState, type OwnedCopy } from '../state.ts';
-import { awayLevelsOf } from '../team/index.ts';
 import { TICKS_PER_SECOND } from '../time.ts';
 import { enterDay, openTours, swapContract, type Equipment } from './days.ts';
 import { countsIncome, recordFact, type ContractFact, type TourReward } from './progress.ts';
@@ -101,12 +100,10 @@ function open(state: GameState, content: Content): GameState {
 	);
 }
 
-/** Closed-game income and training have no fact, because they would finish a contract without playing. */
+/** Closed-game income has no fact, because it would finish a contract without playing. */
 function factsOf(state: GameState, event: GameEvent, content: Content): ContractFact[] {
 	if (event.type === 'cupWon') return [{ kind: 'cupWon', itemIds: wornItemIds(state, content) }];
-	if (event.type === 'recruitTrained') {
-		return [{ kind: 'recruitTrained', level: event.level - awayLevelsOf(state, event.seat) }];
-	}
+	if (event.type === 'recruitTrained') return [{ kind: 'recruitTrained', level: event.level }];
 	if (event.type !== 'targetHit') return [];
 
 	const facts: ContractFact[] = [{ kind: 'streak', hits: event.streak }];

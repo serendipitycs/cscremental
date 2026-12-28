@@ -13,14 +13,14 @@ export type TeamCommand = {
 	readonly seat: SeatId;
 	/** `max` buys as many as the player can afford. */
 	readonly levels: number | 'max';
-	/** The Coach sets it for time away. Nobody hears of such training, so contracts don't count it. */
+	/** The Coach sets it for time away. Such training has no event, so contracts don't count it. */
 	readonly whileAway?: true;
 };
 
 export type TeamEvent = {
 	readonly type: 'recruitTrained';
 	readonly seat: SeatId;
-	/** After the training. */
+	/** After the training, without levels gained while the game was closed. Contracts count it. */
 	readonly level: number;
 };
 
@@ -41,8 +41,9 @@ export const teamRules: FeatureRules<TeamCommand> = {
 			}
 			const price = trainingPrice(state, content, seat, count);
 			if (!price || run.money.lt(price)) return 'too-expensive';
-			if (!whileAway) emit({ type: 'recruitTrained', seat, level: trainingLevel });
-			const awayLevels = { ...session.awayLevels, [seat]: awayLevelsOf(state, seat) + count };
+			const levelsBefore = session.awayLevels?.[seat] ?? 0;
+			const awayLevels = { ...session.awayLevels, [seat]: levelsBefore + count };
+			if (!whileAway) emit({ type: 'recruitTrained', seat, level: trainingLevel - levelsBefore });
 			return {
 				...state,
 				session: whileAway ? { ...session, awayLevels } : session,
@@ -60,11 +61,6 @@ export const teamRules: FeatureRules<TeamCommand> = {
 		return { ...state, session: { ...state.session, awayLevels: {} } };
 	},
 };
-
-/** Levels a recruit gained while the game was closed. Reloading forgets those of earlier absences. */
-export function awayLevelsOf({ session }: GameState, seat: SeatId): number {
-	return session.awayLevels?.[seat] ?? 0;
-}
 
 /**
  * Money per second from all recruits, on the bench too, with their levels and milestones.
