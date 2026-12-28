@@ -177,6 +177,19 @@ export function play(content: Content, player: Player, options: PlayOptions): Pl
 	};
 }
 
+/** The average over these minutes, both included. Null if a minute is missing or without income. */
+export function averageAimingShare(
+	{ samples }: PlayReport,
+	from: number,
+	to: number,
+): number | null {
+	const shares = samples
+		.filter(({ minute }) => minute >= from && minute <= to)
+		.map(({ aimingShare }) => aimingShare);
+	if (shares.length <= to - from || shares.includes(null)) return null;
+	return shares.reduce<number>((sum, share) => sum + share!, 0) / shares.length;
+}
+
 function hasStopped(state: GameState, { stopsAiming }: Player, minute: number): boolean {
 	if (stopsAiming === 'never') return false;
 	return stopsAiming === 'fullTeam' ? state.permanent.subOutUnlocked : minute >= stopsAiming;
