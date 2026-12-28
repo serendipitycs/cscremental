@@ -41,6 +41,14 @@ function mustApply(state: GameState, command: Command, using = content) {
 	return result;
 }
 
+/** Like `mustApply`, but before other features react, because items combine new copies at once. */
+function drop(state: GameState, count: number, using = content) {
+	const { rules, events } = createEngine(using);
+	const next = rules.apply(state, open(count));
+	if (typeof next === 'string') throw new Error(next);
+	return { state: next, events };
+}
+
 function reasonOf(state: GameState, command: Command) {
 	const result = applyCommand(state, content, command);
 	return result.ok ? null : result.reason;
@@ -159,9 +167,9 @@ describe('opening cases', () => {
 
 	it('gives the same drops in bulk as one at a time, in one event', () => {
 		const start = samples.lateGame;
-		const bulk = mustApply(start, open(14));
+		const bulk = drop(start, 14);
 		let single = start;
-		for (let count = 0; count < 14; count++) single = mustApply(single, open(1)).state;
+		for (let count = 0; count < 14; count++) single = drop(single, 1).state;
 		expect(bulk.state.permanent).toEqual(single.permanent);
 		expect(bulk.events).toHaveLength(1);
 		expect(bulk.events[0]).toMatchObject({
@@ -208,7 +216,7 @@ describe('drops', () => {
 		let state = change(fresh, { permanent: { treeLevels: { 'bulk-opening': 1, ...treeLevels } } });
 		while (copies.length < total) {
 			state = change(state, { permanent: { inventory: [], unopenedCases: { box: batch } } });
-			state = mustApply(state, open(batch), using).state;
+			state = drop(state, batch, using).state;
 			copies.push(...state.permanent.inventory);
 		}
 		return copies;
