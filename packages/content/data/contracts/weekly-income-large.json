@@ -1,0 +1,11 @@
+{
+	"id": "weekly-income-large",
+	"name": "Double Shift",
+	"description": "Earn what your team makes in 90 minutes. Earnings while away don't count.",
+	"cadence": "weekly",
+	"type": "team",
+	"goal": {
+		"kind": "income",
+		"target": 5400
+	}
+}

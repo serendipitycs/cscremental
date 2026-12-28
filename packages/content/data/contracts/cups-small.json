@@ -1,0 +1,11 @@
+{
+	"id": "cups-small",
+	"name": "Double Win",
+	"description": "Win 2 cups.",
+	"cadence": "daily",
+	"type": "team",
+	"goal": {
+		"kind": "cups",
+		"target": 2
+	}
+}

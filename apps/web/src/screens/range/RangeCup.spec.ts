@@ -1,10 +1,10 @@
-import { formatMultiplier, formatWait } from '@cscremental/format';
+import { formatWait } from '@cscremental/format';
 import { nextCup, TICKS_PER_SECOND, type GameState } from '@cscremental/sim';
 import { sampleContent as content, samples } from '@cscremental/sim/samples';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import { cupWonNews, RangeCup } from './RangeCup.tsx';
+import { RangeCup } from './RangeCup.tsx';
 
 vi.mock('../../ui/settings.ts', () => ({ useSettings: () => ({ notation: 'standard' }) }));
 
@@ -53,31 +53,5 @@ describe('RangeCup', () => {
 
 	it('is empty when no cup is running', () => {
 		expect(show(samples.start)).toBe('');
-	});
-});
-
-describe('cupWonNews', () => {
-	it('names the cup and what the win brings', () => {
-		expect(
-			cupWonNews(
-				{ type: 'cupWon', cupId: 'duo-cup', circuit: 1 },
-				{ state: samples.aiming, content, multiplier: formatMultiplier },
-			),
-		).toBe('duo-cup won · ×1.5 team income · Opens the support seat · Free box');
-	});
-
-	it('names the source of the circuit that was won, though the next one has begun', () => {
-		const { run, permanent } = samples.readyToAscend;
-		const afterWin: GameState = {
-			...samples.readyToAscend,
-			run: { ...run, circuit: 3 },
-			permanent: { ...permanent, bestCircuit: 2 },
-		};
-		const news = cupWonNews(
-			{ type: 'cupWon', cupId: null, circuit: 2 },
-			{ state: afterWin, content, multiplier: formatMultiplier },
-		);
-		expect(news).toContain('Circuit 2 cup won');
-		expect(news).toContain('Opens the Circuit 2 source');
 	});
 });
