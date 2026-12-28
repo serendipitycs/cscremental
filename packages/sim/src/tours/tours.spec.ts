@@ -1,7 +1,7 @@
 import { buildContent } from '@cscremental/content';
 import { describe, expect, it } from 'vitest';
 import { renownForBestRuns } from '../ascend/index.ts';
-import { casePrice, newestCase } from '../cases/index.ts';
+import { casePrice, caseStock, newestCase, RESTOCK_SECONDS } from '../cases/index.ts';
 import { applyCommand, type Command } from '../commands.ts';
 import { content as plainContent, contentFiles } from '../content.fixture.ts';
 import { coachRules } from '../cups/coach.ts';
@@ -433,6 +433,71 @@ describe('Tour cases in the shop', () => {
 		});
 		expect(bought.length).toBeGreaterThan(0);
 		expect(new Set(bought)).toEqual(new Set(['box']));
+	});
+});
+
+describe('the stock that the Coach leaves', () => {
+	const DELIVERED = 3;
+	/** Rich enough for every case, and with none bought yet. */
+	const shop = (latestDay: string, changes: Changes = {}) =>
+		change(tourSamples.tourStart, {
+			run: {
+				tick: DELIVERED * RESTOCK_SECONDS * TICKS_PER_SECOND,
+				casesBought: 0,
+				money: num('1e150'),
+				...changes.run,
+			},
+			permanent: { latestDay, ...changes.permanent },
+		});
+	const play = (state: GameState) => advance(state, tourContent, TICKS_PER_SECOND).state;
+	/** Skips the time until one more case has arrived. */
+	const restock = (state: GameState) =>
+		change(state, { run: { tick: state.run.tick + RESTOCK_SECONDS * TICKS_PER_SECOND } });
+
+	it('is one case during a season, and none at any other time', () => {
+		const days = ['2027-01-10', '2027-01-11', '2027-02-21', BETWEEN, '2027-03-01'];
+		expect(days.map((day) => caseStock(play(shop(day))))).toEqual([0, 1, 1, 0, 1]);
+		const closed = shop(IN_SEASON, { permanent: { tours: null } });
+		expect(caseStock(play(closed))).toBe(0);
+	});
+
+	it('is a case that the player can buy, and the next one is left again', () => {
+		const start = play(shop(IN_SEASON));
+		const { state } = apply(start, { type: 'buyCases', caseId: 'harbor-box', count: 1 });
+		expect(state.permanent.unopenedCases['harbor-box']).toBe(1);
+		expect(caseStock(state)).toBe(0);
+		const later = play(restock(state));
+		expect(caseStock(later)).toBe(1);
+		expect(later.run.casesBought).toBe(state.run.casesBought);
+	});
+
+	it('costs one case, however long the run goes on', () => {
+		let during = play(shop(IN_SEASON));
+		let between = play(shop(BETWEEN));
+		for (let count = DELIVERED; count <= DELIVERED + 3; count++) {
+			expect(between.run.casesBought).toBe(count);
+			expect(during.run.casesBought).toBe(count - 1);
+			during = play(restock(during));
+			between = play(restock(between));
+		}
+	});
+
+	it('is still there after time away, also when the season began or ended meanwhile', () => {
+		const comeBack = (from: string, today: string) =>
+			caseStock(play(visit(shop(from), today, tourContent, 8 * 60 * 60).state));
+		expect(comeBack(IN_SEASON, IN_SEASON)).toBe(1);
+		expect(comeBack('2027-01-10', '2027-01-11')).toBe(1);
+		expect(comeBack('2027-02-21', '2027-02-22')).toBe(0);
+	});
+
+	it('is not kept in the first run, which has no limit', () => {
+		const first = change(samples.readyToAscend, {
+			run: { money: num('1e12') },
+			permanent: { latestDay: IN_SEASON },
+		});
+		const plain = advance(first, plainContent, TICKS_PER_SECOND).state;
+		expect(play(first).run).toEqual(plain.run);
+		expect(plain.run.casesBought).toBeGreaterThan(first.run.casesBought);
 	});
 });
 
