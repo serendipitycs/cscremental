@@ -51,6 +51,26 @@ describe('FastForward', () => {
 		expect(session.getSnapshot().state.run.tick).toBe(samples.twoRecruits.run.tick + 36_000);
 	});
 
+	it('shoots by itself only with auto-aim, also in five lanes', async () => {
+		for (const mode of ['mouse', 'lanes'] as const) {
+			const session = await GameSession.open({
+				content: sampleContent,
+				storage: new MemoryStorage(),
+				now: () => 1000,
+				createSeed: () => 'seed',
+			});
+			session.dispatch({ type: 'setAimMode', mode });
+			const fastForward = new FastForward(session);
+			const money = () => session.getSnapshot().state.run.money.toNumber();
+			fastForward.skip(60);
+			expect(money()).toBe(0);
+			fastForward.setAutoAim(true);
+			fastForward.skip(60);
+			// 60 seconds with a shot every 0.7 seconds, less the reloads.
+			expect(money()).toBeGreaterThan(50);
+		}
+	});
+
 	it('does nothing once another tab plays', async () => {
 		const session = await openEarning();
 		await session.stop();
