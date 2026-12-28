@@ -1,7 +1,7 @@
 {
 	"id": "training-medium",
 	"name": "Extra Practice",
-	"description": "Train one recruit to level 20.",
+	"description": "Train one recruit to level 20. Levels gained while away don't count.",
 	"cadence": "daily",
 	"untilBestCircuit": 20,
 	"type": "team",

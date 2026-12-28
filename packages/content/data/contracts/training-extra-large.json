@@ -1,7 +1,7 @@
 {
 	"id": "training-extra-large",
 	"name": "Training Camp",
-	"description": "Train one recruit to level 40.",
+	"description": "Train one recruit to level 40. Levels gained while away don't count.",
 	"cadence": "daily",
 	"untilBestCircuit": 20,
 	"type": "team",
