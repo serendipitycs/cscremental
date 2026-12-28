@@ -158,21 +158,6 @@ export const contentFiles: ContentFiles = {
 		'tree',
 		nodes.map((node) => ({ requires: [], cost: '10', ...node })),
 	),
-	...files('upgrades', [
-		{
-			id: 'manual',
-			baseCost: '10',
-			costGrowth: 2,
-			maxLevel: 2,
-			effects: [{ stat: 'manualIncome', op: 'add', value: '1' }],
-		},
-		{
-			id: 'passive',
-			baseCost: '1',
-			costGrowth: 1.1,
-			effects: [{ stat: 'passiveIncome', op: 'add', value: '1' }],
-		},
-	]),
 };
 
 export const content = buildContent(contentFiles);

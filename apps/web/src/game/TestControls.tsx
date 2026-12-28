@@ -19,6 +19,7 @@ interface Props {
 export function TestControls({ session, fastForward }: Props) {
 	const { stopped } = useSyncExternalStore(session.subscribe, session.getSnapshot);
 	const [speed, setSpeed] = useState(1);
+	const [autoAim, setAutoAim] = useState(false);
 
 	if (stopped) return null;
 
@@ -48,6 +49,16 @@ export function TestControls({ session, fastForward }: Props) {
 					</button>
 				))}
 			</div>
+			<button
+				type="button"
+				aria-pressed={autoAim}
+				onClick={() => {
+					fastForward.setAutoAim(!autoAim);
+					setAutoAim(!autoAim);
+				}}
+			>
+				Auto-aim
+			</button>
 		</aside>
 	);
 }

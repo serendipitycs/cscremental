@@ -10,7 +10,7 @@ import { CupsScreen } from './CupsScreen.tsx';
 vi.mock('../../ui/settings.ts', () => ({ useSettings: () => ({ notation: 'standard' }) }));
 
 function show(name: SampleName): string {
-	const snapshot = { savedAt: null, saveError: null, stopped: false, lastDropId: null };
+	const snapshot = { savedAt: null, saveError: null, stopped: false };
 	const props: ScreenProps = {
 		snapshot: { ...snapshot, state: samples[name] },
 		content,
@@ -42,7 +42,7 @@ describe('AscendDialog', () => {
 				onCancel: () => {},
 			}),
 		);
-		for (const text of ['+10.0 Renown', 'You lose', 'You keep', 'Not yet', 'Ascend for 10.0']) {
+		for (const text of ['+10 Renown', 'You lose', 'You keep', 'Not yet', 'Ascend for 10 Renown']) {
 			expect(html).toContain(text);
 		}
 	});

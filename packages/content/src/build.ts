@@ -10,7 +10,6 @@ import {
 	targetTypeSchema,
 	traitSchema,
 	treeNodeSchema,
-	upgradeSchema,
 	type AimUpgrade,
 	type Alias,
 	type Case,
@@ -21,7 +20,6 @@ import {
 	type TargetType,
 	type Trait,
 	type TreeNode,
-	type Upgrade,
 } from './schema.ts';
 
 /**
@@ -31,8 +29,6 @@ import {
 export interface Content {
 	readonly items: ReadonlyMap<string, Item>;
 	readonly cases: ReadonlyMap<string, Case>;
-	/** The placeholder upgrades. Aim upgrades and seats replace them. */
-	readonly upgrades: ReadonlyMap<string, Upgrade>;
 	readonly aimUpgrades: ReadonlyMap<string, AimUpgrade>;
 	readonly seats: ReadonlyMap<Role, Seat>;
 	readonly cups: ReadonlyMap<string, Cup>;
@@ -59,7 +55,6 @@ export class ContentError extends Error {
 const KINDS = [
 	'items',
 	'cases',
-	'upgrades',
 	'aim-upgrades',
 	'seats',
 	'cups',
@@ -127,7 +122,6 @@ export function buildContent(files: ContentFiles): Content {
 	const content: Content = {
 		items: parseKind('items', itemSchema),
 		cases: parseKind('cases', caseSchema),
-		upgrades: parseKind('upgrades', upgradeSchema),
 		aimUpgrades: parseKind('aim-upgrades', aimUpgradeSchema),
 		seats: parseKind('seats', seatSchema, byOrder),
 		cups: parseKind('cups', cupSchema, byOrder),

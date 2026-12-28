@@ -1,23 +1,18 @@
-import { loadContent } from '@cscremental/content/node';
 import { MemoryStorage } from '@cscremental/save';
+import { sampleContent, samples } from '@cscremental/sim/samples';
 import { describe, expect, it } from 'vitest';
 import { FastForward } from './fast-forward.ts';
 import { GameSession } from './session.ts';
 
-const content = loadContent();
-
-/** Opens a session that already earns passive income, so every step changes its money. */
-async function openEarning() {
-	const session = await GameSession.open({
-		content,
+/** Opens a session with a team that earns, so every step changes its money. */
+const openEarning = () =>
+	GameSession.open({
+		content: sampleContent,
 		storage: new MemoryStorage(),
 		now: () => 1000,
 		createSeed: () => 'seed',
+		startFrom: samples.twoRecruits,
 	});
-	for (let action = 0; action < 100; action++) session.dispatch({ type: 'manualAction' });
-	session.dispatch({ type: 'buyUpgrade', upgradeId: 'placeholder-passive' });
-	return session;
-}
 
 /** Records the state after every step, which shows both the steps and their order. */
 function recordStates(session: GameSession) {
@@ -39,7 +34,7 @@ describe('FastForward', () => {
 		for (let call = 0; call < 10; call++) fastForward.passTime(100);
 		fastForward.skip(60);
 
-		expect(normalStates[0]!.run.upgradeLevels).toEqual({ 'placeholder-passive': 1 });
+		expect(normalStates[1]!.run.money.gt(normalStates[0]!.run.money)).toBe(true);
 		expect(normalStates).toHaveLength(701);
 		expect(fastStates).toEqual(normalStates);
 	});
@@ -47,13 +42,33 @@ describe('FastForward', () => {
 	it('plays at normal speed until told otherwise', async () => {
 		const session = await openEarning();
 		new FastForward(session).passTime(1000);
-		expect(session.getSnapshot().state.run.tick).toBe(10);
+		expect(session.getSnapshot().state.run.tick).toBe(samples.twoRecruits.run.tick + 10);
 	});
 
 	it('skips further than the session catches up at once', async () => {
 		const session = await openEarning();
 		new FastForward(session).skip(60 * 60);
-		expect(session.getSnapshot().state.run.tick).toBe(36_000);
+		expect(session.getSnapshot().state.run.tick).toBe(samples.twoRecruits.run.tick + 36_000);
+	});
+
+	it('shoots by itself only with auto-aim, also in five lanes', async () => {
+		for (const mode of ['mouse', 'lanes'] as const) {
+			const session = await GameSession.open({
+				content: sampleContent,
+				storage: new MemoryStorage(),
+				now: () => 1000,
+				createSeed: () => 'seed',
+			});
+			session.dispatch({ type: 'setAimMode', mode });
+			const fastForward = new FastForward(session);
+			const money = () => session.getSnapshot().state.run.money.toNumber();
+			fastForward.skip(60);
+			expect(money()).toBe(0);
+			fastForward.setAutoAim(true);
+			fastForward.skip(60);
+			// 60 seconds with a shot every 0.7 seconds, less the reloads.
+			expect(money()).toBeGreaterThan(50);
+		}
 	});
 
 	it('does nothing once another tab plays', async () => {

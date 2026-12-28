@@ -40,8 +40,6 @@ export interface Snapshot {
 	readonly saveError: string | null;
 	/** True once another tab plays. A stopped session never runs or saves again. */
 	readonly stopped: boolean;
-	/** The item from the last opened case. */
-	readonly lastDropId: string | null;
 	/**
 	 * Null when there is nothing to tell. Already paid, so showing it changes nothing. Optional, so that
 	 * tests of other screens can leave it out.
@@ -107,7 +105,6 @@ export class GameSession {
 			savedAt: loaded?.savedAt ?? null,
 			saveError: null,
 			stopped: false,
-			lastDropId: null,
 			timeAway: null,
 		};
 		const session = new GameSession(options, first, loaded?.savedAt ?? now);
@@ -236,7 +233,7 @@ export class GameSession {
 	/** Continues with another game from now on. The time since it was saved isn't paid. */
 	async #replaceGame(state: GameState, paidUntil: number): Promise<void> {
 		const now = this.#options.now();
-		this.#update({ state, lastDropId: null, timeAway: null });
+		this.#update({ state, timeAway: null });
 		this.#paidUntil = payUntil(paidUntil, now);
 		this.#enterDay(now);
 		await this.save();
@@ -267,9 +264,6 @@ export class GameSession {
 
 	#tell(events: readonly GameEvent[]): void {
 		for (const event of events) {
-			if (event.type === 'casesOpened') {
-				this.#update({ lastDropId: event.copies.at(-1)?.itemId ?? null });
-			}
 			for (const listener of this.#eventListeners) listener(event);
 		}
 	}
