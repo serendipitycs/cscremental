@@ -283,6 +283,31 @@ describe('a runner', () => {
 		}
 	});
 
+	/** The next tick fires one held shot. */
+	const holdAt = (heldAim: Aim, range: Partial<RangeState>) => {
+		const { upgradeLevels } = samples.aiming.run;
+		const state = only('runner', { heldAim, holdProgress: 0.99, ...range });
+		return advance({ ...state, run: { ...state.run, upgradeLevels } }, content, 1).events;
+	};
+
+	it.each([40, -40])('takes a held shot at the head it shows, by mouse at speed %d', (speed) => {
+		const [runner] = only('runner').session.range.targets;
+		const { x, y } = runner!.head!.center;
+		// The screen draws it up to half a step from where the rules have it.
+		for (const offset of [-2, 0, 2]) {
+			const events = holdAt({ x: x + offset, y }, { targets: [{ ...runner!, speed }] });
+			expect(events).toMatchObject([{ type: 'targetHit', targetId: runner!.id, zone: 'head' }]);
+		}
+	});
+
+	it('takes a held shot in the lane it shows, also when it is about to leave it', () => {
+		const [runner] = only('runner').session.range.targets;
+		// It enters lane 1 at an age of 8 ticks.
+		const targets = [{ ...runner!, head: null, lane: 0, ageTicks: 7 }];
+		const events = holdAt({ lane: 0 }, { mode: 'lanes', targets });
+		expect(events).toMatchObject([{ type: 'targetHit', targetId: runner!.id }]);
+	});
+
 	it('is hit before a target that stands in the same lane', () => {
 		const [runner] = only('runner').session.range.targets;
 		const [plate] = only('plate').session.range.targets;

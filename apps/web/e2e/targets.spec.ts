@@ -14,11 +14,12 @@ const nodes = [...loadContent().tree.values()].filter(({ unlocks }) =>
 test.skip(nodes.length < 3, 'no tree nodes unlock the targets yet');
 
 /** Opens the range with every target type. The seed decides what appears, so it's always the same. */
-async function openRange(page: Page) {
+async function openRange(page: Page, upgradeLevels: Record<string, number> = {}) {
 	const fresh = createGameState('targets');
 	const treeLevels = Object.fromEntries(nodes.map(({ id }) => [id, 1]));
 	const permanent = { ...fresh.permanent, ascensions: 1, bestCircuit: 1, treeLevels };
-	const save = serializeGame({ ...fresh, permanent }, Date.parse('2027-01-01T11:59:59Z'));
+	const run = { ...fresh.run, upgradeLevels };
+	const save = serializeGame({ ...fresh, run, permanent }, Date.parse('2027-01-01T11:59:59Z'));
 	await page.addInitScript((text) => localStorage.setItem('cscremental/save', text), save);
 	await page.goto('/');
 	await page.getByRole('button', { name: 'Play' }).click();
@@ -57,6 +58,24 @@ test('completes a pair by mouse', async ({ page }) => {
 	await page.mouse.click(second!.x, second!.y);
 	await expect(page.getByTestId('range-stage')).toContainText('Pair');
 	await expect(page.locator('[data-target] .target-pair')).toHaveCount(0);
+});
+
+test('hits the head of a runner while holding to fire', async ({ page }) => {
+	await openRange(page, { 'auto-reload': 1, 'hold-to-fire': 1 });
+	await waitForTarget(page, '.target-runner .target-head');
+	const runner = page.locator('[data-target]').filter({ has: page.locator('.target-runner') });
+	const stage = (await page.getByTestId('range-stage').boundingBox())!;
+	// The press itself is a shot too, and it goes to an empty corner.
+	await page.mouse.move(stage.x + 2, stage.y + 2);
+	await page.mouse.down();
+	// A held shot comes every 5 ticks or less.
+	for (let tick = 0; tick < 5 && (await runner.count()) > 0; tick++) {
+		const [head] = await centersOf(page, '.target-runner .target-head');
+		await page.mouse.move(head!.x, head!.y);
+		await page.clock.runFor(100);
+	}
+	await expect(runner).toHaveCount(0);
+	await expect(page.locator('.impact-head')).toHaveCount(1);
 });
 
 test('fells a plate with three presses of its lane key', async ({ page }) => {

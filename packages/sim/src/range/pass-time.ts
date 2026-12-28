@@ -9,7 +9,10 @@ import { spawnTarget } from './spawn.ts';
 import { withRange, type RangeState, type Target } from './state.ts';
 import { moveTarget } from './targets/runner.ts';
 
-/** Held shots come before new targets, so nobody hits a target that was never on the screen. */
+/**
+ * Held shots come before targets move and before new ones appear. The player aims at what the screen
+ * shows, and a runner's step is wider than its head.
+ */
 export function advanceRange(state: GameState, rules: Rules): GameState {
 	const { range } = state.session;
 	const { isIn } = state.run.player;
@@ -26,18 +29,19 @@ export function advanceRange(state: GameState, rules: Rules): GameState {
 	});
 	if (!isIn) return next;
 	const fired = keepFiring(next, rules);
-	return withRange(fired, spawnTarget(fired, rules.content));
+	const moved = withRange(fired, { targets: fired.session.range.targets.map(moveTarget) });
+	return withRange(moved, spawnTarget(moved, rules.content));
 }
 
 function ageTarget(target: Target): Target {
 	const { partnerHit } = target;
-	return moveTarget({
+	return {
 		...target,
 		ageTicks: target.ageTicks + 1,
 		partnerHit: partnerHit?.ticksLeft
 			? { ...partnerHit, ticksLeft: partnerHit.ticksLeft - 1 }
 			: null,
-	});
+	};
 }
 
 function loadMagazine(
