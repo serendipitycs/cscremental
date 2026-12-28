@@ -37,8 +37,9 @@ not. Both exist only in development.
 
 - **Colors** are variables in `styles.css`. Lime (`--accent`) marks what the player can do. The five
   rarity colors are only for rarity: put `rarity-<name>` on an element and use `var(--rarity)`.
-- **Amounts** go through `useFormat()`, which applies the notation the player chose. Give them the
-  `number` or `amount` class, so digits keep their width.
+- **Amounts** go through `useFormat()`, which applies the notation the player chose. Use `whole` for
+  things that only come whole, such as Renown. Give them the `number` or `amount` class, so digits
+  keep their width.
 - **Parts:** `ItemTile`, `StarRating`, `PriceButton`, `Meter`, `Choice` and `Icon`, plus the classes
   `panel`, `columns`, `row`, `muted`, `label` and `tag`.
 - **Touch:** controls are at least 2.75rem high, and nothing needs hover.

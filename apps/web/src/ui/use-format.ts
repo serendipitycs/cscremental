@@ -1,4 +1,4 @@
-import { formatMultiplier, formatNum, notations } from '@cscremental/format';
+import { formatMultiplier, formatNum, formatWhole, notations } from '@cscremental/format';
 import type { Num } from '@cscremental/sim';
 import { useSettings } from './settings.ts';
 
@@ -7,6 +7,8 @@ export function useFormat() {
 	const notation = notations[useSettings().notation];
 	return {
 		amount: (value: Num) => formatNum(value, notation),
+		/** For things that only come whole, such as Renown. */
+		whole: (value: Num) => formatWhole(value, notation),
 		multiplier: (value: Num) => formatMultiplier(value, notation),
 	};
 }

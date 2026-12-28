@@ -1,6 +1,6 @@
 import { num } from '@cscremental/sim';
 import { describe, expect, it } from 'vitest';
-import { formatMultiplier, formatNum } from './format.ts';
+import { formatMultiplier, formatNum, formatWhole } from './format.ts';
 import { notations } from './notation.ts';
 
 describe('formatNum', () => {
@@ -42,5 +42,27 @@ describe('formatMultiplier', () => {
 
 	it('uses the notation it is given', () => {
 		expect(formatMultiplier(num('2e15'), notations.letters)).toBe('×2aa');
+	});
+});
+
+describe('formatWhole', () => {
+	it.each([
+		['0', '0'],
+		['1', '1'],
+		['10', '10'],
+		// What adding up can leave of a whole number.
+		['29.999999999999996', '30'],
+		['999', '999'],
+		['1000', '1.00K'],
+		['42730', '42.7K'],
+		['1e400', '1.00e400'],
+		['-10', '-10'],
+		['-1234', '-1.23K'],
+	])('shows %s as %s', (input, output) => {
+		expect(formatWhole(num(input))).toBe(output);
+	});
+
+	it('uses the notation it is given', () => {
+		expect(formatWhole(num('2e15'), notations.letters)).toBe('2.00aa');
 	});
 });
