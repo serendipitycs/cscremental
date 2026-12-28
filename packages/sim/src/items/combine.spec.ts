@@ -2,6 +2,8 @@ import { buildContent } from '@cscremental/content';
 import { describe, expect, it } from 'vitest';
 import { applyCommand } from '../commands.ts';
 import { content, contentFiles } from '../content.fixture.ts';
+import type { GameEvent } from '../events.ts';
+import { num } from '../num.ts';
 import type { GameState, OwnedCopy } from '../state.ts';
 import { spareItems, type ItemCommand } from './index.ts';
 import {
@@ -180,23 +182,56 @@ describe('spare copies', () => {
 		expect(next.permanent.inventory).toEqual(state.permanent.inventory);
 	});
 
-	it('waits for the player at 30, then the Coach takes one for the weakest slot', () => {
-		const waiting = after(
-			withGolds([copy(1, 'blue-sidearm')], spares({ count: 29, bestWear: 0.03 })),
+	it('lets several exchanges wait for the player without losing a copy', () => {
+		const wears = Array.from({ length: 95 }, (_, index) => (index + 1) / 100);
+		const opened = after(
+			withGolds(copies(1001, 'blue-sidearm', wears), spares({ count: 29, bestWear: 0.5 })),
 			CASES_OPENED,
 		);
-		expect(waiting.state.permanent.spares.blue).toEqual({ count: 30, bestWear: 0.03 });
-		expect(waiting.events).toEqual([]);
+		expect(opened.events.filter(({ type }) => type === 'sparesExchanged')).toEqual([]);
+		expect(opened.state.permanent.inventory).toHaveLength(GOLDS.length);
+		expect(opened.state.permanent.spares.blue).toEqual({ count: 29 + 95, bestWear: 0.01 });
 
-		const more = after(
-			withGolds([copy(1, 'blue-sidearm', { wear: 0.4 })], spares({ count: 30, bestWear: 0.03 })),
-			CASES_OPENED,
+		let { state } = opened;
+		for (const left of [94, 64, 34, 4]) {
+			const result = run(state, {
+				type: 'exchangeSpares',
+				rarity: 'blue',
+				itemId: 'purple-blade',
+			});
+			if (!result.ok) throw new Error(result.reason);
+			state = result.state;
+			expect(state.permanent.spares.blue.count).toBe(left);
+		}
+		expect(state.permanent.inventory).toHaveLength(GOLDS.length + 4);
+		expect(run(state, { type: 'exchangeSpares', rarity: 'blue', itemId: 'purple-blade' })).toEqual(
+			refusal('too-expensive'),
 		);
-		const bought = copy(106, 'purple-primary', { wear: 0.03, origin: { kind: 'spares' } });
-		expect(more.events).toEqual([{ type: 'sparesExchanged', rarity: 'blue', copy: bought }]);
-		expect(find(more.state, 106)).toEqual(bought);
-		expect(slotIds(more.state, 'primary')).toContain(106);
-		expect(more.state.permanent.spares.blue).toEqual({ count: 1, bestWear: 0.4 });
+	});
+
+	it('lets the Coach choose for the weakest slot, only after an automatic ascension', () => {
+		const state = withGolds([], spares({ count: 61, bestWear: 0.03 }));
+		for (const event of [
+			CASES_OPENED,
+			{ type: 'recruitSigned', seat: 'entry' },
+			{ type: 'ascended', previousRun: state.run, renown: num(0) },
+		] satisfies GameEvent[]) {
+			expect(after(state, event).state.permanent.spares.blue.count).toBe(61);
+		}
+
+		const { state: next, events } = after(state, { type: 'autoAscended' });
+		expect(events).toMatchObject([
+			{ type: 'sparesExchanged', rarity: 'blue', copy: { id: 106, itemId: 'purple-primary' } },
+			{ type: 'sparesExchanged', rarity: 'blue', copy: { id: 107, itemId: 'purple-primary' } },
+		]);
+		expect(find(next, 106)?.wear).toBe(0.03);
+		expect(slotIds(next, 'primary')).toEqual(expect.arrayContaining([106, 107]));
+		expect(next.permanent.spares.blue.count).toBe(1);
+	});
+
+	it('leaves fewer than 30 alone after an automatic ascension', () => {
+		const state = withGolds([], spares({ count: 29, bestWear: 0.03 }));
+		expect(after(state, { type: 'autoAscended' }).state).toEqual(state);
 	});
 
 	it('gives the item that the player chooses', () => {

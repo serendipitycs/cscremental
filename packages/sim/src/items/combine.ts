@@ -137,19 +137,10 @@ function pinnedItemIds({ permanent }: GameState): Set<string> {
 	);
 }
 
-/**
- * Once 30 are waiting, the player can choose what to get. The Coach chooses when more come in,
- * because a save keeps only one best wear for each rarity.
- */
+/** They wait for the player to choose an item, however many come in. */
 function addSpare(state: GameState, rules: Rules, copy: OwnedCopy): GameState {
 	const { rarity } = rules.content.items.get(copy.itemId)!;
-	let next = state;
-	while (next.permanent.spares[rarity].count >= SPARES_PER_ITEM) {
-		const itemId = coachItem(next, rules.content, rarity);
-		if (itemId === null) break;
-		next = exchange(next, rules, rarity, itemId);
-	}
-	const { permanent } = next;
+	const { permanent } = state;
 	const { count, bestWear } = permanent.spares[rarity];
 	const added = {
 		// A copy counts as all the 1-star copies that went into it.
@@ -157,7 +148,7 @@ function addSpare(state: GameState, rules: Rules, copy: OwnedCopy): GameState {
 		bestWear: Math.min(bestWear, copy.wear),
 	};
 	return {
-		...next,
+		...state,
 		permanent: {
 			...permanent,
 			inventory: permanent.inventory.filter(({ id }) => id !== copy.id),
@@ -187,6 +178,20 @@ function coachItem(state: GameState, content: Content, rarity: Rarity): string |
 		.map((itemId) => ({ itemId, rank: rank(itemId) }))
 		.sort((a, b) => (a.rank === b.rank ? 0 : a.rank - b.rank));
 	return best?.itemId ?? null;
+}
+
+/** The Coach pays for everything he can, so that idle players keep improving. */
+export function exchangeAll(state: GameState, rules: Rules): GameState {
+	let next = state;
+	// Lowest first, because an item he gets can be a spare copy of its own rarity.
+	for (const rarity of RARITIES) {
+		while (next.permanent.spares[rarity].count >= SPARES_PER_ITEM) {
+			const itemId = coachItem(next, rules.content, rarity);
+			if (itemId === null) break;
+			next = settle(exchange(next, rules, rarity, itemId), rules);
+		}
+	}
+	return next;
 }
 
 /** Only for an item from `spareItems`, with enough spare copies. */

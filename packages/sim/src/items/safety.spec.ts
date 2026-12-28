@@ -103,7 +103,7 @@ const bestFive = ({ permanent }: GameState, slot: string) =>
 		.reduce((sum, power) => sum + power, 0);
 
 /** Plays at random, with far more locks, pins and mistakes than a real player. */
-function play(seed: string, steps: number) {
+function play(seed: string, steps: number, exchangesSpares: boolean) {
 	let rng = seedRng(seed);
 	const pick = (count: number) => {
 		const roll = nextUint32(rng);
@@ -113,6 +113,11 @@ function play(seed: string, steps: number) {
 	const any = <T>(list: readonly T[]): T => list[pick(list.length)]!;
 	const done = new Map<string, number>();
 	const count = (what: string) => done.set(what, (done.get(what) ?? 0) + 1);
+	const waiting = () =>
+		RARITIES.slice(0, -1).reduce(
+			(sum, rarity) => sum + Math.floor(state.permanent.spares[rarity].count / 30),
+			0,
+		);
 
 	let state = owning([copy(1, 'ghost'), copy(2, 'ghost'), copy(3, 'ghost')]);
 	const drops = content.cases.get('box')!.drops;
@@ -124,7 +129,7 @@ function play(seed: string, steps: number) {
 		// Now and then an id that nobody owns.
 		const id = () => (pick(20) === 0 ? 999_999 : any(inventory).id);
 		const fitting = inventory.filter(({ itemId }) => content.items.get(itemId)?.slot === slot);
-		switch (pick(9)) {
+		switch (pick(exchangesSpares ? 9 : 7)) {
 			case 0:
 				return { type: 'combineCopies', copyIds: [id(), id(), id()] };
 			case 1: {
@@ -166,8 +171,14 @@ function play(seed: string, steps: number) {
 
 	for (let step = 0; step < steps; step++) {
 		const before = state;
-		const what = pick(12);
-		if (what < 6) {
+		const what = pick(50) === 0 ? 'autoAscend' : pick(12);
+		if (what === 'autoAscend') {
+			const result = after(state, { type: 'autoAscended' });
+			state = result.state;
+			if (result.events.some(({ type }) => type === 'sparesExchanged')) count('Coach exchanges');
+			checkStep(before, state, result.events, []);
+			expect(waiting(), 'the Coach leaves no exchange waiting').toBe(0);
+		} else if (what < 6) {
 			run(randomCommand());
 		} else if (what < 9) {
 			let { permanent } = state;
@@ -182,6 +193,8 @@ function play(seed: string, steps: number) {
 			const result = after({ ...state, permanent }, { type: 'casesOpened', caseId: 'box', copies });
 			state = result.state;
 			result.events.forEach(({ type }) => count(type));
+			expect(result.events.some(({ type }) => type === 'sparesExchanged')).toBe(false);
+			if (waiting() > 1) count('several exchanges waiting');
 			checkStep(before, state, result.events, copies);
 			expect(
 				itemPower(state, content).gte(itemPower(before, content).mul(1 - 1e-9)),
@@ -226,7 +239,7 @@ describe('the collection', () => {
 	it('never loses, duplicates or misuses a copy, whatever happens', () => {
 		const done = new Map<string, number>();
 		for (let seed = 0; seed < 12; seed++) {
-			for (const [what, times] of play(`safety-${seed}`, 250).done) {
+			for (const [what, times] of play(`safety-${seed}`, 250, seed % 2 === 0).done) {
 				done.set(what, (done.get(what) ?? 0) + times);
 			}
 		}
@@ -239,7 +252,8 @@ describe('the collection', () => {
 			'setSlotPinned done',
 			'exchangeSpares done',
 			'copyUpgraded',
-			'sparesExchanged',
+			'several exchanges waiting',
+			'Coach exchanges',
 		]) {
 			expect(done.get(what) ?? 0, what).toBeGreaterThan(5);
 		}

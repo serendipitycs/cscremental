@@ -12,7 +12,7 @@ import {
 	type SlotId,
 } from '../state.ts';
 import { ownedNodes } from '../tree/index.ts';
-import { combine, exchange, settle, spareItems } from './combine.ts';
+import { combine, exchange, exchangeAll, settle, spareItems } from './combine.ts';
 import { equippedIds, equipSeats } from './equip.ts';
 import { MAX_STARS, SPARES_PER_ITEM, START_SLOTS } from './numbers.ts';
 import { copiesById, equippedCopy, seatPower, seatRarity } from './power.ts';
@@ -60,7 +60,7 @@ export type ItemEvent =
 			readonly copy: OwnedCopy;
 	  }
 	| {
-			/** By the player, or by the Coach when more spare copies come in. */
+			/** By the player, or by the Coach right after an automatic ascension. */
 			readonly type: 'sparesExchanged';
 			/** Of the spare copies. */
 			readonly rarity: Rarity;
@@ -148,6 +148,7 @@ export const itemRules: FeatureRules<ItemCommand> = {
 
 	onEvent: (state, event, rules) => {
 		if (event.type === 'casesOpened') return settle(state, rules);
+		if (event.type === 'autoAscended') return exchangeAll(state, rules);
 		// The ranks and favourite slots decide who gets which copy.
 		if (event.type === 'recruitSigned' || event.type === 'rankReached') {
 			return equipSeats(state, rules.content, SEATS);
