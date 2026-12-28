@@ -1,13 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as cases from '../cases/index.ts';
 import * as circuits from '../circuits/index.ts';
-import type { Command } from '../commands.ts';
+import { applyCommand, type Command } from '../commands.ts';
 import { content } from '../content.fixture.ts';
 import { num } from '../num.ts';
+import { aimUpgradePrice } from '../range/index.ts';
 import type { Rules } from '../rules.ts';
 import { samples } from '../samples.fixture.ts';
 import type { GameState, PermanentState, RunState } from '../state.ts';
 import { trainingPrice } from '../team/index.ts';
+import { advance } from '../tick.ts';
+import { TICKS_PER_SECOND } from '../time.ts';
 import { coachRules } from './coach.ts';
 import { nextCup } from './index.ts';
 
@@ -102,7 +105,8 @@ function watch(state: GameState, refuse: (command: Command) => boolean = () => f
 			}
 			if (command.type === 'buyAimUpgrade') {
 				const level = (upgradeLevels[command.aimUpgradeId] ?? 0) + 1;
-				return pay(before, 0, {
+				const upgrade = content.aimUpgrades.get(command.aimUpgradeId)!;
+				return pay(before, aimUpgradePrice(before, upgrade), {
 					upgradeLevels: { ...upgradeLevels, [command.aimUpgradeId]: level },
 				});
 			}
@@ -182,15 +186,64 @@ describe('entering cups', () => {
 
 describe('aim upgrades', () => {
 	const buy = { type: 'buyAimUpgrade', aimUpgradeId: 'hit-pay' };
+	const nobody = { entry: null, support: null, rifler: null, sniper: null, leader: null };
+	const isIn = { seat: 'leader', isIn: true } as const;
 
-	it('buys them only while the player shoots, unless they cost almost nothing', () => {
-		const run = { money: num(3e5), upgradeLevels: { ...maxedAim, 'hit-pay': 26 } };
-		const nobody = { entry: null, support: null, rifler: null, sniper: null, leader: null };
-		const alone = { ...run, recruits: nobody, player: { seat: 'leader', isIn: true } } as const;
+	/** `focus` is how full the bar is. */
+	const shooting = (run: Partial<RunState>, focus: number): GameState => {
 		const { range } = samples.fullTeam.session;
-		const shooting = { range: { ...range, ticksSinceShot: 0 } };
-		expect(watch(coached({ run: alone, session: shooting }))).toContainEqual(buy);
-		expect(watch(coached({ run: alone }))).toEqual([]);
+		const session = { range: { ...range, ticksSinceShot: 0, focus } };
+		return coached({ run: { player: isIn, ...run }, session });
+	};
+	/** A new run, while the player still chooses recruits. */
+	const early = (hitPay: number) =>
+		shooting(
+			{ recruits: nobody, cupsWon: 0, upgradeLevels: { ...maxedAim, 'hit-pay': hitPay } },
+			0,
+		);
+	/** A well trained team, whose Focus income is far above what the hits are worth. */
+	const late = (hitPay: number, focus = 1) =>
+		shooting({ money: num(1e11), upgradeLevels: { ...maxedAim, 'hit-pay': hitPay } }, focus);
+
+	/** What the hits of one minute really pay, with two body hits per second. */
+	const playMinute = (start: GameState) => {
+		let state: GameState = { ...start, permanent: { ...start.permanent, coachUnlocked: false } };
+		let paid = num(0);
+		for (let tick = 0; tick < 60 * TICKS_PER_SECOND; tick++) {
+			state = advance(state, content, 1).state;
+			const target = state.session.range.targets[0];
+			if (!target || tick % 5 !== 0) continue;
+			const shot = applyCommand(state, content, { type: 'shoot', aim: target.body });
+			if (!shot.ok) throw new Error(shot.reason);
+			state = shot.state;
+			for (const event of shot.events) {
+				if (event.type === 'targetHit') paid = paid.add(event.pay);
+			}
+		}
+		return paid.toNumber();
+	};
+
+	it('buys them early in a run, when better hits really pay more', () => {
+		expect(playMinute(early(11))).toBeGreaterThan(playMinute(early(10)) * 1.3);
+		expect(watch(early(10))).toContainEqual(buy);
+	});
+
+	it('leaves them late in a run, when hits pay nothing', () => {
+		expect(playMinute(late(36))).toBe(0);
+		expect(playMinute(late(37))).toBe(0);
+		const commands = watch(late(36));
+		expect(commands).not.toContainEqual(buy);
+		expect(typesOf(commands)).toEqual(['train']);
+	});
+
+	it('leaves them even when they are cheap or the Focus bar is still low', () => {
+		expect(watch(late(0))).not.toContainEqual(buy);
+		expect(watch(late(36, 0))).not.toContainEqual(buy);
+	});
+
+	it('leaves them while nobody shoots', () => {
+		const run = { recruits: nobody, player: isIn, upgradeLevels: { ...maxedAim, 'hit-pay': 10 } };
+		expect(watch(coached({ run }))).toEqual([]);
 	});
 
 	it('gets the range ready in a new run, in the order the upgrades need', () => {
