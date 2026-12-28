@@ -1,5 +1,5 @@
 import type { Content, Rarity } from '@cscremental/content';
-import { rankOf, RANKS } from '../recruits/index.ts';
+import { joiningCaliber, rankOf } from '../recruits/caliber.ts';
 import { RARITIES, type GameState, type OwnedCopy, type SeatId, type SlotId } from '../state.ts';
 import { BASE_BONUS, FAVOURITE_BONUS, RARITY_STEP, STAR_STEP, WEAR_BONUS } from './numbers.ts';
 
@@ -24,12 +24,12 @@ export function powerOf(rarity: number, stars: number, wear: number): number {
 /**
  * The best rarity that a seat uses at full strength, or null while nobody plays there. A recruit on
  * the bench still counts, so subbing in never lowers income. A player whose seat has no recruit yet
- * counts as a Rookie, so signing one there never lowers it either.
+ * has the rank a new recruit would get, so signing one never lowers it either.
  */
 export function seatRarity({ run }: GameState, seat: SeatId): Rarity | null {
 	const recruit = run.recruits[seat];
 	if (recruit) return rankOf(recruit.caliber).rarity;
-	return run.player.isIn && run.player.seat === seat ? RANKS[0].rarity : null;
+	return run.player.isIn && run.player.seat === seat ? rankOf(joiningCaliber(run)).rarity : null;
 }
 
 /** How much more items count because the recruit of a seat likes the slot, or 1. */

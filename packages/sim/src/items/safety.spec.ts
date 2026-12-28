@@ -128,7 +128,7 @@ function play(seed: string, steps: number) {
 			case 0:
 				return { type: 'combineCopies', copyIds: [id(), id(), id()] };
 			case 1: {
-				const first = any([...inventory.slice(-3), any(inventory)]);
+				const first = any(inventory);
 				const same = inventory.filter((c) => c.itemId === first.itemId && c.stars === first.stars);
 				return { type: 'combineCopies', copyIds: [first.id, any(same).id, any(same).id] };
 			}
@@ -155,16 +155,20 @@ function play(seed: string, steps: number) {
 		}
 	};
 
+	const run = (command: ItemCommand) => {
+		const before = state;
+		const result = applyCommand(state, content, command);
+		count(`${command.type} ${result.ok ? 'done' : 'refused'}`);
+		if (!result.ok) return;
+		state = result.state;
+		checkStep(before, state, result.events, [], command);
+	};
+
 	for (let step = 0; step < steps; step++) {
 		const before = state;
 		const what = pick(12);
 		if (what < 6) {
-			const command = randomCommand();
-			const result = applyCommand(state, content, command);
-			count(`${command.type} ${result.ok ? 'done' : 'refused'}`);
-			if (!result.ok) continue;
-			state = result.state;
-			checkStep(before, state, result.events, [], command);
+			run(randomCommand());
 		} else if (what < 9) {
 			let { permanent } = state;
 			for (let opened = pick(30); opened >= 0; opened--) {
@@ -192,6 +196,8 @@ function play(seed: string, steps: number) {
 				const inventory = permanent.inventory.with(-1, { ...permanent.inventory.at(-1)!, locked });
 				state = { ...state, permanent: { ...permanent, inventory } };
 			}
+			const [a, b, c] = state.permanent.inventory.slice(-3).map(({ id }) => id);
+			run({ type: 'combineCopies', copyIds: [a!, b!, c!] });
 		} else {
 			// A new team, or new ranks, slots from the tree and a player who subs in.
 			const recruits = Object.fromEntries(

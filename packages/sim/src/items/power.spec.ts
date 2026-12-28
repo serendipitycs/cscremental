@@ -104,18 +104,19 @@ describe('item power', () => {
 		expect(copyPowerInSeat(withEntry(1500, 'sidearm'), content, loose, 'entry')).toBeCloseTo(78);
 	});
 
-	it('counts nothing for a seat without anyone, and a Rookie for a player without a recruit', () => {
+	it('counts nothing for a seat without anyone, and the team rank for a player without a recruit', () => {
 		const base = equip(owning([copy(1, 'gold-sidearm', { wear: 1 })]), 'sidearm', [1]);
-		const alone = (isIn: boolean): GameState => ({
+		const alone = (isIn: boolean, caliber = LEGEND): GameState => ({
 			...base,
 			run: {
 				...base.run,
-				recruits: { ...team(), entry: null },
+				recruits: { ...team(caliber), entry: null },
 				player: { seat: 'entry', isIn },
 			},
 		});
 		expect(seatPower(alone(false), content, 'entry', 'sidearm')).toBe(1);
-		expect(seatPower(alone(true), content, 'entry', 'sidearm')).toBe(1.25);
+		expect(seatPower(alone(true), content, 'entry', 'sidearm')).toBe(65);
+		expect(seatPower(alone(true, 1100), content, 'entry', 'sidearm')).toBe(2);
 	});
 
 	it('stays the same when the player subs in', () => {
