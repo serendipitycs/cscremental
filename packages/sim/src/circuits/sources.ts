@@ -73,31 +73,40 @@ export function sourceIncome(state: GameState, content: Content): Num {
 const incomeOfSources =
 	(content: Content) =>
 	(levels: readonly SourceLevel[]): Num =>
-		levels.reduce((sum, [circuit, level]) => {
-			if (level === 0) return sum;
-			const incomePerLevel = sourceIncomePerLevel(content, circuit);
-			return sum.add(incomeAtLevel({ incomePerLevel, milestones: SOURCES.milestones }, level));
-		}, num(0));
-
-/** Only content and the circuit decide it, and every purchase the Coach considers needs all of them. */
-const incomesPerLevel = new WeakMap<Content, Map<number, Num>>();
-
-function sourceIncomePerLevel(content: Content, circuit: number): Num {
-	const known = incomesPerLevel.get(content) ?? new Map<number, Num>();
-	incomesPerLevel.set(content, known);
-	let income = known.get(circuit);
-	if (!income) {
-		const cupBonus = [...content.cups.values()].reduce(
-			(product, { incomeMultiplier }) => product * incomeMultiplier,
-			1,
+		levels.reduce(
+			(sum, [circuit, level]) => sum.add(incomeOfSource(content, circuit, level)),
+			num(0),
 		);
-		const first = circuitFee(content, 1)
-			?.mul(SOURCES.feeShare)
-			.div(SOURCES.paybackSeconds * cupBonus);
-		income = first?.mul(num(CIRCUITS.incomeGrowth).pow(circuit - 1)) ?? num(0);
-		known.set(circuit, income);
+
+/**
+ * What each level of each source earns, by circuit and then by level. Only content decides it, and for
+ * every purchase that the Coach considers, all sources are added up again.
+ */
+const knownIncomes = new WeakMap<Content, Map<number, Map<number, Num>>>();
+
+function incomeOfSource(content: Content, circuit: number, level: number): Num {
+	const circuits = knownIncomes.get(content) ?? new Map<number, Map<number, Num>>();
+	knownIncomes.set(content, circuits);
+	const levels = circuits.get(circuit) ?? new Map<number, Num>();
+	circuits.set(circuit, levels);
+	let income = levels.get(level);
+	if (!income) {
+		const incomePerLevel = incomePerSourceLevel(content, circuit);
+		income = incomeAtLevel({ incomePerLevel, milestones: SOURCES.milestones }, level);
+		levels.set(level, income);
 	}
 	return income;
+}
+
+function incomePerSourceLevel(content: Content, circuit: number): Num {
+	const cupBonus = [...content.cups.values()].reduce(
+		(product, { incomeMultiplier }) => product * incomeMultiplier,
+		1,
+	);
+	const first = circuitFee(content, 1)
+		?.mul(SOURCES.feeShare)
+		.div(SOURCES.paybackSeconds * cupBonus);
+	return first?.mul(num(CIRCUITS.incomeGrowth).pow(circuit - 1)) ?? num(0);
 }
 
 /** A circuit and the level of its source. */
