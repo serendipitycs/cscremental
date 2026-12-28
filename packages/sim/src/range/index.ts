@@ -39,7 +39,7 @@ export type RangeEvent =
 			readonly type: 'targetHit';
 			readonly targetId: number;
 			readonly zone: 'body' | 'head';
-			/** The plate or pair that this hit finished. That fills Focus like a headshot. */
+			/** The plate or pair that this hit finished, which fills extra Focus. */
 			readonly completes: 'plate' | 'pair' | null;
 			/** What the hit really paid. 0 once the Focus bar pays more than the hits do. */
 			readonly pay: Num;

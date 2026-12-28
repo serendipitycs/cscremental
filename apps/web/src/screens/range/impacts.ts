@@ -15,7 +15,7 @@ export type Impact =
 	| {
 			readonly kind: 'hit';
 			readonly at: Point;
-			/** `head` also when a body hit counted as a headshot. */
+			/** `head` also for a hit that finished a plate or a pair. */
 			readonly zone: 'body' | 'head';
 			readonly reward: Reward;
 			readonly target: Target;

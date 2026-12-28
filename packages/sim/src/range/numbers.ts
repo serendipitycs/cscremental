@@ -22,6 +22,11 @@ export const RANGE = {
 	/** What a body hit without a streak adds to the Focus bar. Pay and Focus get the same bonuses. */
 	focusPerHit: 0.025,
 	/**
+	 * What the last hit on a plate fills, in body hits. With only a headshot's worth, plates would fill
+	 * less than the standard targets they replace, because they have no head to aim for.
+	 */
+	plateLastHit: 3,
+	/**
 	 * What a full bar loses per second. A half full bar loses a quarter of it, because the loss follows
 	 * the square of the bar. That gives the levels of the pacing model: about 50% for a beginner, 80%
 	 * for a typical player and a full bar for an expert.

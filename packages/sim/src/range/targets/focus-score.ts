@@ -6,7 +6,7 @@ import type { Target } from '../state.ts';
 export interface FocusScore {
 	/** What the hit fills, counted in body hits. */
 	readonly score: number;
-	/** What the hit finished. That makes it count as a headshot, wherever it landed. */
+	/** What the hit finished. That fills extra Focus, wherever the hit landed. */
 	readonly completes: 'plate' | 'pair' | null;
 	/** For the other half of a pair, if this was the first hit of the two. */
 	readonly partnerHit: Target['partnerHit'];
@@ -28,7 +28,7 @@ export function focusScore(
 	const score = zone === 'head' ? asHeadshot : streakBonus;
 
 	if (type?.id === 'plate' && target.hitsLeft <= 1) {
-		return { score: asHeadshot, completes: 'plate', partnerHit: null };
+		return { score: RANGE.plateLastHit * streakBonus, completes: 'plate', partnerHit: null };
 	}
 	if (type?.id === 'pair') {
 		if (target.partnerHit) {

@@ -136,7 +136,7 @@ describe('a plate', () => {
 		expect(plate?.lifeTicks).toBe(targets.get('standard')!.seconds * 2 * 10);
 	});
 
-	it('fills like two body hits and a headshot, but pays like three body hits', () => {
+	it('fills three times as much with the last hit, but pays like three body hits', () => {
 		const targets = only('plate').session.range.targets.map((one) => ({ ...one, hitsLeft: 3 }));
 		let state = only('plate', { targets });
 		const hits: Hit[] = [];
@@ -150,7 +150,7 @@ describe('a plate', () => {
 		expect(hits.map(({ focusGain }) => focusGain / 0.025)).toEqual([
 			expect.closeTo(1),
 			expect.closeTo(1),
-			expect.closeTo(2),
+			expect.closeTo(3),
 		]);
 		expect(hits.map(({ pay }) => pay.toNumber())).toEqual([1, 1, 1]);
 		expect(state.session.range.targets).toEqual([]);
