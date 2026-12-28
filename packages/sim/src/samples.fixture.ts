@@ -70,6 +70,7 @@ const target = (id: number, change: Partial<Target> & Pick<Target, 'body'>): Tar
 	lifeTicks: 20,
 	hitsLeft: 1,
 	partnerId: null,
+	partnerHit: null,
 	...change,
 });
 

@@ -27,8 +27,11 @@ export type RangeCommand =
 	 */
 	| { readonly type: 'holdFire'; readonly aim: Aim | null }
 	| { readonly type: 'reload' }
-	/** The range screen sends this when it opens and when the player switches. */
-	| { readonly type: 'setAimMode'; readonly mode: AimMode }
+	/**
+	 * The range screen sends this when it opens and when the player switches. `isTouch` only matters
+	 * for five lanes, which work with keys and with taps.
+	 */
+	| { readonly type: 'setAimMode'; readonly mode: AimMode; readonly isTouch?: boolean }
 	| { readonly type: 'buyAimUpgrade'; readonly aimUpgradeId: string };
 
 export type RangeEvent =
@@ -36,6 +39,8 @@ export type RangeEvent =
 			readonly type: 'targetHit';
 			readonly targetId: number;
 			readonly zone: 'body' | 'head';
+			/** The plate or pair that this hit finished, which fills extra Focus. */
+			readonly completes: 'plate' | 'pair' | null;
 			/** What the hit really paid. 0 once the Focus bar pays more than the hits do. */
 			readonly pay: Num;
 			/** After this hit. */
@@ -54,10 +59,11 @@ export const rangeRules: FeatureRules<RangeCommand> = {
 		holdFire: (state, { aim }, { content }) => holdFire(state, aim, content),
 		reload: (state, _, { content }) => reload(state, content),
 
-		setAimMode: (state, { mode }) => {
+		setAimMode: (state, { mode, isTouch = false }) => {
 			const { range } = state.session;
-			const targets = mode === range.mode ? range.targets : [];
-			return withRange(state, { mode, targets, heldAim: null });
+			const device = { isTouch: mode === 'touch' || (mode === 'lanes' && isTouch) };
+			if (mode === range.mode) return withRange(state, device);
+			return withRange(state, { ...device, mode, targets: [], heldAim: null });
 		},
 
 		buyAimUpgrade: (state, { aimUpgradeId }, { content }) => {

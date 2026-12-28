@@ -28,14 +28,18 @@ const PLAYERS = {
 } as const;
 
 /** Plays for 20 minutes and returns the average Focus bar, without the first minute. */
-function averageFocus({ shotsPerSecond, accuracy, headshots, active }: Player): number {
+function averageFocus(
+	{ shotsPerSecond, accuracy, headshots, active }: Player,
+	treeLevels: Record<string, number> = {},
+): number {
 	let rng = seedRng('player');
 	const chance = (share: number) => {
 		const roll = nextUint32(rng);
 		rng = roll.rng;
 		return roll.value / 2 ** 32 < share;
 	};
-	let state: GameState = withRange(aiming, { targets: [], streak: 0, focus: 0 });
+	const permanent = { ...aiming.permanent, treeLevels };
+	let state: GameState = withRange({ ...aiming, permanent }, { targets: [], streak: 0, focus: 0 });
 	let shotsDue = 0;
 	let sum = 0;
 	for (let tick = 0; tick < 12_000; tick++) {
@@ -46,7 +50,7 @@ function averageFocus({ shotsPerSecond, accuracy, headshots, active }: Player): 
 		const target = state.session.range.targets[0];
 		if (shotsDue < 1 || !target) continue;
 		shotsDue--;
-		const zone = chance(headshots) ? target.head!.center : target.body;
+		const zone = (chance(headshots) && target.head?.center) || target.body;
 		const aim = chance(accuracy) ? zone : { x: 0, y: 0 };
 		const result = applyCommand(state, content, { type: 'shoot', aim });
 		if (result.ok) state = result.state;
@@ -59,6 +63,12 @@ describe('the Focus bar', () => {
 		expect(Math.abs(averageFocus(PLAYERS.beginner) - 0.5)).toBeLessThan(0.05);
 		expect(Math.abs(averageFocus(PLAYERS.typical) - 0.8)).toBeLessThan(0.05);
 		expect(averageFocus(PLAYERS.expert)).toBeGreaterThan(0.95);
+	});
+
+	it('fills more with only plates than without them, for beginner and typical players', () => {
+		for (const player of [PLAYERS.beginner, PLAYERS.typical]) {
+			expect(averageFocus(player, { plates: 1 })).toBeGreaterThan(averageFocus(player));
+		}
 	});
 
 	it('fills twice as much for a headshot and never beyond full', () => {

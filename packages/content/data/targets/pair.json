@@ -1,0 +1,11 @@
+{
+	"id": "pair",
+	"name": "Pair",
+	"description": "Two targets at once. Hit both quickly, and both fill Focus like headshots.",
+	"seconds": 2,
+	"bodyRadius": 7,
+	"headRadius": 3,
+	"share": 0.16,
+	"windowSeconds": 1,
+	"touchWindowSeconds": 1.5
+}
