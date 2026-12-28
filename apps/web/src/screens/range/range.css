@@ -341,7 +341,7 @@
 
 .range-status {
 	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
+	grid-template-columns: repeat(auto-fit, minmax(min(11.75rem, 100%), 1fr));
 	align-items: center;
 	gap: 0.875rem 1.5rem;
 }
