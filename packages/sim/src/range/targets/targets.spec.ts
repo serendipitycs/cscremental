@@ -194,8 +194,25 @@ describe('a pair', () => {
 	});
 
 	it('allows half a second more on touch screens', () => {
-		expect(bothHits(15, { mode: 'touch' }).completes).toBe('pair');
-		expect(bothHits(16, { mode: 'touch' }).completes).toBeNull();
+		expect(bothHits(15, { mode: 'touch', isTouch: true }).completes).toBe('pair');
+		expect(bothHits(16, { mode: 'touch', isTouch: true }).completes).toBeNull();
+	});
+
+	it.each([
+		[true, 15],
+		[false, 10],
+	])('allows as long in five lanes as the device does, with touch: %s', (isTouch, ticks) => {
+		const set = applyCommand(start, content, { type: 'setAimMode', mode: 'lanes', isTouch });
+		if (!set.ok) throw new Error(set.reason);
+		const { mode, isTouch: taps } = set.state.session.range;
+		const targets = only('pair').session.range.targets.map((one, lane) => ({ ...one, lane }));
+		const completes = (wait: number) => {
+			const long = targets.map((one) => ({ ...one, head: null, lifeTicks: 100 }));
+			const first = shoot(only('pair', { mode, isTouch: taps, targets: long }), { lane: 0 });
+			return shoot(advance(first.state, content, wait).state, { lane: 1 }).hit!.completes;
+		};
+		expect(completes(ticks)).toBe('pair');
+		expect(completes(ticks + 1)).toBeNull();
 	});
 
 	it('fills no more for heads, and nothing extra for one half', () => {

@@ -88,4 +88,15 @@ test.describe('on a phone', () => {
 		await expect(page.locator('[data-target] .target-runner')).toHaveCount(0);
 		await expect(page.getByTestId('range-stage')).toContainText('+');
 	});
+
+	test('has 1.5 seconds for a pair in five lanes too', async ({ page }) => {
+		await openRange(page);
+		await page.getByRole('radio', { name: 'Five lanes' }).check();
+		await waitForTarget(page, '.target-pair');
+		const [first, second] = await centersOf(page, '.target-pair .target-body');
+		await page.touchscreen.tap(first!.x, first!.y);
+		await page.clock.runFor(1400);
+		await page.touchscreen.tap(second!.x, second!.y);
+		await expect(page.getByTestId('range-stage')).toContainText('Pair');
+	});
 });

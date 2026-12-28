@@ -47,6 +47,8 @@ export interface RangeState {
 	/** Its own generator, so that aiming never changes what cases drop. */
 	readonly rng: RngState;
 	readonly mode: AimMode;
+	/** The player taps, which five lanes allows too. Taps get more time for a pair. */
+	readonly isTouch: boolean;
 	readonly targets: readonly Target[];
 	readonly nextTargetId: number;
 	/** The type that comes next, if it is already rolled and waits for room. */
@@ -78,6 +80,7 @@ export function createRangeState(savedRng: RngState): RangeState {
 	return {
 		rng: seedRng(`range ${savedRng.join(' ')}`),
 		mode: 'mouse',
+		isTouch: false,
 		targets: [],
 		nextTargetId: 1,
 		nextType: null,

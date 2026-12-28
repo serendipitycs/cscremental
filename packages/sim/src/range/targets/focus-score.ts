@@ -1,7 +1,7 @@
 import type { Content } from '@cscremental/content';
 import { TICKS_PER_SECOND } from '../../time.ts';
 import { RANGE } from '../numbers.ts';
-import type { AimMode, Target } from '../state.ts';
+import type { Target } from '../state.ts';
 
 export interface FocusScore {
 	/** What the hit fills, counted in body hits. */
@@ -20,7 +20,7 @@ export function focusScore(
 	target: Target,
 	zone: 'body' | 'head',
 	streakBonus: number,
-	mode: AimMode,
+	isTouch: boolean,
 	content: Content,
 ): FocusScore {
 	const type = content.targets.get(target.type);
@@ -35,7 +35,7 @@ export function focusScore(
 			const { missingScore } = target.partnerHit;
 			return { score: asHeadshot + missingScore, completes: 'pair', partnerHit: null };
 		}
-		const seconds = mode === 'touch' ? type.touchWindowSeconds : type.windowSeconds;
+		const seconds = isTouch ? type.touchWindowSeconds : type.windowSeconds;
 		const ticksLeft = Math.round(seconds * TICKS_PER_SECOND);
 		return {
 			score,

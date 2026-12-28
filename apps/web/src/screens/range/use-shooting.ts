@@ -53,15 +53,16 @@ export function useShooting({ snapshot, content, dispatch }: ScreenProps) {
 	}
 
 	function setMode(mode: AimMode) {
-		if (mode === range.mode) return;
-		releaseAll();
-		dispatch({ type: 'setAimMode', mode });
+		const isTouch = (pointerMode.current ?? devicePointer()) === 'touch';
+		if (mode === range.mode && isTouch === range.isTouch) return;
+		if (mode !== range.mode) releaseAll();
+		dispatch({ type: 'setAimMode', mode, isTouch });
 	}
 
 	/** Some devices have both a mouse and a touch screen, so this follows the one in use. */
 	function follow(event: PointerEvent) {
 		pointerMode.current = event.pointerType === 'touch' ? 'touch' : 'mouse';
-		if (range.mode !== 'lanes') setMode(pointerMode.current);
+		setMode(range.mode === 'lanes' ? 'lanes' : pointerMode.current);
 	}
 
 	function setLanes(lanes: boolean) {

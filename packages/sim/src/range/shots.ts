@@ -53,7 +53,7 @@ export function fire(state: GameState, aim: Aim, { content, emit }: Rules): Game
 		target,
 		zone,
 		streakBonus,
-		range.mode,
+		range.isTouch,
 		content,
 	);
 	const streak = Math.min(range.streak + 1, RANGE.maxStreak);
