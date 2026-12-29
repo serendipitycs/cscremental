@@ -1,7 +1,7 @@
 import type { Content } from '@cscremental/content';
 import { incomeMultiplier } from '../income.ts';
 import type { Num } from '../num.ts';
-import { RANKS, rankOf } from '../recruits/index.ts';
+import { isTopTeam } from '../recruits/index.ts';
 import type { Rules } from '../rules.ts';
 import { countOf, SEATS, type GameState } from '../state.ts';
 import { CIRCUITS, PLACEMENT } from './numbers.ts';
@@ -18,18 +18,13 @@ export function circuitsGained(multiplier: Num): number {
  * for a team that is too weak to skip the first cups, or that isn't complete.
  */
 export function placementCircuit(state: GameState, content: Content): number {
-	const ranks = SEATS.map((seat) => {
-		const recruit = state.run.recruits[seat];
-		return recruit && rankOf(recruit.caliber);
-	});
-	if (ranks.includes(null)) return 1;
+	if (SEATS.some((seat) => state.run.recruits[seat] === null)) return 1;
 
 	// The tiny addition keeps rounding in `log10` from costing a circuit.
 	const power = Math.floor(circuitsGained(incomeMultiplier(state, content)) + 1e-9);
 	if (power < PLACEMENT.minPower) return 1;
-	const isTopTeam = ranks.every((rank) => rank === RANKS.at(-1));
 	// A team without any power matches Circuit 2, the first with prices that follow the formula.
-	return Math.max(2, 2 + power - (isTopTeam ? PLACEMENT.topRank : PLACEMENT.climbing));
+	return Math.max(2, 2 + power - (isTopTeam(state.run) ? PLACEMENT.topRank : PLACEMENT.climbing));
 }
 
 /**

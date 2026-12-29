@@ -16,7 +16,7 @@ import { caliberAfterCup, joiningCaliber, rankOf } from './caliber.ts';
 import { SUB_OUT_SECONDS, type Rank } from './numbers.ts';
 import { coachPick, fillOffers } from './offers.ts';
 
-export { cupsUntilRank, joiningCaliber, rankOf } from './caliber.ts';
+export { cupsUntilRank, isTopTeam, joiningCaliber, rankOf } from './caliber.ts';
 export { OFFERS_PER_SEAT, RANKS, START_CALIBER, type Rank } from './numbers.ts';
 export { coachPick } from './offers.ts';
 

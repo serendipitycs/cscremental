@@ -4,6 +4,7 @@ import {
 	canAscend,
 	completedCircuit,
 	fullRenownOnAscend,
+	isTopTeam,
 	nextCup,
 	renownBuildUp,
 	renownOnAscend,
@@ -126,6 +127,22 @@ export function payoutProgress(state: GameState): PayoutProgress | null {
 		startsIn: ticksUntilStart > 0 ? wait(ticksUntilStart) : null,
 		fullIn: wait(ticksUntilFull),
 	};
+}
+
+/**
+ * Whether staying in this run slows down a player who keeps playing. The first run pays in full from
+ * its start, so a full payout says nothing there. Before the team has the last rank, most of what the
+ * run brings is still ahead. A running Tour cup is a reason to stay, because ascending ends it
+ * without a win.
+ */
+export function isTimeToAscend(state: GameState, content: Content): boolean {
+	return (
+		state.permanent.ascensions > 0 &&
+		state.run.tourCup === null &&
+		isTopTeam(state.run) &&
+		canAscend(state, content) &&
+		payoutProgress(state) === null
+	);
 }
 
 /**

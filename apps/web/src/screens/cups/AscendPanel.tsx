@@ -9,7 +9,7 @@ import {
 } from '@cscremental/sim';
 import { Meter } from '../../ui/Meter.tsx';
 import { useFormat } from '../../ui/use-format.ts';
-import { missingForAscension, payoutProgress } from './ascension.ts';
+import { isTimeToAscend, missingForAscension, payoutProgress } from './ascension.ts';
 
 interface Props {
 	state: GameState;
@@ -40,6 +40,10 @@ export function AscendPanel({ state, content, onAscend }: Props) {
 				<h2 id="cups-ascend-title">Ascension</h2>
 				{renown.gt(0) && <p className="muted number">{whole(renown)} Renown</p>}
 			</header>
+			<p className="cups-notice" role="status">
+				{isTimeToAscend(state, content) &&
+					'The Renown payout is full. If you check in every minute or so, ascending now is faster than staying in this run.'}
+			</p>
 			{mayAscend ? (
 				<>
 					{pays.gt(0) ? (

@@ -1,5 +1,12 @@
 import { formatNum, formatWhole } from '@cscremental/format';
-import { applyCommand, TICKS_PER_SECOND, type GameState, type RunState } from '@cscremental/sim';
+import {
+	applyCommand,
+	RANKS,
+	RENOWN_BUILD_UP,
+	TICKS_PER_SECOND,
+	type GameState,
+	type RunState,
+} from '@cscremental/sim';
 import { sampleContent as content, samples } from '@cscremental/sim/samples';
 import { tourContent } from '@cscremental/sim/tour-samples';
 import { describe, expect, it } from 'vitest';
@@ -7,6 +14,7 @@ import {
 	ascensionSummary,
 	firstAscensionOpens,
 	isConfirmingAscension,
+	isTimeToAscend,
 	missingForAscension,
 	payoutProgress,
 } from './ascension.ts';
@@ -84,6 +92,55 @@ describe('payoutProgress', () => {
 
 	it('says nothing in the first run', () => {
 		expect(payoutProgress(samples.readyToAscend)).toBeNull();
+	});
+});
+
+describe('isTimeToAscend', () => {
+	const fullTick = RENOWN_BUILD_UP.fullSeconds * TICKS_PER_SECOND;
+	const LEGEND = RANKS.at(-1)!.caliber;
+	const teamAt = (caliber: number): RunState['recruits'] =>
+		Object.fromEntries(
+			Object.entries(samples.lateGame.run.recruits).map(([seat, recruit]) => [
+				seat,
+				recruit && { ...recruit, caliber },
+			]),
+		) as RunState['recruits'];
+	const full = withRun(samples.lateGame, { tick: fullTick, recruits: teamAt(LEGEND) });
+
+	it('starts when the payout is full', () => {
+		expect(isTimeToAscend(withRun(full, { tick: fullTick - 1 }), content)).toBe(false);
+		expect(isTimeToAscend(full, content)).toBe(true);
+		expect(isTimeToAscend(withRun(full, { tick: 10 * fullTick }), content)).toBe(true);
+	});
+
+	it('waits until everyone has the last rank', () => {
+		const { leader } = teamAt(LEGEND - 1);
+		const climbing = { ...full.run.recruits, leader };
+		expect(isTimeToAscend(withRun(full, { recruits: climbing }), content)).toBe(false);
+		const incomplete = { ...full.run.recruits, leader: null };
+		expect(isTimeToAscend(withRun(full, { recruits: incomplete }), content)).toBe(false);
+	});
+
+	it('stays silent in the first run, however long it takes', () => {
+		expect(isTimeToAscend(samples.readyToAscend, content)).toBe(false);
+		expect(isTimeToAscend(withRun(samples.readyToAscend, { tick: 1 }), content)).toBe(false);
+	});
+
+	it('stays silent while the player can’t ascend yet', () => {
+		expect(isTimeToAscend(withRun(full, { cupsWon: 0 }), content)).toBe(false);
+		const repeatsFirstCircuit = { circuit: 1, startCircuit: 1, cupsWon: 3 };
+		expect(isTimeToAscend(withRun(full, repeatsFirstCircuit), content)).toBe(false);
+	});
+
+	it('stays silent while ascending would end a Tour cup without a win', () => {
+		const tourCup = { seasonId: 'harbor', elapsedTicks: 900 };
+		expect(isTimeToAscend(withRun(full, { tourCup }), content)).toBe(false);
+	});
+
+	it('ends with the run', () => {
+		const result = applyCommand(full, content, { type: 'ascend' });
+		if (!result.ok) throw new Error(result.reason);
+		expect(isTimeToAscend(result.state, content)).toBe(false);
 	});
 });
 

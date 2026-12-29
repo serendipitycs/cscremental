@@ -1,12 +1,12 @@
 import { num } from '@cscremental/sim';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { expectedIncome } from '../../game/recent-shooting.ts';
 import type { ScreenProps } from '../../ui/screens.ts';
 import { useFormat } from '../../ui/use-format.ts';
 import { AscendDialog } from './AscendDialog.tsx';
 import { AscendPanel } from './AscendPanel.tsx';
-import { isConfirmingAscension } from './ascension.ts';
+import { isConfirmingAscension, isTimeToAscend } from './ascension.ts';
 import { CoachPanel } from './CoachPanel.tsx';
 import { cupWonNews } from './cup-text.ts';
 import { CupsPanel } from './CupsPanel.tsx';
@@ -29,13 +29,16 @@ export function CupsScreen(props: ScreenProps) {
 
 	return (
 		<div className="cups-screen">
-			<p className="cups-news" role="status">
+			<p className="cups-notice cups-news" role="status">
 				{news}
 			</p>
 			<nav className="cups-jumps" aria-label="On this page">
-				<a href="#cups-goal-title">Goal</a>
-				<a href="#cups-list-title">Cups</a>
-				<a href="#cups-training-title">Training</a>
+				<Jump to="cups-goal-title">Goal</Jump>
+				<Jump to="cups-list-title">Cups</Jump>
+				<Jump to="cups-training-title">Training</Jump>
+				<Jump to="cups-ascend-title" isNew={isTimeToAscend(state, content)}>
+					{isTimeToAscend(state, content) ? 'Renown full' : 'Ascend'}
+				</Jump>
 			</nav>
 			<GoalPanel
 				state={state}
@@ -72,6 +75,23 @@ export function CupsScreen(props: ScreenProps) {
 				/>
 			)}
 		</div>
+	);
+}
+
+/** Goes to a heading further down. Not a link, because the hash of the address names the screen. */
+function Jump(props: { to: string; isNew?: boolean; children: ReactNode }) {
+	const { to, isNew = false, children } = props;
+	const jump = () => {
+		const heading = document.getElementById(to);
+		if (!heading) return;
+		heading.tabIndex = -1;
+		heading.focus({ preventScroll: true });
+		heading.scrollIntoView();
+	};
+	return (
+		<button type="button" className={isNew ? 'cups-jump-new' : undefined} onClick={jump}>
+			{children}
+		</button>
 	);
 }
 

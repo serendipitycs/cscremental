@@ -1,10 +1,18 @@
 import type { Content } from '@cscremental/content';
 import { modifiedNumber } from '../modifiers.ts';
-import type { GameState, RunState, SeatId } from '../state.ts';
+import { SEATS, type GameState, type RunState, type SeatId } from '../state.ts';
 import { ELO, RANKS, START_CALIBER, type Rank } from './numbers.ts';
 
 export function rankOf(caliber: number): Rank {
 	return RANKS.findLast((rank) => caliber >= rank.caliber) ?? RANKS[0];
+}
+
+/** Whether all five recruits are signed and have the last rank, so that nobody climbs any more. */
+export function isTopTeam({ recruits }: RunState): boolean {
+	return SEATS.every((seat) => {
+		const recruit = recruits[seat];
+		return recruit !== null && rankOf(recruit.caliber) === RANKS.at(-1);
+	});
 }
 
 /**
