@@ -117,7 +117,7 @@ describe('signing', () => {
 			caliber: 1000,
 			trainingLevel: 1,
 		});
-		expect(state.run.offers.entry).toEqual([]);
+		expect(state.run.offers.entry).toEqual(rich.run.offers.entry);
 		expect(events).toEqual([{ type: 'recruitSigned', seat: 'entry' }]);
 	});
 

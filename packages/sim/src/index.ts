@@ -18,6 +18,8 @@ export * from './cups/index.ts';
 export * from './items/index.ts';
 export * from './range/index.ts';
 export * from './recruits/index.ts';
+export * from './squad/index.ts';
 export * from './team/index.ts';
+export * from './unlocks/index.ts';
 export * from './tours/index.ts';
 export * from './tree/index.ts';

@@ -7,6 +7,7 @@ import { activeModifiers, modifiedAmount } from './modifiers.ts';
 import type { Num } from './num.ts';
 import { focusBonus } from './range/index.ts';
 import type { GameState } from './state.ts';
+import { squadIncomeMultiplier } from './squad/income.ts';
 import { seatIncome } from './team/index.ts';
 
 /** Money per second, without the pay for single hits, which the range adds as they happen. */
@@ -35,6 +36,7 @@ export const teamIncome = keepLatest(
 			cupsWon,
 			state.permanent.ascensions,
 			itemPower(state, content),
+			squadIncomeMultiplier(state, content),
 			...activeModifiers(state, content),
 		];
 	},
@@ -43,7 +45,8 @@ export const teamIncome = keepLatest(
 			.add(sourceIncome(state, content))
 			.mul(cupMultiplier(state, content))
 			.mul(circuitMultiplier(state, content))
-			.mul(incomeMultiplier(state, content)),
+			.mul(incomeMultiplier(state, content))
+			.mul(squadIncomeMultiplier(state, content)),
 );
 
 /** What items, the tree and traits add to all income. The range's pay per hit gets it too. */

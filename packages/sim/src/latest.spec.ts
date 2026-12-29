@@ -6,6 +6,7 @@ import { itemModifiers, itemPower } from './items/index.ts';
 import { keepLatest } from './latest.ts';
 import { aimUpgradeModifiers } from './range/index.ts';
 import { traitModifiers } from './recruits/index.ts';
+import { squadIncomeMultiplier } from './squad/income.ts';
 import { samples } from './samples.fixture.ts';
 import { createGameState, SEATS, SLOTS, type GameState } from './state.ts';
 import { ownedNodes, treeModifiers } from './tree/index.ts';
@@ -46,6 +47,7 @@ const KEPT: Record<string, (state: GameState, content: Content) => unknown> = {
 	itemModifiers,
 	aimUpgradeModifiers,
 	traitModifiers,
+	squadIncomeMultiplier,
 	ownedNodes,
 	treeModifiers,
 };

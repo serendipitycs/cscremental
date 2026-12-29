@@ -9,6 +9,7 @@ import type { GameEvent } from './events.ts';
 import type { ItemCommand } from './items/index.ts';
 import type { RangeCommand } from './range/index.ts';
 import type { RecruitCommand } from './recruits/index.ts';
+import type { SquadCommand } from './squad/index.ts';
 import type { Refusal } from './rules.ts';
 import type { GameState } from './state.ts';
 import type { TeamCommand } from './team/index.ts';
@@ -25,6 +26,7 @@ export type Command =
 	| ItemCommand
 	| RangeCommand
 	| RecruitCommand
+	| SquadCommand
 	| TeamCommand
 	| TourCommand
 	| TreeCommand;

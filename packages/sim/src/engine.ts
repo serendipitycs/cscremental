@@ -11,6 +11,7 @@ import { itemRules } from './items/index.ts';
 import { rangeRules } from './range/index.ts';
 import { recruitRules } from './recruits/index.ts';
 import type { FeatureRules, Refusal, Rules } from './rules.ts';
+import { squadRules } from './squad/index.ts';
 import type { GameState } from './state.ts';
 import { teamRules } from './team/index.ts';
 import { tourRules } from './tours/index.ts';
@@ -18,7 +19,8 @@ import { treeRules } from './tree/index.ts';
 
 /**
  * Ticks and events reach the features in this order. The player's own shots come first. Items come
- * before circuits, because where a team is placed depends on what it has equipped. The Coach spends
+ * before the second squad and circuits, because where a team is placed depends on what it has
+ * equipped and on the squad's job. The Coach spends
  * what is left once everything else has happened, and ascending by itself comes last.
  */
 export const FEATURES: readonly FeatureRules<never>[] = [
@@ -28,6 +30,7 @@ export const FEATURES: readonly FeatureRules<never>[] = [
 	cupRules,
 	caseRules,
 	itemRules,
+	squadRules,
 	circuitRules,
 	ascendRules,
 	awayRules,
@@ -46,6 +49,7 @@ const handlers: FeatureRules<Command>['commands'] = {
 	...circuitRules.commands,
 	...caseRules.commands,
 	...itemRules.commands,
+	...squadRules.commands,
 	...ascendRules.commands,
 	...awayRules.commands,
 	...tourRules.commands,

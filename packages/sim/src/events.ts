@@ -6,6 +6,7 @@ import type { CupEvent } from './cups/index.ts';
 import type { ItemEvent } from './items/index.ts';
 import type { RangeEvent } from './range/index.ts';
 import type { RecruitEvent } from './recruits/index.ts';
+import type { SquadEvent } from './squad/index.ts';
 import type { TeamEvent } from './team/index.ts';
 import type { TourEvent } from './tours/index.ts';
 import type { TreeEvent } from './tree/index.ts';
@@ -23,6 +24,7 @@ export type GameEvent =
 	| ItemEvent
 	| RangeEvent
 	| RecruitEvent
+	| SquadEvent
 	| TeamEvent
 	| TourEvent
 	| TreeEvent;

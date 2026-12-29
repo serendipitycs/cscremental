@@ -511,9 +511,14 @@ describe('Tour cases in the shop', () => {
 	it('are never the free case for a new best circuit', () => {
 		const won: GameEvent = { type: 'circuitWon', circuit: 96, isNewBest: true, newCircuits: 1 };
 		const { events } = react(state, won);
-		expect(events.filter(({ type }) => type === 'freeCase')).toEqual([
-			{ type: 'freeCase', caseId: 'box', count: 1, reason: 'newBestCircuit' },
-		]);
+		const free = events.filter(({ type }) => type === 'freeCase');
+		expect(free).toContainEqual({
+			type: 'freeCase',
+			caseId: 'box',
+			count: 1,
+			reason: 'newBestCircuit',
+		});
+		expect(free.every((event) => event.type === 'freeCase' && event.caseId === 'box')).toBe(true);
 	});
 
 	it('are left to the player by the Coach, even when they cost less', () => {

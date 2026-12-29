@@ -1,0 +1,6 @@
+{
+	"id": "scouting",
+	"name": "Scouting",
+	"description": "The squad finds extra cases this run: 1 to 3, more when their rank is higher.",
+	"job": "scouting"
+}

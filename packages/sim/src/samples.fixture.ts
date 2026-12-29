@@ -249,6 +249,35 @@ export const samples = {
 		lateGame,
 	),
 
+	/** Best circuit 10: the second squad has just opened, at the start of a later run. */
+	secondSquad: build(
+		{
+			tick: 120,
+			money: num('4.2e12'),
+			startCircuit: 8,
+			circuit: 8,
+			cupsWon: 0,
+			recruits: team(1100, [12, 11, 10, 9, 8]),
+			player: { seat: 'leader', isIn: false },
+			squad: {
+				recruits: [
+					offer('entry', 4),
+					offer('support', 4),
+					offer('rifler', 4),
+					offer('sniper', 4),
+					offer('leader', 4),
+				],
+				job: 'prizeMoney',
+			},
+		},
+		{
+			...lateGame,
+			ascensions: 3,
+			bestCircuit: 10,
+			squadJob: null,
+		},
+	),
+
 	/** Ascension 100: a team of Stars climbs with a large collection and 14 cases to open. */
 	lateGame: build(
 		{
