@@ -65,13 +65,14 @@ export interface LongGameTargets {
 }
 
 /**
- * From measurements of the finished rules. Sylvie approved these ranges on Dec 28, 2026. `model` is
- * what was measured here. The design's model came close, but its idle runs were shorter.
+ * From measurements of the finished rules. Sylvie approved these ranges on Dec 28, 2026, and the
+ * current `longestMinutes` on Dec 29. `model` is what was measured here. The design's model came close,
+ * but its idle runs were shorter.
  */
 export const LONG_GAME_TARGETS = {
 	typical: {
 		minutes: within(10, { name: 'Length of a later run, in minutes', model: 38.7 }),
-		longestMinutes: 80,
+		longestMinutes: 100,
 		climbMinutes: within(15, { name: 'Minutes until everyone has the top rank', model: 7.9 }),
 		casesBought: within(10, { name: 'Cases bought per later run', model: 32.7 }),
 		circuits: [
@@ -83,7 +84,7 @@ export const LONG_GAME_TARGETS = {
 	},
 	idle: {
 		minutes: within(10, { name: 'Length of a later run, in minutes', model: 33.4 }),
-		longestMinutes: 60,
+		longestMinutes: 85,
 		climbMinutes: within(15, { name: 'Minutes until everyone has the top rank', model: 8.25 }),
 		casesBought: within(10, { name: 'Cases bought per later run', model: 27.6 }),
 		circuits: [
