@@ -1,4 +1,4 @@
-import { num, TICKS_PER_SECOND, type GameState } from '@cscremental/sim';
+import { num, SEATS, TICKS_PER_SECOND, type GameState, type RunState } from '@cscremental/sim';
 import { sampleContent as content, samples, type SampleName } from '@cscremental/sim/samples';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -90,8 +90,6 @@ describe('CupsScreen', () => {
 		expect(html).toContain('Items and bonuses');
 		expect(html).toMatch(/cups-income-note[^>]*>×/);
 		expect(html).toContain('Next goal');
-		expect(html).toContain('href="#cups-goal-title"');
-		expect(html).toContain('href="#cups-list-title"');
 	});
 });
 
@@ -110,9 +108,9 @@ describe('the wait for the next goal', () => {
 
 describe('what ascending pays in a later run', () => {
 	/** Between two cups, where the next goal also mentions ascending. */
-	const showAfter = (minutes: number): string => {
+	const showAfter = (minutes: number, recruits = samples.lateGame.run.recruits): string => {
 		const tick = minutes * 60 * TICKS_PER_SECOND;
-		const run = { ...samples.lateGame.run, tick, activeCup: null };
+		const run = { ...samples.lateGame.run, tick, activeCup: null, recruits };
 		return render({ ...samples.lateGame, run }).replace(/<[^>]*>/g, '');
 	};
 
@@ -134,6 +132,19 @@ describe('what ascending pays in a later run', () => {
 		const text = showAfter(30);
 		expect(text).toContain('Or ascend now for 730 Renown.');
 		expect(text).not.toMatch(/full in|when full/);
+	});
+
+	it('advises to ascend once it is full and everyone is a Legend', () => {
+		const advice = 'ascending now is faster than staying in this run.';
+		const legends = Object.fromEntries(
+			SEATS.map((seat) => [seat, { ...samples.lateGame.run.recruits[seat]!, caliber: 1500 }]),
+		) as RunState['recruits'];
+		expect(showAfter(30, legends)).toContain(advice);
+		expect(showAfter(30, legends)).toContain('Renown full');
+		expect(showAfter(29, legends)).not.toContain(advice);
+		expect(showAfter(29, legends)).not.toContain('Renown full');
+		expect(showAfter(30)).not.toContain(advice);
+		expect(show('readyToAscend')).not.toContain(advice);
 	});
 });
 

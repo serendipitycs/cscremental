@@ -32,17 +32,19 @@
 	gap: 0.5rem;
 }
 
-.cups-jumps a {
-	display: grid;
-	place-items: center;
-	min-height: 2.75rem;
-	padding: 0.35rem 0.85rem;
-	border: 1px solid var(--line-strong);
-	border-radius: var(--radius);
-	color: inherit;
-	font-stretch: 75%;
-	font-weight: 600;
-	text-decoration: none;
+.cups-jumps button {
+	padding: 0.35rem 0.625rem;
+	background: none;
+}
+
+.cups-jumps .cups-jump-new {
+	border-color: var(--team);
+	background: color-mix(in srgb, var(--team) 14%, var(--panel));
+}
+
+/* Leaves room for the bar with the cash, which stays at the top. */
+.cups-screen h2 {
+	scroll-margin-top: 6rem;
 }
 
 .cups-income dd {
@@ -59,11 +61,11 @@
 }
 
 /* Always in the page, because screen readers only announce changes to an element they know. */
-.cups-news:empty {
+.cups-notice:empty {
 	position: absolute;
 }
 
-.cups-news:not(:empty) {
+.cups-notice:not(:empty) {
 	padding: 0.625rem 1rem;
 	border-left: 3px solid var(--team);
 	background: color-mix(in srgb, var(--team) 14%, var(--panel));
@@ -112,7 +114,7 @@
 	letter-spacing: 0.03em;
 }
 
-.cups-goal h2:focus {
+.cups-screen h2:focus {
 	outline: none;
 }
 
@@ -466,6 +468,8 @@
 			'goal goal'
 			'main list'
 			'main side';
+		/* Keeps the ascension right below the cups, however long the training next to them is. */
+		grid-template-rows: auto auto auto 1fr;
 	}
 
 	.cups-jumps {

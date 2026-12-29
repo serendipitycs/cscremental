@@ -3,9 +3,9 @@ import { keepLatest } from '../latest.ts';
 import { atLevel, type ActiveModifier } from '../modifiers.ts';
 import type { Num } from '../num.ts';
 import { levelPrice } from '../price.ts';
-import { RANKS, rankOf } from '../recruits/index.ts';
+import { isTopTeam } from '../recruits/index.ts';
 import type { FeatureRules, Refusal } from '../rules.ts';
-import { countOf, SEATS, type GameState } from '../state.ts';
+import { countOf, type GameState } from '../state.ts';
 import { TICKS_PER_SECOND } from '../time.ts';
 import { AUTO_ASCEND_AFTER_SECONDS } from './numbers.ts';
 
@@ -80,14 +80,7 @@ function withWaitingAscension(state: GameState, ascendsAfterTourCup: boolean): G
 
 /** A new rank can move the team up several circuits, and then the climb goes on. */
 function isRunOver({ run }: GameState, wonCircuit: number): boolean {
-	const topRank = RANKS.at(-1);
-	return (
-		run.circuit === wonCircuit + 1 &&
-		SEATS.every((seat) => {
-			const recruit = run.recruits[seat];
-			return recruit !== null && rankOf(recruit.caliber) === topRank;
-		})
-	);
+	return run.circuit === wonCircuit + 1 && isTopTeam(run);
 }
 
 export interface OwnedNode {
