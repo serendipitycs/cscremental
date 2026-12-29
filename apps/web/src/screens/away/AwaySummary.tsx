@@ -58,7 +58,7 @@ export function AwaySummary({ timeAway, state, content, onClose }: Props) {
 				</p>
 			)}
 			{bought.length > 0 && (
-				<p className="away-coach">The Coach already spent some of this on {joinList(bought)}.</p>
+				<p className="away-coach">New since you came back: {joinList(bought)}.</p>
 			)}
 			<button type="button" className="primary" autoFocus onClick={() => dialog.current?.close()}>
 				Continue

@@ -1,16 +1,13 @@
 import type { Content, Item, Rarity, TreeNode } from '@cscremental/content';
 import { loadContent } from '@cscremental/content/node';
-import { createGameState, RARITIES, type GameState } from '@cscremental/sim';
+import { RARITIES, type GameState } from '@cscremental/sim';
 import { describe, expect, it } from 'vitest';
 import { Person } from './person.ts';
 import { playLongGame, powerOf } from './long-game.ts';
 import { PLAYERS } from './players.ts';
 import { average, describeMiss, TARGETS, within } from './targets.ts';
 
-/**
- * Stands in for items and the tree: every level carries a team one circuit further. It counts at every
- * rank, so the climb takes longer than with real items, which get stronger on the way.
- */
+/** Added to the items and the tree of a player: every level carries a team one circuit further. */
 const POWER: TreeNode = {
 	id: 'test-power',
 	name: 'Power',
@@ -20,33 +17,14 @@ const POWER: TreeNode = {
 	repeat: { costGrowth: 1 },
 	requires: [],
 	modifiers: [{ stat: 'income', op: 'multiply', value: String(4 / 3) }],
-	unlocks: ['automaticAscending'],
+	unlocks: [],
 };
+const THOUSANDFOLD = Math.round(Math.log(1000) / Math.log(4 / 3));
 
 interface Run {
 	readonly minutes: number;
 	/** The highest circuit finished. */
 	readonly circuit: number;
-}
-
-/** One run of an idle player who has ascended before. It ends when the tree ascends by itself. */
-function idleRun(circuits: number): Run {
-	const shipped = loadContent();
-	const content: Content = { ...shipped, tree: new Map([...shipped.tree, [POWER.id, POWER]]) };
-	const fresh = createGameState('circuits');
-	const state: GameState = {
-		...fresh,
-		permanent: {
-			...fresh.permanent,
-			treeLevels: { [POWER.id]: circuits },
-			ascensions: 20,
-			bestCircuit: 60,
-			subOutUnlocked: true,
-			coachUnlocked: true,
-			coachEnabled: true,
-		},
-	};
-	return untilAscended(state, content);
 }
 
 /** The idle player signs, buys and enters cups until the tree ascends by itself. */
@@ -69,24 +47,40 @@ function untilAscended(from: GameState, content: Content): Run {
 	return ended;
 }
 
+/**
+ * The run after 20 ascensions, with the items and the tree that the player has by then. It uses the
+ * average of several players, because the cases opened during a single run can make it much longer or
+ * shorter than the next one.
+ */
 describe('a later run without any input', () => {
-	const before = idleRun(60);
-	const thousandfold = Math.round(Math.log(1000) / Math.log(4 / 3));
-	const after = idleRun(60 + thousandfold);
+	const shipped = loadContent();
+	const content: Content = { ...shipped, tree: new Map([...shipped.tree, [POWER.id, POWER]]) };
+	const players = Array.from({ length: 10 }, (_, index) => {
+		const seed = index === 0 ? 'circuits' : `circuits-${index}`;
+		const options = { seed, until: { ascensions: 20 }, hours: 40 };
+		const { end } = playLongGame(shipped, PLAYERS.idle, options);
+		const { permanent } = end;
+		const treeLevels = { ...permanent.treeLevels, [POWER.id]: THOUSANDFOLD };
+		return {
+			before: untilAscended(end, content),
+			after: untilAscended({ ...end, permanent: { ...permanent, treeLevels } }, content),
+		};
+	});
 
-	it.each([before, after])('lasts as long as designed (up to Circuit $circuit)', (run) => {
-		expect(describeMiss(TARGETS.laterRunMinutes, run.minutes)).toBeNull();
+	it.each(['before', 'after'] as const)('lasts as long as designed (%s more power)', (when) => {
+		const minutes = average(players.map((player) => player[when].minutes));
+		expect(describeMiss(TARGETS.laterRunMinutes, minutes)).toBeNull();
 	});
 
 	it('goes further with more power instead of ending sooner', () => {
-		const further = after.circuit - before.circuit;
+		const further = average(players.map(({ before, after }) => after.circuit - before.circuit));
 		expect(describeMiss(TARGETS.thousandfoldCircuits, further)).toBeNull();
-		const length = after.minutes / before.minutes;
+		const length = average(players.map(({ before, after }) => after.minutes / before.minutes));
 		expect(describeMiss(TARGETS.thousandfoldLength, length)).toBeNull();
 	});
 });
 
-/** The same with items somebody collected over 20 runs, which count more with every rank. */
+/** The same with better items instead of a stronger tree. Items count more with every rank. */
 describe('better items', () => {
 	const shipped = loadContent();
 	/** Each item is worth one rarity more, so all five slots together make about 400 times as much. */
