@@ -2,7 +2,7 @@
 # A first deploy of [http_service] allocates a shared IPv4. Do not allocate a dedicated IPv4.
 
 app = 'cscremental'
-primary_region = 'ord'
+primary_region = 'iad'
 
 [build]
 
