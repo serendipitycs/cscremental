@@ -22,6 +22,16 @@ export function atLevel({ stat, op, value }: Modifier, level: number): ActiveMod
 	return { stat, op, value: op === 'add' ? num(value).mul(level) : num(value).pow(level) };
 }
 
+/** By where they come from. Each list stays the same object until something in it changes. */
+export function activeModifiers(state: GameState, content: Content): (readonly ActiveModifier[])[] {
+	return [
+		aimUpgradeModifiers(state, content),
+		traitModifiers(state, content),
+		itemModifiers(state, content),
+		treeModifiers(state, content),
+	];
+}
+
 /** (base + all additions) * all multipliers, from aim upgrades, traits, items and the tree. */
 export function modifiedAmount(
 	state: GameState,
@@ -50,8 +60,8 @@ function modified(
 ): Num {
 	let added = num(base);
 	let multiplied = num(1);
-	for (const source of [aimUpgradeModifiers, traitModifiers, itemModifiers, treeModifiers]) {
-		for (const modifier of source(state, content)) {
+	for (const modifiers of activeModifiers(state, content)) {
+		for (const modifier of modifiers) {
 			if (modifier.stat !== stat) continue;
 			if (modifier.op === 'add') added = added.add(modifier.value);
 			else multiplied = multiplied.mul(modifier.value);

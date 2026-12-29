@@ -63,6 +63,17 @@ The browser test downloads its own Chromium the first time. On a bare Linux mach
 - `--player` is `beginner`, `typical`, `expert` or `idle`, who stops aiming once the team is full.
 - `--stops-aiming 15` makes any of them stop aiming at that minute.
 
+To see how the game goes on over 100 ascensions, play a study. It takes every core for an hour or
+more. The first command plays everything, and the second only what it names:
+
+```sh
+node --experimental-strip-types tools/balance/src/study-cli.ts --file /tmp/study.jsonl
+node --experimental-strip-types tools/balance/src/study-cli.ts --file /tmp/idle.jsonl --scenarios idle --seeds 4
+```
+
+`tools/balance/src/study.ts` lists the scenarios. A study that was stopped continues with the same
+command. Use a new file after changing rules or content.
+
 ## Layout
 
 | Path               | Contents                                                       |
@@ -72,6 +83,6 @@ The browser test downloads its own Chromium the first time. On a bare Linux mach
 | `packages/content` | Everything the game contains, as JSON, plus validation         |
 | `packages/format`  | Turns amounts into text for players, with a swappable notation |
 | `packages/save`    | Versioned saves, migrations, export and import, storage        |
-| `tools/balance`    | Balance simulation command                                     |
+| `tools/balance`    | Simulated players, pacing targets and the balance commands     |
 
 Contributors and agents: read [AGENTS.md](AGENTS.md) first.

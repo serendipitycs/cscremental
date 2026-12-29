@@ -25,6 +25,8 @@ export interface Player {
 	 * `fullTeam` is the moment that subbing out unlocks, and a number is a minute.
 	 */
 	readonly stopsAiming: 'never' | 'fullTeam' | number;
+	/** Keeps the Focus bar full while aiming, which nobody can. For the limit on active play. */
+	readonly alwaysFullFocus?: boolean;
 }
 
 const typical: AimSkill = {

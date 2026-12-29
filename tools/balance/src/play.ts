@@ -1,28 +1,16 @@
 import type { Content } from '@cscremental/content';
 import {
-	advance,
-	applyCommand,
 	canAscend,
-	createGameState,
 	incomePerSecond,
 	num,
-	SEATS,
-	TICKS_PER_SECOND,
 	type Command,
 	type GameEvent,
 	type GameState,
 	type Num,
 } from '@cscremental/sim';
-import { Shooter, type Send } from './aim.ts';
-import {
-	type Attempt,
-	bestOption,
-	caseToBuy,
-	enterableCupFee,
-	expectedIncome,
-	listOptions,
-} from './buy.ts';
-import type { AimSkill, Player } from './players.ts';
+import { Person } from './person.ts';
+import type { Player } from './players.ts';
+import { countPurchases, trainingLevels } from './purchases.ts';
 
 export interface PlayOptions {
 	/** When to give up on the first ascension. */
@@ -72,58 +60,21 @@ export interface PlayReport {
  * player who stops aiming too soon, or while some rules are still missing.
  */
 export function play(content: Content, player: Player, options: PlayOptions): PlayReport {
-	let state = createGameState(options.seed);
-	const shooter = new Shooter(player.skill, options.seed);
 	const moments: Moment[] = [];
 	const samples: MinuteSample[] = [];
-	const notBuilt = new Set<Command['type']>();
+	const nothing = () => ({ aiming: num(0), team: num(0), focus: 0 });
+	let earned = nothing();
 
-	let second = 0;
-	let newEvents: GameEvent[] = [];
-	let earned = { aiming: num(0), team: num(0), focus: 0 };
-
-	const record = (events: readonly GameEvent[]) => {
-		newEvents.push(...events);
+	const person = new Person(content, player, options.seed, (events) => {
 		for (const event of events) {
 			if (event.type === 'targetHit') earned.aiming = earned.aiming.add(event.pay);
 			// Training is too frequent to list, and the samples show the levels.
 			else if (event.type !== 'shotMissed' && event.type !== 'recruitTrained') {
-				const { cupsWon } = event.type === 'ascended' ? event.previousRun : state.run;
-				moments.push({ minute: second / 60, event, cupsWon });
+				const { cupsWon } = event.type === 'ascended' ? event.previousRun : person.state.run;
+				moments.push({ minute: person.second / 60, event, cupsWon });
 			}
 		}
-	};
-	const pass = (ticks: number) => {
-		const result = advance(state, content, ticks);
-		state = result.state;
-		record(result.events);
-	};
-	const attempt: Attempt = (from, command) => {
-		const result = applyCommand(from, content, command);
-		if (!result.ok && result.reason === 'not-built') notBuilt.add(command.type);
-		return result;
-	};
-	const send: Send = (command) => {
-		const result = attempt(state, command);
-		if (!result.ok) return false;
-		state = result.state;
-		record(result.events);
-		return true;
-	};
-
-	/** Buys until the best choice is something to save up for. */
-	const buyAll = (skill: AimSkill | null) => {
-		for (;;) {
-			const { money } = state.run;
-			const cupFee = enterableCupFee(state, content);
-			if (cupFee?.lte(money) && send({ type: 'enterCup' })) continue;
-			const income = expectedIncome(state, content, skill);
-			const options = listOptions(state, content, skill, attempt);
-			const best = bestOption(options, { money, income, cupFee });
-			if (!best || best.price.gt(money) || !send(best.command)) return;
-		}
-	};
-
+	});
 	const happenedAt = (type: GameEvent['type']) =>
 		moments.find(({ event }) => event.type === type)?.minute ?? null;
 
@@ -131,50 +82,31 @@ export function play(content: Content, player: Player, options: PlayOptions): Pl
 	let purchases = 0;
 	let longestWait = { from: 0, to: 0 };
 	const recordWait = () => {
-		const wait = { from: lastPurchase / 60, to: second / 60 };
+		const wait = { from: lastPurchase / 60, to: person.second / 60 };
 		if (wait.to - wait.from > longestWait.to - longestWait.from) longestWait = wait;
 	};
 
-	while (second < options.minutes * 60 && happenedAt('ascended') === null) {
-		const isAiming = !hasStopped(state, player, second / 60);
-		const { team, focus } = incomePerSecond(state, content);
-		earned.team = earned.team.add(team);
-		earned.aiming = earned.aiming.add(focus);
-		earned.focus += state.session.range.focus;
-
-		second++;
-		if (isAiming) {
-			for (let tick = 0; tick < TICKS_PER_SECOND; tick++) {
-				pass(1);
-				const seen = newEvents;
-				newEvents = [];
-				shooter.act(state, content, seen, send);
-			}
-		} else {
-			pass(TICKS_PER_SECOND);
-			newEvents = [];
-		}
-
-		openCases(state, send);
-		takeSide(state, isAiming, send);
-		if (isAiming || !state.permanent.coachUnlocked) {
-			buyAll(isAiming ? player.skill : null);
-			const loot = caseToBuy(state, content);
-			if (loot && loot.price.lte(state.run.money)) send(loot.command);
-		}
+	while (person.second < options.minutes * 60 && happenedAt('ascended') === null) {
+		const { team, focus } = incomePerSecond(person.state, content);
+		earned = {
+			team: earned.team.add(team),
+			aiming: earned.aiming.add(focus),
+			focus: earned.focus + person.state.session.range.focus,
+		};
+		person.playSecond();
 
 		// Counted from the state, because the Coach buys things too.
-		const bought = countPurchases(state);
+		const bought = countPurchases(person.state);
 		if (bought > purchases) {
 			recordWait();
-			lastPurchase = second;
+			lastPurchase = person.second;
 			purchases = bought;
 		}
-		if (second % 60 === 0) {
-			samples.push(takeSample(state, content, second / 60, earned));
-			earned = { aiming: num(0), team: num(0), focus: 0 };
+		if (person.second % 60 === 0) {
+			samples.push(takeSample(person.state, content, person.second / 60, earned));
+			earned = nothing();
 		}
-		if (canAscend(state, content)) send({ type: 'ascend' });
+		if (canAscend(person.state, content)) person.send({ type: 'ascend' });
 	}
 	recordWait();
 
@@ -184,7 +116,7 @@ export function play(content: Content, player: Player, options: PlayOptions): Pl
 		moments,
 		samples,
 		longestWait,
-		notBuilt: [...notBuilt],
+		notBuilt: [...person.notBuilt],
 	};
 }
 
@@ -199,40 +131,6 @@ export function averageAimingShare(
 		.map(({ aimingShare }) => aimingShare);
 	if (shares.length <= to - from || shares.includes(null)) return null;
 	return shares.reduce<number>((sum, share) => sum + share!, 0) / shares.length;
-}
-
-function hasStopped(state: GameState, { stopsAiming }: Player, minute: number): boolean {
-	if (stopsAiming === 'never') return false;
-	return stopsAiming === 'fullTeam' ? state.permanent.subOutUnlocked : minute >= stopsAiming;
-}
-
-/** Opening is up to the player, also for someone who stopped aiming. One case a second. */
-function openCases({ permanent }: GameState, send: Send): void {
-	const waiting = Object.entries(permanent.unopenedCases).find(([, count]) => count > 0);
-	if (waiting) send({ type: 'openCases', caseId: waiting[0], count: 1 });
-}
-
-/** Subs in to aim, and out to leave. */
-function takeSide({ run, permanent, session }: GameState, isAiming: boolean, send: Send): void {
-	if (!isAiming && session.range.heldAim) send({ type: 'holdFire', aim: null });
-	if (!permanent.subOutUnlocked || run.player.isIn === isAiming) return;
-	send(isAiming ? { type: 'subIn', seat: run.player.seat } : { type: 'subOut' });
-}
-
-function trainingLevels({ run }: GameState): number[] {
-	return SEATS.map((seat) => run.recruits[seat]?.trainingLevel ?? 0);
-}
-
-/** Levels and cases bought in this run, and cups entered. */
-function countPurchases(state: GameState): number {
-	const { upgradeLevels, sourceLevels, casesBought, cupsWon, activeCup } = state.run;
-	const levels = [
-		...Object.values(upgradeLevels),
-		...Object.values(sourceLevels),
-		...trainingLevels(state),
-	];
-	const others = casesBought + cupsWon + (activeCup ? 1 : 0);
-	return levels.reduce((sum, level) => sum + level, others);
 }
 
 function takeSample(

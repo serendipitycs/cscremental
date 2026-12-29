@@ -67,6 +67,8 @@ public, also for screens. A comment that starts with "Missing" says what isn't b
   `rules.ts`, `time.ts` and `numbers.ts`. Features import each other, so use the others only inside
   functions.
 - **Numbers** that no content file holds go in `<feature>/numbers.ts`.
+- **`keepLatest`** in `latest.ts` keeps a result until something it reads changes. When such a function
+  reads another part of the state, add that part to its list. `latest.spec.ts` finds missing ones.
 - **Modifiers** from aim upgrades, traits, items and the tree all count in `modifiedAmount` and
   `modifiedNumber`. Give them the starting value.
 - **Income comes in two kinds**, and `income.ts` puts both together. Cups raise only team income.
@@ -134,6 +136,9 @@ Use original names, descriptions and art. Never use Valve's assets, skin names o
   many runs may be unusual.
 - **Long simulations**, such as 100 ascensions, go in a `*.long.spec.ts` file there. They run once a
   day on `main`, not on pull requests.
+- **Later runs** are played by `playLongGame` in `long-game.ts`. Luck with drops can double the time to a
+  circuit, so compare players with many seeds. The pacing study in [README.md](README.md)
+  does that, and the daily tests play a smaller one with `playStudy`.
 - **Browser tests** are `*.spec.ts` files in `apps/web/e2e`. Import `test` from `./test.ts`, which
   stops the page's clock and fails on page errors. Move time with `page.clock.runFor`, never with a
   real wait. Write expected amounts with `formatNum`. There are no retries, so fix a test that fails

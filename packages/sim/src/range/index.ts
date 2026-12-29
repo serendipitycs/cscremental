@@ -1,5 +1,6 @@
 import type { AimUpgrade, Content, TargetType, TreeUnlock } from '@cscremental/content';
 import { incomeMultiplier } from '../income.ts';
+import { keepLatest } from '../latest.ts';
 import { atLevel, modifiedAmount, type ActiveModifier } from '../modifiers.ts';
 import type { Num } from '../num.ts';
 import { levelPrice } from '../price.ts';
@@ -125,12 +126,14 @@ export function hasAimUnlock(
 	);
 }
 
-export function aimUpgradeModifiers(state: GameState, content: Content): ActiveModifier[] {
-	return [...content.aimUpgrades.values()].flatMap(({ id, modifiers }) => {
-		const level = countOf(state.run.upgradeLevels, id);
-		return level > 0 ? modifiers.map((modifier) => atLevel(modifier, level)) : [];
-	});
-}
+export const aimUpgradeModifiers = keepLatest(
+	({ run }, content) => [content, run.upgradeLevels],
+	(state, content): ActiveModifier[] =>
+		[...content.aimUpgrades.values()].flatMap(({ id, modifiers }) => {
+			const level = countOf(state.run.upgradeLevels, id);
+			return level > 0 ? modifiers.map((modifier) => atLevel(modifier, level)) : [];
+		}),
+);
 
 const TARGET_UNLOCKS: Readonly<Record<TargetType['id'], TreeUnlock | null>> = {
 	standard: null,

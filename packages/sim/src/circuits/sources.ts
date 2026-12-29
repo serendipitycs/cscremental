@@ -70,7 +70,35 @@ export function sourceIncome(state: GameState, content: Content): Num {
 		: total.sub(atStart).add(modifiedAmount(state, content, 'startingIncome', atStart));
 }
 
-function incomeOfSources(content: Content) {
+const incomeOfSources =
+	(content: Content) =>
+	(levels: readonly SourceLevel[]): Num =>
+		levels.reduce(
+			(sum, [circuit, level]) => sum.add(incomeOfSource(content, circuit, level)),
+			num(0),
+		);
+
+/**
+ * What each level of each source earns, by circuit and then by level. Only content decides it, and for
+ * every purchase that the Coach considers, all sources are added up again.
+ */
+const knownIncomes = new WeakMap<Content, Map<number, Map<number, Num>>>();
+
+function incomeOfSource(content: Content, circuit: number, level: number): Num {
+	const circuits = knownIncomes.get(content) ?? new Map<number, Map<number, Num>>();
+	knownIncomes.set(content, circuits);
+	const levels = circuits.get(circuit) ?? new Map<number, Num>();
+	circuits.set(circuit, levels);
+	let income = levels.get(level);
+	if (!income) {
+		const incomePerLevel = incomePerSourceLevel(content, circuit);
+		income = incomeAtLevel({ incomePerLevel, milestones: SOURCES.milestones }, level);
+		levels.set(level, income);
+	}
+	return income;
+}
+
+function incomePerSourceLevel(content: Content, circuit: number): Num {
 	const cupBonus = [...content.cups.values()].reduce(
 		(product, { incomeMultiplier }) => product * incomeMultiplier,
 		1,
@@ -78,12 +106,7 @@ function incomeOfSources(content: Content) {
 	const first = circuitFee(content, 1)
 		?.mul(SOURCES.feeShare)
 		.div(SOURCES.paybackSeconds * cupBonus);
-	return (levels: readonly SourceLevel[]) =>
-		levels.reduce((sum, [circuit, level]) => {
-			if (!first || level === 0) return sum;
-			const incomePerLevel = first.mul(num(CIRCUITS.incomeGrowth).pow(circuit - 1));
-			return sum.add(incomeAtLevel({ incomePerLevel, milestones: SOURCES.milestones }, level));
-		}, num(0));
+	return first?.mul(num(CIRCUITS.incomeGrowth).pow(circuit - 1)) ?? num(0);
 }
 
 /** A circuit and the level of its source. */

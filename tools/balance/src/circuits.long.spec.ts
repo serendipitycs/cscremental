@@ -1,8 +1,16 @@
-import type { Content, TreeNode } from '@cscremental/content';
+import type { Content, Item, Rarity, TreeNode } from '@cscremental/content';
 import { loadContent } from '@cscremental/content/node';
-import { advance, createGameState, TICKS_PER_SECOND, type GameState } from '@cscremental/sim';
+import {
+	advance,
+	createGameState,
+	RARITIES,
+	TICKS_PER_SECOND,
+	type GameState,
+} from '@cscremental/sim';
 import { describe, expect, it } from 'vitest';
-import { describeMiss, TARGETS } from './targets.ts';
+import { playLongGame, powerOf } from './long-game.ts';
+import { PLAYERS } from './players.ts';
+import { average, describeMiss, TARGETS, within } from './targets.ts';
 
 /**
  * Stands in for items and the tree: every level carries a team one circuit further. It counts at every
@@ -31,7 +39,7 @@ function idleRun(circuits: number): Run {
 	const shipped = loadContent();
 	const content: Content = { ...shipped, tree: new Map([...shipped.tree, [POWER.id, POWER]]) };
 	const fresh = createGameState('circuits');
-	let state: GameState = {
+	const state: GameState = {
 		...fresh,
 		permanent: {
 			...fresh.permanent,
@@ -42,6 +50,12 @@ function idleRun(circuits: number): Run {
 			coachUnlocked: true,
 		},
 	};
+	return untilAscended(state, content);
+}
+
+/** Nobody touches anything until the tree ascends by itself. */
+function untilAscended(from: GameState, content: Content): Run {
+	let state = from;
 	for (let second = 1; second <= 3 * 60 * 60; second++) {
 		const result = advance(state, content, TICKS_PER_SECOND);
 		state = result.state;
@@ -69,3 +83,39 @@ describe('a later run without any input', () => {
 		expect(describeMiss(TARGETS.thousandfoldLength, length)).toBeNull();
 	});
 });
+
+/** The same with items somebody collected over 20 runs, which count more with every rank. */
+describe('better items', () => {
+	const shipped = loadContent();
+	/** Each item is worth one rarity more, so all five slots together make about 400 times as much. */
+	const better: Content = {
+		...shipped,
+		items: new Map([...shipped.items].map(([id, item]) => [id, { ...item, rarity: next(item) }])),
+	};
+	const players = Array.from({ length: 6 }, (_, index) => {
+		const options = { seed: `items-${index}`, until: { ascensions: 20 }, hours: 40 };
+		const { end } = playLongGame(shipped, PLAYERS.idle, options);
+		return {
+			before: untilAscended(end, shipped),
+			after: untilAscended(end, better),
+			gained: powerOf(end, better).strength - powerOf(end, shipped).strength,
+		};
+	});
+
+	it('carry every team as many circuits further as they are worth', () => {
+		for (const { before, after, gained } of players) {
+			expect(gained).toBeGreaterThan(10);
+			expect(Math.abs(after.circuit - before.circuit - gained)).toBeLessThanOrEqual(3);
+		}
+	});
+
+	it('leave runs about as long as before', () => {
+		const length = average(players.map(({ before, after }) => after.minutes / before.minutes));
+		const name = 'Run length with better items, compared with before';
+		expect(describeMiss(within(15, { name, model: 1 }), length)).toBeNull();
+	});
+});
+
+function next({ rarity }: Item): Rarity {
+	return RARITIES[RARITIES.indexOf(rarity) + 1] ?? rarity;
+}
