@@ -51,7 +51,7 @@ function createDevice(savedAt = NOON) {
 		/** What `clock.ts` does each time its timer fires. */
 		tick: (session: GameSession, milliseconds: number, clockChange = milliseconds) => {
 			device.now += clockChange;
-			session.passTime(session.takeRealTime(milliseconds));
+			session.takeRealTime(milliseconds);
 		},
 		stored: () => deserializeGame(values.get('cscremental/save')!),
 	};

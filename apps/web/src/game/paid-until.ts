@@ -18,3 +18,8 @@ export function calendarDay(now: number): string {
 		'-',
 	);
 }
+
+/** The first moment of the calendar day where the player is. */
+export function startOfDay(now: number): number {
+	return new Date(now).setHours(0, 0, 0, 0);
+}
