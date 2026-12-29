@@ -229,44 +229,25 @@ it('raises only what the free levels of sources earn with a stronger start', () 
 	expect(gainWith(70).div(free).toNumber()).toBeCloseTo(0.5);
 });
 
-/** A whole run without input, with item power like that of a player around ascension 100. */
-it(
-	'climbs in about ten minutes, and buys about 19 cases in the whole run',
-	{ timeout: 60_000 },
-	() => {
-		giveItems([41, 55, 75, 88, 98]);
-		let state = openGame(createRunState(), {
-			...team(1000).permanent,
-			treeLevels: { 'auto-ascend': 1 },
-			ascensions: 100,
-			coachUnlocked: true,
-			coachEnabled: true,
-			subOutUnlocked: true,
-		});
-		const placed: { readonly circuit: number; readonly minute: number }[] = [];
-		let ended: RunState | null = null;
-		let casesAtFirstCup: number | null = null;
-		for (let second = 1; !ended && second <= 90 * 60; second++) {
-			const minute = Math.ceil(second / 60);
-			const result = advance(state, content, TICKS_PER_SECOND);
-			state = result.state;
-			for (const event of result.events) {
-				if (event.type === 'teamPlaced' && !ended) placed.push({ circuit: event.circuit, minute });
-				if (event.type === 'cupWon') casesAtFirstCup ??= state.run.casesBought;
-				if (event.type === 'ascended') ended ??= event.previousRun;
-			}
+it('does not climb or buy cases by itself when nobody plays', () => {
+	giveItems([41, 55, 75, 88, 98]);
+	let state = openGame(createRunState(), {
+		...team(1000).permanent,
+		treeLevels: { 'auto-ascend': 1 },
+		ascensions: 100,
+		coachUnlocked: true,
+		coachEnabled: true,
+		subOutUnlocked: true,
+	});
+	const placed: number[] = [];
+	for (let second = 1; second <= 60; second++) {
+		const result = advance(state, content, TICKS_PER_SECOND);
+		state = result.state;
+		for (const event of result.events) {
+			if (event.type === 'teamPlaced') placed.push(event.circuit);
 		}
-		expect(placed.map(({ circuit }) => circuit)).toEqual([27, 41, 61, 74, 94]);
-		expect(placed.at(-1)!.minute).toBeGreaterThanOrEqual(7);
-		expect(placed.at(-1)!.minute).toBeLessThanOrEqual(14);
-
-		// Without the limited stock, the first cup came with 18 to 20 cases already bought, so ending
-		// each run there was by far the fastest way to collect them.
-		expect(casesAtFirstCup).toBeLessThanOrEqual(2);
-
-		// The model buys 19. With case prices that stay at the first placement, it buys 361.
-		expect(ended?.startCircuit).toBe(94);
-		expect(ended?.casesBought).toBeGreaterThanOrEqual(16);
-		expect(ended?.casesBought).toBeLessThanOrEqual(24);
-	},
-);
+	}
+	expect(placed).toEqual([]);
+	expect(state.run.casesBought).toBe(0);
+	expect(SEATS.every((seat) => state.run.recruits[seat] === null)).toBe(true);
+});

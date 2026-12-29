@@ -45,13 +45,13 @@ test('welcomes the player back once, also after the clock moved', async ({ page,
 	}
 });
 
-test('says what the Coach bought while the welcome is open', async ({ page, context }) => {
+test('does not spend the away pay while the welcome is open', async ({ page, context }) => {
 	await saveTeam(context, NOW - 9 * HOUR);
 	await page.goto('/');
 	await page.getByRole('button', { name: 'Play' }).click();
 	await expect(summary(page)).toBeVisible();
 	await page.clock.runFor(5000);
-	await expect(summary(page)).toContainText('The Coach already spent');
+	await expect(summary(page)).not.toContainText('The Coach already spent');
 });
 
 test('pays for sleep once, and closes the summary with Escape', async ({ page, context }) => {

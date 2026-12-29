@@ -101,8 +101,11 @@ test('plays from the first shot to the second run', async ({ page }) => {
 	await expect(page.getByRole('heading', { name: 'Aim range' })).toBeVisible();
 
 	await fillTeam(page);
+	await page.goto('/#team/cups');
+	await expect(page.getByText('Off', { exact: true })).toBeVisible();
 	await page.getByLabel('Coach is on').check();
-	await expect(page.getByText('Working', { exact: true })).toBeVisible();
+	await expect(page.getByText('On', { exact: true })).toBeVisible();
+	await expect(page.getByText('He does nothing for now', { exact: false })).toBeVisible();
 	await expect(page.getByText('4 of 6 won')).toBeVisible();
 
 	// The free case of the Duo Cup still waits, because only the player opens cases.
@@ -116,10 +119,13 @@ test('plays from the first shot to the second run', async ({ page }) => {
 	await page.getByRole('radio', { name: 'Out' }).check();
 	await expect(page.getByRole('heading', { name: "You're out" })).toBeVisible();
 
-	// The Coach plays the last two cups. Longer jumps would count as time away.
+	// Last two cups need the player to enter them. Longer jumps would count as time away.
 	await page.goto('/#team/cups');
 	const ascend = page.getByRole('button', { name: 'See what changes' });
 	for (let jump = 0; jump < 30 && !(await ascend.isVisible()); jump++) {
+		await followGoal(page);
+		await buyCheapThings(page);
+		if (await ascend.isVisible()) break;
 		await page.clock.fastForward(4 * MINUTE);
 	}
 	await ascend.click();

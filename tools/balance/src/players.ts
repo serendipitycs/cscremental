@@ -21,7 +21,7 @@ export interface AimSkill {
 export interface Player {
 	readonly skill: AimSkill;
 	/**
-	 * When they stop shooting for good. From then on, the Coach also does the buying, once he is there.
+	 * When they stop shooting for good. From then on they still buy, sign and enter cups themselves.
 	 * `fullTeam` is the moment that subbing out unlocks, and a number is a minute.
 	 */
 	readonly stopsAiming: 'never' | 'fullTeam' | number;

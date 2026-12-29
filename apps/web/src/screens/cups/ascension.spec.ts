@@ -58,7 +58,7 @@ describe('ascensionSummary', () => {
 			'Unopened cases': '14',
 			Renown: '42.0K',
 			'Ascension tree': '15 levels',
-			'The Coach': 'Works from the first minute',
+			'The Coach': 'Stays, and does nothing yet',
 			'Subbing out': 'No cup needs you to shoot',
 			'Starred recruits': '1 alias',
 			'Best circuit': 'Circuit 95',

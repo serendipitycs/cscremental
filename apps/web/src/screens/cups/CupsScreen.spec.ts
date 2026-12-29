@@ -39,12 +39,12 @@ describe('CupsScreen', () => {
 		const html = show('twoRecruits');
 		expect(html).toContain('Opens when you win the trio-cup');
 		expect(html).toContain('2 of 5 signed');
-		expect(html).toContain('sign new teams');
+		expect(html).toContain('He starts off');
 	});
 
-	it('says that the Coach signs a new team', () => {
-		expect(show('fullTeam')).toContain('signs a new team');
-		expect(show('newTeam')).toContain('The Coach signs his picks if nobody chooses');
+	it('says that the Coach does nothing yet', () => {
+		expect(show('fullTeam')).toContain('He does nothing for now');
+		expect(show('newTeam')).not.toContain('The Coach signs his picks if nobody chooses');
 	});
 
 	it('says a cup that needs the player only moves while they shoot, even just after a shot', () => {

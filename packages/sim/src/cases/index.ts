@@ -81,11 +81,7 @@ export const caseRules: FeatureRules<CaseCommand> = {
 			const lootCase = newestCase(state, rules.content);
 			return lootCase ? giveCases(state, lootCase.id, event.count, 'squad', rules) : state;
 		}
-		return event.type === 'autoAscended' &&
-			state.permanent.coachUnlocked &&
-			state.permanent.coachEnabled
-			? openWaitingCases(state, rules)
-			: state;
+		return state;
 	},
 };
 
@@ -108,19 +104,6 @@ function open(
 	const copies = permanent.inventory.slice(-count);
 	emit({ type: 'casesOpened', caseId: lootCase.id, copies });
 	return addCases({ ...state, permanent }, lootCase.id, -count);
-}
-
-/**
- * The Coach does this without the `bulkOpening` unlock, so that idle players keep improving. Cases
- * that content no longer has keep waiting.
- */
-function openWaitingCases(state: GameState, { content, emit }: Rules): GameState {
-	let next = state;
-	for (const lootCase of content.cases.values()) {
-		const count = countOf(next.permanent.unopenedCases, lootCase.id);
-		if (count > 0) next = open(next, lootCase, count, content, emit);
-	}
-	return next;
 }
 
 function giveCases(

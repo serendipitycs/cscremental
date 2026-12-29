@@ -44,7 +44,7 @@ function lateRun(): string {
 	);
 }
 
-test('ends a slow run by itself, asks nothing in the next one and shows what the Coach opened', async ({
+test('ends a slow run by itself, asks nothing in the next one and leaves the cases', async ({
 	page,
 }) => {
 	await page.addInitScript((save) => {
@@ -64,31 +64,30 @@ test('ends a slow run by itself, asks nothing in the next one and shows what the
 	await ask.click();
 	await expect(dialog).toBeVisible();
 	await page.clock.runFor(3000);
-	// The Coach countdown is also a status while a new team is waiting to be signed.
 	await expect(page.getByRole('status').filter({ hasText: 'A new run begins' })).toBeVisible();
 	await expect(dialog).toBeHidden();
 	await expect(ask).toBeHidden();
 
-	// The Coach signs the next team, and it wins a cup. The player may ascend again, but isn't asked.
+	await page.goto('/#team/recruits');
+	await page.getByRole('button', { name: 'Sign all 5' }).click();
+	await page.goto('/#team/cups');
+	const enter = page.getByRole('button', { name: /^Enter for/ });
+	for (let second = 0; second < 120 && !(await enter.isEnabled()); second++) {
+		await page.clock.runFor(1000);
+	}
+	await enter.click();
+
+	// The next team wins a cup. The player may ascend again, but isn't asked.
 	await page.clock.runFor(5 * MINUTE);
 	await expect(ask).toBeVisible();
 	await expect(dialog).toBeHidden();
 
 	await page.goto('/#cases');
-	const summary = page.getByRole('region', { name: 'Opened by the Coach' });
-	await expect(summary).toContainText('3 cases');
-	await page.goto('/#team/cups');
-	await page.goto('/#cases');
-	await expect(summary).toBeVisible();
-	await page.getByRole('button', { name: 'Got it' }).click();
-	await expect(summary).toBeHidden();
-	await page.goto('/#team/cups');
-	await page.goto('/#cases');
-	await expect(page.getByRole('heading', { name: 'Warmup Case' })).toBeVisible();
-	await expect(summary).toBeHidden();
+	await expect(page.getByRole('region', { name: 'Opened by the Coach' })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Open case' })).toBeVisible();
 });
 
-test('forgets what the Coach opened in a game that an import replaced', async ({ page }) => {
+test('forgets nothing the Coach opened, because he opens none', async ({ page }) => {
 	const otherGame = exportSave(lateRun());
 	await page.addInitScript((save) => {
 		localStorage.setItem('cscremental/save', save);
@@ -102,8 +101,8 @@ test('forgets what the Coach opened in a game that an import replaced', async ({
 		.click();
 	await page.clock.runFor(3000);
 	await page.goto('/#cases');
-	const summary = page.getByRole('region', { name: 'Opened by the Coach' });
-	await expect(summary).toContainText('3 cases');
+	await expect(page.getByRole('region', { name: 'Opened by the Coach' })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Open case' })).toBeVisible();
 
 	await page.goto('/#settings');
 	await page.getByLabel('Save text').fill(otherGame);
@@ -111,14 +110,13 @@ test('forgets what the Coach opened in a game that an import replaced', async ({
 	await page.getByRole('button', { name: 'Import' }).click();
 	await expect(page.getByText('Save imported.')).toBeVisible();
 	await page.goto('/#cases');
-	await expect(page.getByRole('button', { name: 'Open all 2' })).toBeVisible();
-	await expect(summary).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Open case' })).toBeVisible();
 });
 
 test.describe('on a phone', () => {
 	test.use({ viewport: { width: 360, height: 740 } });
 
-	test('keeps the ascend dialog closed and shows the Coach summary', async ({ page }) => {
+	test('keeps the ascend dialog closed and leaves the cases waiting', async ({ page }) => {
 		await page.addInitScript((save) => {
 			localStorage.setItem('cscremental/save', save);
 			sessionStorage.setItem('cscremental/title-seen', 'yes');
@@ -137,8 +135,7 @@ test.describe('on a phone', () => {
 		await page.clock.runFor(3000);
 		await expect(dialog).toBeHidden();
 		await page.goto('/#cases');
-		await expect(page.getByRole('region', { name: 'Opened by the Coach' })).toContainText(
-			'3 cases',
-		);
+		await expect(page.getByRole('region', { name: 'Opened by the Coach' })).toHaveCount(0);
+		await expect(page.getByRole('button', { name: 'Open case' })).toBeVisible();
 	});
 });

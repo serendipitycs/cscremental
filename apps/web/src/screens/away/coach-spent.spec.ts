@@ -35,7 +35,7 @@ describe('coachPurchases', () => {
 		]);
 	});
 
-	it('leaves out training that cost almost nothing', () => {
+	it('lists nothing after time away, because the Coach spends nothing', () => {
 		const back = applyCommand(lateGame, content, {
 			type: 'returnFromAway',
 			seconds: 60,
@@ -46,11 +46,9 @@ describe('coachPurchases', () => {
 		const paid = back.events.find((event) => event.type === 'awayIncomePaid')!;
 		const later = advance(since, content, 20 * TICKS_PER_SECOND).state;
 		const levels = ({ run }: typeof since) => run.recruits.entry!.trainingLevel;
-		expect(levels(later)).toBeGreaterThan(levels(since));
+		expect(levels(later)).toBe(levels(since));
 
-		const bought = coachPurchases(since, later, content, paid.money);
-		expect(bought).toContainEqual(expect.stringMatching(/^Circuit \d+ source/));
-		expect(bought).not.toContainEqual(expect.stringMatching(/^training/));
+		expect(coachPurchases(since, later, content, paid.money)).toEqual([]);
 	});
 });
 

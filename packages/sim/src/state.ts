@@ -183,7 +183,7 @@ export interface PermanentState {
 	readonly bestCircuit: number;
 	readonly subOutUnlocked: boolean;
 	readonly coachUnlocked: boolean;
-	/** Off until the player turns the Coach on. While off, the Coach does nothing. */
+	/** Off until the player turns the Coach on. He does nothing whether this is on or off. */
 	readonly coachEnabled: boolean;
 	/** The alias that is always offered for a seat. */
 	readonly starredAliases: Readonly<Record<SeatId, string | null>>;

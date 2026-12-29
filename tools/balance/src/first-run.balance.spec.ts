@@ -68,7 +68,7 @@ describe('first run of a typical player', () => {
 
 	it('opens every case, because items add power', () => {
 		const opened = report.moments.filter(({ event }) => event.type === 'casesOpened').length;
-		// The free case of the Duo Cup, and what the player and the Coach buy after that.
+		// The free case of the Duo Cup, and what the player buys after that.
 		expect(opened).toBeGreaterThan(5);
 	});
 
@@ -84,14 +84,13 @@ describe('first run of a typical player', () => {
 });
 
 describe('first run of an idle player', () => {
-	it('leaves buying cases to the Coach once the full team plays alone', () => {
+	it('keeps opening cases after the idle player stops aiming', () => {
 		const report = play(content, PLAYERS.idle, options);
 		expect(report.teamCompletedAt).not.toBeNull();
-		// Nobody else buys cases by then, and only the first circuit still gives one for free.
-		const byCoach = report.moments.filter(
+		const opened = report.moments.filter(
 			({ event, minute }) => event.type === 'casesOpened' && minute > report.teamCompletedAt!,
 		);
-		expect(byCoach.length).toBeGreaterThan(3);
+		expect(opened.length).toBeGreaterThan(3);
 	});
 
 	it('never fills the team after stopping at minute 15', () => {

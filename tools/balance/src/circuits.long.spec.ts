@@ -1,13 +1,8 @@
 import type { Content, Item, Rarity, TreeNode } from '@cscremental/content';
 import { loadContent } from '@cscremental/content/node';
-import {
-	advance,
-	createGameState,
-	RARITIES,
-	TICKS_PER_SECOND,
-	type GameState,
-} from '@cscremental/sim';
+import { createGameState, RARITIES, type GameState } from '@cscremental/sim';
 import { describe, expect, it } from 'vitest';
+import { Person } from './person.ts';
 import { playLongGame, powerOf } from './long-game.ts';
 import { PLAYERS } from './players.ts';
 import { average, describeMiss, TARGETS, within } from './targets.ts';
@@ -54,18 +49,24 @@ function idleRun(circuits: number): Run {
 	return untilAscended(state, content);
 }
 
-/** Nobody touches anything until the tree ascends by itself. */
+/** The idle player signs, buys and enters cups until the tree ascends by itself. */
 function untilAscended(from: GameState, content: Content): Run {
-	let state = from;
-	for (let second = 1; second <= 3 * 60 * 60; second++) {
-		const result = advance(state, content, TICKS_PER_SECOND);
-		state = result.state;
-		for (const event of result.events) {
-			if (event.type !== 'ascended') continue;
-			return { minutes: second / 60, circuit: event.previousRun.circuit - 1 };
-		}
-	}
-	throw new Error('The run never ended');
+	let ended: Run | null = null;
+	const person = new Person(
+		content,
+		PLAYERS.idle,
+		'circuits',
+		(events) => {
+			for (const event of events) {
+				if (event.type !== 'ascended') continue;
+				ended = { minutes: person.second / 60, circuit: event.previousRun.circuit - 1 };
+			}
+		},
+		from,
+	);
+	for (let second = 1; second <= 3 * 60 * 60 && !ended; second++) person.playSecond();
+	if (!ended) throw new Error('The run never ended');
+	return ended;
 }
 
 describe('a later run without any input', () => {

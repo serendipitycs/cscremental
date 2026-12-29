@@ -16,8 +16,8 @@ import { cupBlocker, nextCup } from './index.ts';
 import { COACH } from './numbers.ts';
 
 /**
- * The Coach buys upgrades, training, income sources and cases, and enters cups. Everything goes
- * through `rules.apply`, so he pays what a player pays. Unlocking him and picking recruits belong to
+ * The Coach buys upgrades, training, income sources and cases, and enters cups. For now he never
+ * does any of that, whether the toggle is on or off. Unlocking him and picking recruits belong to
  * `recruits/`, equipping items to `items/`, and opening cases to `cases/`.
  */
 export const coachRules: FeatureRules<never> = {

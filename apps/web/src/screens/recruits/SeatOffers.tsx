@@ -29,10 +29,7 @@ interface Props extends PartProps {
 export function SeatOffers({ seat, offers, perSecond, onSign, ...part }: Props) {
 	const { state, content } = part;
 	const signed = state.run.recruits[seat.id];
-	const pick =
-		state.permanent.coachUnlocked && state.permanent.coachEnabled && !signed
-			? coachPick(state, content, seat.id)
-			: null;
+	const pick = state.permanent.coachUnlocked && !signed ? coachPick(state, content, seat.id) : null;
 	return (
 		<section className="recruit-offers" aria-labelledby={seatHeadingId(seat.id)}>
 			<header>
