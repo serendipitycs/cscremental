@@ -21,6 +21,7 @@ export interface PartProps extends Pick<ScreenProps, 'content' | 'dispatch'> {
 }
 
 export const seatHeadingId = (seat: SeatId) => `recruit-seat-${seat}`;
+export const seatOffersId = (seat: SeatId) => `recruit-offers-${seat}`;
 
 /** A favourite in a locked slot does nothing until the tree opens that slot. */
 export const isSlotLocked = (state: GameState, content: Content, slot: SlotId): boolean =>

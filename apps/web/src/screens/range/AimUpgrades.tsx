@@ -10,10 +10,12 @@ import {
 	type Num,
 	type SeatId,
 } from '@cscremental/sim';
+import { InfoTip } from '../../ui/InfoTip.tsx';
 import { PriceButton } from '../../ui/PriceButton.tsx';
 import type { ScreenProps } from '../../ui/screens.ts';
 import { useFormat } from '../../ui/use-format.ts';
 import { upgradeGain } from './upgrade-gain.ts';
+import { UpgradeIcon } from './UpgradeIcon.tsx';
 
 interface Props {
 	state: GameState;
@@ -56,12 +58,17 @@ export function AimUpgrades({ state, content, perSecond, dispatch, hasTeam }: Pr
 						(seat) => isSeatOpen(state, content, seat) && state.run.recruits[seat] === null,
 					);
 					return (
-						<li key={id}>
+						<li key={id} className="range-upgrade">
 							<div>
 								<h3>
-									{name} {maxLevel !== 1 && <span className="muted number">level {level}</span>}
+									<InfoTip label={`About ${name}`} icon={<UpgradeIcon id={id} />}>
+										<strong>{name}</strong>
+										<span>{description}</span>
+									</InfoTip>
+									<span>
+										{name} {maxLevel !== 1 && <span className="muted number">level {level}</span>}
+									</span>
 								</h3>
-								<p className="muted">{description}</p>
 								{opened.length > 0 && state.permanent.ascensions === 0 && !isMax && (
 									<p className="muted">
 										Opens the {seatNames(content, opened)} seat, which starts the team.

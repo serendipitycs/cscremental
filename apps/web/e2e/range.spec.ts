@@ -107,10 +107,17 @@ async function shootUntilFocusCoversHits(page: Page, tap: boolean) {
 	await expect(upgrade).toContainText('Hits fill Focus instead, so this doesn’t raise income.');
 }
 
+test('shows an upgrade description from its icon', async ({ page }) => {
+	await openRange(page);
+	await expect(page.getByText('Every hit pays more.')).toBeHidden();
+	await page.getByRole('button', { name: 'About Steady Grip' }).hover();
+	await expect(page.getByRole('tooltip').filter({ hasText: 'Every hit pays more.' })).toBeVisible();
+});
+
 test('buys an upgrade with money from the range', async ({ page }) => {
 	await openRange(page);
 	const upgrade = page.getByRole('listitem').filter({ hasText: 'Steady Grip' });
-	const buy = upgrade.getByRole('button');
+	const buy = upgrade.getByRole('button', { name: /^Buy / });
 	await expect(buy).toBeDisabled();
 	for (let hit = 0; hit < 5; hit++) {
 		const head = await centerOf(page, 'head');
@@ -200,6 +207,16 @@ test.describe('on a phone', () => {
 			const box = await target.boundingBox();
 			if (box) expect(boxesOverlap(hintBox, box)).toBe(false);
 		}
+	});
+
+	test('opens an upgrade description by tapping its icon', async ({ page }) => {
+		await openRange(page);
+		await page.getByRole('button', { name: 'About Steady Grip' }).tap();
+		await expect(
+			page.getByRole('tooltip').filter({ hasText: 'Every hit pays more.' }),
+		).toBeVisible();
+		const width = await page.evaluate(() => document.documentElement.scrollWidth);
+		expect(width).toBeLessThanOrEqual(390);
 	});
 
 	test('says Steady Grip does not raise income once Focus is full', async ({ page }) => {

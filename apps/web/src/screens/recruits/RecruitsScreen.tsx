@@ -1,5 +1,5 @@
 import type { Seat } from '@cscremental/content';
-import { SEATS, type RecruitCommand, type SeatId } from '@cscremental/sim';
+import { isSeatOpen, SEATS, type RecruitCommand, type SeatId } from '@cscremental/sim';
 import { useEffect, useRef, useState } from 'react';
 import { expectedIncome } from '../../game/recent-shooting.ts';
 import type { ScreenProps } from '../../ui/screens.ts';
@@ -21,17 +21,17 @@ export function RecruitsScreen({ snapshot, content, dispatch }: Props) {
 	const nextOffers = offersToShow(shownOffers, offers);
 	if (nextOffers !== shownOffers) setShownOffers(nextOffers);
 
-	const isChoosing = ({ id }: Seat) => {
-		const signed = recruits[id];
-		return signed
-			? nextOffers[id].some(({ aliasId }) => aliasId === signed.aliasId)
-			: nextOffers[id].length > 0;
-	};
+	const [openSeat, setOpenSeat] = useState<SeatId | null>(null);
+	const canChoose = (seat: Seat) =>
+		recruits[seat.id] === null &&
+		isSeatOpen(state, content, seat.id) &&
+		nextOffers[seat.id].length > 0;
 	const seats = [...content.seats.values()];
-	const choosing = seats.filter(isChoosing);
-	const settled = seats.filter((seat) => !isChoosing(seat));
 	const unsigned = SEATS.filter((seat) => !recruits[seat] && offers[seat].length > 0);
+	const teamFull = SEATS.every((seat) => recruits[seat] !== null);
 	const starHint = <StarHint lockedFavourite={starredFavouriteIsLocked(state, content)} />;
+
+	if (openSeat !== null && recruits[openSeat]) setOpenSeat(null);
 
 	// Signing removes the pressed button, so the seat's heading takes the focus over.
 	const signing = useRef<SeatId | null>(null);
@@ -46,56 +46,64 @@ export function RecruitsScreen({ snapshot, content, dispatch }: Props) {
 		if (!dispatch(command).ok) signing.current = null;
 	};
 
+	const toggleSeat = (seat: SeatId) => {
+		setOpenSeat((current) => (current === seat ? null : seat));
+	};
+
 	return (
 		<>
 			{(unsigned.length === 0 || !state.permanent.coachUnlocked) && (
 				<PlayerPanel state={state} dispatch={dispatch} />
 			)}
 
-			{choosing.length > 0 && (
-				<section className="recruit-board" aria-label="Recruits to sign">
+			<section className="recruit-team">
+				<header>
+					<h2>Team</h2>
 					{starHint}
-					{choosing.map((seat) => (
-						<SeatOffers
-							key={seat.id}
-							seat={seat}
-							offers={nextOffers[seat.id]}
-							perSecond={perSecond}
-							state={state}
-							content={content}
-							dispatch={dispatch}
-							onSign={(offer) => sign(seat.id, { type: 'signRecruit', seat: seat.id, offer })}
-						/>
-					))}
-					{state.permanent.coachUnlocked && unsigned.length > 0 && (
-						<div className="recruit-sign-all">
-							<button
-								type="button"
-								className="primary"
-								onClick={() => sign(unsigned[0]!, { type: 'signCoachPicks' })}
-							>
-								{signAllLabel(unsigned.length)}
-							</button>
-						</div>
-					)}
-				</section>
-			)}
-
-			{settled.length > 0 && (
-				<section className="recruit-team">
-					<header>
-						<h2>Team</h2>
-						{choosing.length === 0 && starHint}
-					</header>
-					<ul>
-						{settled.map((seat) => (
-							<li key={seat.id}>
-								<SeatCard seat={seat} state={state} content={content} dispatch={dispatch} />
+				</header>
+				<ul>
+					{seats.map((seat) => {
+						const choosing = canChoose(seat);
+						const expanded = choosing && openSeat === seat.id;
+						return (
+							<li key={seat.id} className="recruit-slot">
+								<SeatCard
+									seat={seat}
+									state={state}
+									content={content}
+									dispatch={dispatch}
+									choosing={choosing}
+									expanded={expanded}
+									compact={!teamFull}
+									onChoose={() => toggleSeat(seat.id)}
+								/>
+								{expanded && (
+									<SeatOffers
+										seat={seat}
+										offers={nextOffers[seat.id]}
+										perSecond={perSecond}
+										state={state}
+										content={content}
+										dispatch={dispatch}
+										onSign={(offer) => sign(seat.id, { type: 'signRecruit', seat: seat.id, offer })}
+									/>
+								)}
 							</li>
-						))}
-					</ul>
-				</section>
-			)}
+						);
+					})}
+				</ul>
+				{state.permanent.coachUnlocked && unsigned.length > 0 && (
+					<div className="recruit-sign-all">
+						<button
+							type="button"
+							className="primary"
+							onClick={() => sign(unsigned[0]!, { type: 'signCoachPicks' })}
+						>
+							{signAllLabel(unsigned.length)}
+						</button>
+					</div>
+				)}
+			</section>
 		</>
 	);
 }

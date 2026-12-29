@@ -25,6 +25,14 @@ describe('AimUpgrades', () => {
 		expect(html).toContain('Opens the entry seat, which starts the team.');
 	});
 
+	it('puts each upgrade description on an icon, not in the list', () => {
+		const html = show(createGameState('seed'), false);
+		expect(html).toContain('aria-label="About hit-pay"');
+		expect(html).toContain('Test content: hit-pay');
+		expect(html).toContain('role="tooltip"');
+		expect(html).not.toContain('<p class="muted">Test content: hit-pay</p>');
+	});
+
 	it('points to the team once that seat is open and empty', () => {
 		const html = show(samples.aiming, false);
 		expect(html).toContain('The entry seat is open.');

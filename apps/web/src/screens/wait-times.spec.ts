@@ -12,7 +12,7 @@ import { CupsScreen } from './cups/CupsScreen.tsx';
 import { sourceOffer } from './cups/sources.ts';
 import { trainingOffer } from './cups/training.ts';
 import { RangeScreen } from './range/RangeScreen.tsx';
-import { RecruitsScreen } from './recruits/RecruitsScreen.tsx';
+import { SeatOffers } from './recruits/SeatOffers.tsx';
 
 // Rendering to text can't read the settings of a browser, or stores without a server version.
 vi.mock('../ui/settings.ts', () => ({ useSettings: () => ({ notation: 'standard' }) }));
@@ -55,7 +55,18 @@ describe.each([
 	it('are the same for a recruit in the next goal and on the offers', () => {
 		const [goal] = waitsOn(CupsScreen);
 		expect(goal).toBe(waitFor(signingPrice(state, content, 'rifler')));
-		expect(waitsOn(RecruitsScreen)).toEqual([goal, goal, goal]);
+		const waits = renderToStaticMarkup(
+			createElement(SeatOffers, {
+				seat: content.seats.get('rifler')!,
+				offers: state.run.offers.rifler,
+				perSecond: expectedIncome(snapshot, content),
+				state,
+				content,
+				dispatch: () => ({ ok: false as const, reason: 'unavailable' as const }),
+				onSign: () => {},
+			}),
+		).match(/ready in [^<]+/g);
+		expect(waits).toEqual([goal, goal, goal]);
 	});
 
 	it('follow the same income for training, range upgrades and cases', () => {

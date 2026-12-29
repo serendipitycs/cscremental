@@ -13,7 +13,7 @@ import {
 import { PriceButton } from '../../ui/PriceButton.tsx';
 import { useFormat } from '../../ui/use-format.ts';
 import { Badge, RoleIcon } from './Badge.tsx';
-import { isSlotLocked, seatHeadingId, type PartProps } from './recruit-view.ts';
+import { isSlotLocked, seatHeadingId, seatOffersId, type PartProps } from './recruit-view.ts';
 import { StarButton } from './StarButton.tsx';
 import { FavouriteSlot, RankItems, TraitText } from './Traits.tsx';
 
@@ -31,10 +31,14 @@ export function SeatOffers({ seat, offers, perSecond, onSign, ...part }: Props) 
 	const signed = state.run.recruits[seat.id];
 	const pick = state.permanent.coachUnlocked && !signed ? coachPick(state, content, seat.id) : null;
 	return (
-		<section className="recruit-offers" aria-labelledby={seatHeadingId(seat.id)}>
+		<section
+			className="recruit-offers"
+			id={seatOffersId(seat.id)}
+			aria-labelledby={seatHeadingId(seat.id)}
+		>
 			<header>
 				<RoleIcon seat={seat.id} />
-				<h2 id={seatHeadingId(seat.id)} tabIndex={-1}>
+				<h2>
 					{seat.name}
 					{signed && (
 						<span className="visually-hidden">

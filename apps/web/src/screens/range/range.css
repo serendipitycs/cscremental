@@ -507,6 +507,25 @@
 	font-size: 0.9375rem;
 }
 
+.range-upgrade h3 {
+	display: flex;
+	align-items: center;
+	gap: 0.15rem 0.4rem;
+}
+
+/* On a wide window the sidebar sits on the right, so the tip opens inward. */
+@media (width >= 64rem) {
+	.range-side .info-tip-body {
+		left: auto;
+		right: 0;
+	}
+
+	.range-side .info-tip-body::before {
+		left: auto;
+		right: 1rem;
+	}
+}
+
 @media (width >= 64rem) {
 	.range-screen {
 		grid-template-columns: minmax(0, 1fr) 21rem;
