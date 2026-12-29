@@ -264,6 +264,17 @@ li {
 	transform: none;
 }
 
+/* A tip near the right edge opens left, so a phone still sees the whole note. */
+.info-tip-end .info-tip-body {
+	left: auto;
+	right: 0;
+}
+
+.info-tip-end .info-tip-body::before {
+	left: auto;
+	right: 1rem;
+}
+
 .logo {
 	flex: none;
 	width: 2rem;

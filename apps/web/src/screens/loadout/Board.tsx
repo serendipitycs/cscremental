@@ -147,7 +147,9 @@ function SlotItem({ state, content, seat, slot, copy }: PartProps & Place & { co
 	return (
 		<>
 			<ItemPlate item={item} />
-			<StarRating stars={copy.stars} />
+			<span className="loadout-stars">
+				<StarRating stars={copy.stars} />
+			</span>
 			<span className="number loadout-power">
 				{held && (
 					<>

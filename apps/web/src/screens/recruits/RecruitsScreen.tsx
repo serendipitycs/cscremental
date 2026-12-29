@@ -28,7 +28,6 @@ export function RecruitsScreen({ snapshot, content, dispatch }: Props) {
 		nextOffers[seat.id].length > 0;
 	const seats = [...content.seats.values()];
 	const unsigned = SEATS.filter((seat) => !recruits[seat] && offers[seat].length > 0);
-	const teamFull = SEATS.every((seat) => recruits[seat] !== null);
 	const starHint = <StarHint lockedFavourite={starredFavouriteIsLocked(state, content)} />;
 
 	if (openSeat !== null && recruits[openSeat]) setOpenSeat(null);
@@ -74,7 +73,7 @@ export function RecruitsScreen({ snapshot, content, dispatch }: Props) {
 									dispatch={dispatch}
 									choosing={choosing}
 									expanded={expanded}
-									compact={!teamFull}
+									compact
 									onChoose={() => toggleSeat(seat.id)}
 								/>
 								{expanded && (

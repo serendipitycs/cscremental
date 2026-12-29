@@ -3,6 +3,24 @@
 	gap: 1rem;
 }
 
+.squad-intro h2,
+.squad-screen h2:has(.info-tip) {
+	display: flex;
+	align-items: center;
+	gap: 0.35rem;
+}
+
+.squad-choice {
+	display: flex;
+	align-items: end;
+	gap: 0.35rem;
+}
+
+.squad-choice .choice {
+	flex: 1;
+	min-width: 0;
+}
+
 .squad-recruits,
 .squad-loadout {
 	display: grid;

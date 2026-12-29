@@ -16,7 +16,14 @@ export function IncomePanel({ state, content }: { state: GameState; content: Con
 	const { amount, multiplier } = useFormat();
 	const { team, focus } = incomePerSecond(state, content);
 	const sources = sourceIncome(state, content);
+	const recruits = seatIncome(state, content);
+	const cups = cupMultiplier(state, content);
 	const circuits = circuitMultiplier(state, content);
+	const items = incomeMultiplier(state, content);
+	const squad = squadIncomeMultiplier(state, content);
+	const afterCups = recruits.add(sources).mul(cups);
+	const afterCircuits = afterCups.mul(circuits);
+	const afterItems = afterCircuits.mul(items);
 	return (
 		<section className="panel cups-income" aria-labelledby="cups-income-title">
 			<div>
@@ -26,14 +33,14 @@ export function IncomePanel({ state, content }: { state: GameState; content: Con
 				</p>
 			</div>
 			<dl>
-				<Part label="Recruits" value={amount(seatIncome(state, content))} />
+				<Part label="Recruits" value={amount(recruits)} />
 				{sources.gt(0) && <Part label="Circuit sources" value={`+${amount(sources)}`} />}
-				<Part label="Cups won" value={multiplier(cupMultiplier(state, content))} />
-				{circuits.gt(1) && <Part label="Circuits" value={multiplier(circuits)} />}
-				<Part label="Items and bonuses" value={multiplier(incomeMultiplier(state, content))} />
-				{squadIncomeMultiplier(state, content).gt(1) && (
-					<Part label="Second squad" value={multiplier(squadIncomeMultiplier(state, content))} />
+				<Part label="Cups won" value={amount(afterCups)} note={multiplier(cups)} />
+				{circuits.gt(1) && (
+					<Part label="Circuits" value={amount(afterCircuits)} note={multiplier(circuits)} />
 				)}
+				<Part label="Items and bonuses" value={amount(afterItems)} note={multiplier(items)} />
+				{squad.gt(1) && <Part label="Second squad" value={amount(team)} note={multiplier(squad)} />}
 				{state.run.player.isIn && <Part label="Your Focus adds" value={`+${amount(focus)}`} />}
 			</dl>
 			{sources.gt(0) && (
@@ -46,11 +53,14 @@ export function IncomePanel({ state, content }: { state: GameState; content: Con
 	);
 }
 
-function Part({ label, value }: { label: string; value: string }) {
+function Part({ label, value, note }: { label: string; value: string; note?: string }) {
 	return (
 		<div>
 			<dt className="label">{label}</dt>
-			<dd className="number">{value}</dd>
+			<dd className="number">
+				{value}
+				{note !== undefined && <small className="muted cups-income-note">{note}</small>}
+			</dd>
 		</div>
 	);
 }

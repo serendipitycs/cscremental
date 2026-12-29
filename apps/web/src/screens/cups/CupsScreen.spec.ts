@@ -83,6 +83,16 @@ describe('CupsScreen', () => {
 		expect(show('readyToAscend')).toContain('Circuit sources');
 		expect(show('lateGame')).toContain('Buy Circuit 73 source');
 	});
+
+	it('shows each income step as an amount, with the multiplier beside it', () => {
+		const html = show('fullTeam');
+		expect(html).toContain('Cups won');
+		expect(html).toContain('Items and bonuses');
+		expect(html).toMatch(/cups-income-note[^>]*>×/);
+		expect(html).toContain('Next goal');
+		expect(html).toContain('href="#cups-goal-title"');
+		expect(html).toContain('href="#cups-list-title"');
+	});
 });
 
 describe('the wait for the next goal', () => {

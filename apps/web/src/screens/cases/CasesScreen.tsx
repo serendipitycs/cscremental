@@ -21,6 +21,7 @@ import { useState, useSyncExternalStore } from 'react';
 import { expectedIncome } from '../../game/recent-shooting.ts';
 import { Choice } from '../../ui/Choice.tsx';
 import { Icon } from '../../ui/Icon.tsx';
+import { InfoTip } from '../../ui/InfoTip.tsx';
 import { PriceButton } from '../../ui/PriceButton.tsx';
 import type { ScreenProps } from '../../ui/screens.ts';
 import { useFormat } from '../../ui/use-format.ts';
@@ -218,10 +219,10 @@ export function CasesScreen({ snapshot, content, dispatch }: ScreenProps) {
 							<p className="case-stock">
 								<strong className="number">{stock}</strong> in the shop. Next case in{' '}
 								<span className="number">{formatWait(restock / TICKS_PER_SECOND)}</span>
-								<small className="muted">
+								<InfoTip label="About the shop" align="end">
 									The shop gets one case every {RESTOCK_SECONDS} seconds you play. What you don’t
 									buy stays until you ascend.
-								</small>
+								</InfoTip>
 							</p>
 						)}
 						<p className="error" role="status">

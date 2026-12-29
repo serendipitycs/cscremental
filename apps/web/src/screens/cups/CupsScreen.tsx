@@ -32,6 +32,11 @@ export function CupsScreen(props: ScreenProps) {
 			<p className="cups-news" role="status">
 				{news}
 			</p>
+			<nav className="cups-jumps" aria-label="On this page">
+				<a href="#cups-goal-title">Goal</a>
+				<a href="#cups-list-title">Cups</a>
+				<a href="#cups-training-title">Training</a>
+			</nav>
 			<GoalPanel
 				state={state}
 				content={content}
@@ -40,13 +45,15 @@ export function CupsScreen(props: ScreenProps) {
 				onEnterCup={() => dispatch({ type: 'enterCup' })}
 				onAscend={askToAscend}
 			/>
+			<div className="cups-list">
+				<CupsPanel state={state} content={content} />
+			</div>
 			<div className="cups-main">
 				<IncomePanel state={state} content={content} />
 				<TrainingPanel {...{ state, content, perSecond, dispatch }} />
 				<SourcesPanel {...{ state, content, perSecond, dispatch }} />
 			</div>
 			<div className="cups-side">
-				<CupsPanel state={state} content={content} />
 				<AscendPanel state={state} content={content} onAscend={askToAscend} />
 				<CoachPanel state={state} content={content} dispatch={dispatch} />
 			</div>
