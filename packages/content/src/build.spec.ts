@@ -581,15 +581,16 @@ describe('contract and season content', () => {
 		const count = (change: object) =>
 			issuesOf({ ...base, 'contracts/daily-1.json': contract('daily-1', change) });
 		const tooFew = [
-			'contracts: 6 daily ones work without aiming and without a season, and the game needs 7',
+			'contracts: 6 daily ones always work without aiming and without a season, and the game needs 7',
 		];
 		expect(count({})).toEqual([]);
 		expect(count(aiming)).toEqual(tooFew);
 		expect(count(tourItem)).toEqual(tooFew);
+		expect(count({ untilBestCircuit: 20 })).toEqual(tooFew);
 
 		const tourCup = weekly('week-1', { goal: { kind: 'tourCups', target: 3 } });
 		expect(issuesOf(filesOf('contracts', [...dailies, tourCup]))).toEqual([
-			'contracts: no weekly one works without a season',
+			'contracts: no weekly one always works without a season',
 		]);
 	});
 
@@ -620,6 +621,14 @@ describe('contract and season content', () => {
 			const shown = goal.kind === 'income' ? `${goal.target / 60} minutes` : `${goal.target}`;
 			expect(description).toMatch(new RegExp(`\\b${shown}\\b`));
 		}
+	});
+
+	it('stops dealing shipped training contracts at a best circuit, because the Coach does them', () => {
+		const training = [...loadContent().contracts.values()].filter(
+			({ goal }) => goal.kind === 'trainingLevel',
+		);
+		expect(training.length).toBeGreaterThan(0);
+		for (const { untilBestCircuit } of training) expect(untilBestCircuit).toBe(20);
 	});
 
 	it('rejects a goal that does not fit the type', () => {

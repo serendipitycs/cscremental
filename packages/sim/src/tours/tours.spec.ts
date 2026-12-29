@@ -11,6 +11,7 @@ import type { GameEvent } from '../events.ts';
 import { incomePerSecond, teamIncome } from '../income.ts';
 import { copies, copy, equip } from '../items/items.fixture.ts';
 import { num } from '../num.ts';
+import { seedRng } from '../rng.ts';
 import { samples } from '../samples.fixture.ts';
 import { createGameState, type GameState, type PermanentState, type RunState } from '../state.ts';
 import { advance } from '../tick.ts';
@@ -179,6 +180,63 @@ describe('swapContract', () => {
 	});
 });
 
+describe('a contract that stops at a best circuit', () => {
+	const drill = { ...tourContent.contracts.get('level-10')!, id: 'drill', untilBestCircuit: 20 };
+	const content = buildContent({
+		...contentFiles,
+		...tourFiles,
+		'contracts/drill.json': drill,
+	});
+	const idsOf = ({ permanent }: GameState) =>
+		permanent.tours!.contracts.map(({ contractId }) => contractId);
+	const SEEDS = Array.from({ length: 100 }, (_, index) => `seed ${index}`);
+	const at = (bestCircuit: number, seed: string, contractIds: readonly string[] = []) =>
+		change(tourSamples.tourStart, {
+			permanent: { bestCircuit, latestDay: IN_SEASON },
+			tours: {
+				rng: seedRng(seed),
+				contracts: contractIds.map((contractId) => ({ contractId, progress: 1 })),
+			},
+		});
+	const comesUp = (deal: (seed: string) => GameState) =>
+		SEEDS.some((seed) => idsOf(deal(seed)).includes('drill'));
+	const swap: Command = { type: 'swapContract', contractId: 'two-cups' };
+
+	it.each<[string, (bestCircuit: number, seed: string) => GameState]>([
+		['a new day', (best, seed) => visit(at(best, seed), '2027-01-22', content).state],
+		['a swap', (best, seed) => apply(at(best, seed, ['two-cups']), swap, content).state],
+		[
+			'the place of an impossible one',
+			(best, seed) => visit(at(best, seed, ['removed']), IN_SEASON, content).state,
+		],
+	])('comes up below it and not from there on: %s', (_, deal) => {
+		expect(comesUp((seed) => deal(19, seed))).toBe(true);
+		expect(comesUp((seed) => deal(20, seed))).toBe(false);
+	});
+
+	it('is not dealt at the first ascension either', () => {
+		const ascend = (bestCircuit: number, seed: string) => {
+			const permanent = { bestCircuit, latestDay: IN_SEASON, rng: seedRng(seed) };
+			return apply(change(samples.readyToAscend, { permanent }), { type: 'ascend' }, content).state;
+		};
+		expect(comesUp((seed) => ascend(19, seed))).toBe(true);
+		expect(comesUp((seed) => ascend(20, seed))).toBe(false);
+	});
+
+	it('stays with its progress when it already waits, and can still be finished', () => {
+		const waiting = at(20, 'seed', ['drill', 'two-cups']);
+		for (const day of [IN_SEASON, '2027-01-21']) {
+			const { contracts } = visit(waiting, day, content).state.permanent.tours!;
+			expect(contracts.slice(0, 2)).toEqual(waiting.permanent.tours!.contracts);
+		}
+		const trained: GameEvent = { type: 'recruitTrained', seat: 'entry', level: 10 };
+		expect(react(waiting, trained, content).events).toContainEqual({
+			type: 'contractFinished',
+			contractId: 'drill',
+		});
+	});
+});
+
 describe('counting what happens', () => {
 	it('counts hits in the head and hits in a row', () => {
 		expect(progressOf(react(waitingFor('headshots'), hit({ zone: 'head' })).state)).toBe(1);
@@ -195,6 +253,54 @@ describe('counting what happens', () => {
 		expect(applyCommand(change(start, { run: { money: num(0) } }), tourContent, train).ok).toBe(
 			false,
 		);
+	});
+
+	describe('training for time away', () => {
+		const levelOf = ({ run }: GameState) => run.recruits.entry!.trainingLevel;
+		const train: Command = { type: 'train', seat: 'entry', levels: 1 };
+
+		it('counts nothing, however long the player was away', () => {
+			for (const seconds of [5, 60, 2 * 60 * 60]) {
+				const { state, events } = visit(waitingFor('level-10', 3), IN_SEASON, tourContent, seconds);
+				expect(levelOf(state)).toBeGreaterThan(5);
+				expect(progressOf(state)).toBe(3);
+				expect(typesOf(events)).not.toContain('contractFinished');
+			}
+		});
+
+		it('leaves those levels out of what the recruit gains after that', () => {
+			const { state } = visit(waitingFor('level-10'), IN_SEASON, tourContent, 60);
+			expect(levelOf(state)).toBe(61);
+			const once = apply(state, train).state;
+			expect(levelOf(once)).toBe(62);
+			expect(progressOf(once)).toBe(2);
+			const { events } = apply(once, { type: 'train', seat: 'entry', levels: 8 });
+			expect(typesOf(events)).toContain('contractFinished');
+		});
+
+		it('adds up short absences, and keeps what was trained before them', () => {
+			const played = apply(waitingFor('level-30'), { type: 'train', seat: 'entry', levels: 19 });
+			expect(progressOf(played.state)).toBe(20);
+			let next = played.state;
+			for (let time = 0; time < 3; time++) next = visit(next, IN_SEASON, tourContent, 10).state;
+			expect(levelOf(next)).toBe(50);
+			expect(progressOf(next)).toBe(20);
+			expect(progressOf(apply(next, train).state)).toBe(21);
+		});
+
+		it('starts over with the next team', () => {
+			const { state } = visit(waitingFor('level-10'), IN_SEASON, tourContent, 60);
+			const later = change(state, { run: { tick: 60 * 60 * TICKS_PER_SECOND } });
+			const next = apply(later, { type: 'ascend' }).state;
+			const { recruits } = later.run;
+			const signed = change(next, {
+				run: {
+					money: num('1e100'),
+					recruits: { ...recruits, entry: { ...recruits.entry!, trainingLevel: 1 } },
+				},
+			});
+			expect(progressOf(apply(signed, train).state)).toBe(2);
+		});
 	});
 
 	describe('cups', () => {

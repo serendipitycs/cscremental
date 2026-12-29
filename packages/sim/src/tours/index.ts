@@ -224,7 +224,8 @@ function chooseItem(
 }
 
 function equipmentOf(state: GameState, content: Content): Equipment {
-	return { inventory: state.permanent.inventory, openSlots: openSlots(state, content) };
+	const { inventory, bestCircuit } = state.permanent;
+	return { inventory, bestCircuit, openSlots: openSlots(state, content) };
 }
 
 const withTours = (state: GameState, tours: TourState): GameState => ({

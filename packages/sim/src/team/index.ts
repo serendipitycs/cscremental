@@ -13,19 +13,21 @@ export type TeamCommand = {
 	readonly seat: SeatId;
 	/** `max` buys as many as the player can afford. */
 	readonly levels: number | 'max';
+	/** The Coach sets it for time away. Such training has no event, so contracts don't count it. */
+	readonly whileAway?: true;
 };
 
 export type TeamEvent = {
 	readonly type: 'recruitTrained';
 	readonly seat: SeatId;
-	/** After the training. */
+	/** After the training, without levels gained while the game was closed. Contracts count it. */
 	readonly level: number;
 };
 
 export const teamRules: FeatureRules<TeamCommand> = {
 	commands: {
-		train: (state, { seat, levels }, { content, emit }) => {
-			const { run } = state;
+		train: (state, { seat, levels, whileAway }, { content, emit }) => {
+			const { run, session } = state;
 			if (!content.seats.has(seat)) return 'unknown-id';
 			const recruit = run.recruits[seat];
 			if (!recruit) return 'locked';
@@ -39,9 +41,12 @@ export const teamRules: FeatureRules<TeamCommand> = {
 			}
 			const price = trainingPrice(state, content, seat, count);
 			if (!price || run.money.lt(price)) return 'too-expensive';
-			emit({ type: 'recruitTrained', seat, level: trainingLevel });
+			const levelsBefore = session.awayLevels?.[seat] ?? 0;
+			const awayLevels = { ...session.awayLevels, [seat]: levelsBefore + count };
+			if (!whileAway) emit({ type: 'recruitTrained', seat, level: trainingLevel - levelsBefore });
 			return {
 				...state,
+				session: whileAway ? { ...session, awayLevels } : session,
 				run: {
 					...run,
 					money: run.money.sub(price),
@@ -49,6 +54,11 @@ export const teamRules: FeatureRules<TeamCommand> = {
 				},
 			};
 		},
+	},
+
+	onEvent: (state, event) => {
+		if (event.type !== 'ascended' || !state.session.awayLevels) return state;
+		return { ...state, session: { ...state.session, awayLevels: {} } };
 	},
 };
 

@@ -1,8 +1,9 @@
 {
 	"id": "training-small",
 	"name": "First Drills",
-	"description": "Train one recruit to level 10.",
+	"description": "Train one recruit to level 10. Levels gained while away don't count.",
 	"cadence": "daily",
+	"untilBestCircuit": 20,
 	"type": "team",
 	"goal": {
 		"kind": "trainingLevel",

@@ -289,6 +289,11 @@ const contractFields = {
 	cadence: z.enum(['daily', 'weekly']),
 	/** The only season that uses it. Omit for a contract that can come at any time. */
 	seasonId: id.optional(),
+	/**
+	 * Not dealt any more once the player's best circuit is this high, because it became too easy. One
+	 * that already waits stays. The weeklies of a season come in any case.
+	 */
+	untilBestCircuit: z.int().positive().optional(),
 };
 const target = z.int().positive();
 
