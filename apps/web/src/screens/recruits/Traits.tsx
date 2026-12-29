@@ -6,14 +6,14 @@ const BONUS_PERCENT = Math.round(FAVOURITE_BONUS * 100);
 
 export function FavouriteSlot({ slot, locked = false }: { slot: SlotId; locked?: boolean }) {
 	return (
-		<p className="recruit-slot">
-			<span className="muted">Favourite slot</span>{' '}
-			<span className="recruit-slot-name">
+		<div className="recruit-favourite">
+			<p className="muted">Favourite slot</p>
+			<p className="recruit-slot-name">
 				{SLOT_NAMES[slot]}
 				{locked && <span className="muted">, still locked</span>}
-			</span>
-			<span className="muted"> · items there count {BONUS_PERCENT}% more</span>
-		</p>
+			</p>
+			<p className="muted">items there count {BONUS_PERCENT}% more</p>
+		</div>
 	);
 }
 
@@ -33,7 +33,8 @@ export function TraitText({ traitId, content }: { traitId: string; content: Cont
 	if (!trait) return null;
 	return (
 		<p className="recruit-trait">
-			<strong>{trait.name}</strong> <span className="muted">{trait.description}</span>
+			<strong>{trait.name}</strong>
+			<span className="muted">{trait.description}</span>
 		</p>
 	);
 }

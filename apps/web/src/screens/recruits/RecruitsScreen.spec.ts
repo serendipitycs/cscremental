@@ -90,9 +90,10 @@ describe('RecruitsScreen', () => {
 
 	it('says when a favourite slot is still locked', () => {
 		expect(showOffers(samples.newTeam, 'sniper')).toContain(', still locked');
-		expect(show(samples.lateGame)).toContain(', still locked');
+		expect(show(samples.lateGame)).not.toContain(', still locked');
 		expect(show(samples.twoRecruits)).toContain('Show details');
-		expect(show(samples.fullTeam)).not.toContain('Show details');
+		expect(show(samples.fullTeam)).toContain('Show details');
+		expect(show(samples.fullTeam)).not.toContain('Favourite slot');
 		const opened = {
 			...samples.newTeam,
 			permanent: {

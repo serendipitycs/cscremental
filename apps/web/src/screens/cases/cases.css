@@ -44,11 +44,43 @@
 	grid-column: 1 / -1;
 }
 
-.case-stock small {
-	display: block;
-	max-width: 26rem;
-	margin-top: 0.25rem;
-	font-size: 0.875rem;
+.case-stock {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	gap: 0.15rem 0.35rem;
+}
+
+.case-odds h2 {
+	margin-bottom: 0.5rem;
+}
+
+.case-fold > summary {
+	display: grid;
+	gap: 0.25rem;
+}
+
+.case-odds-preview {
+	font-weight: 400;
+	text-transform: capitalize;
+}
+
+@media (width >= 60rem) {
+	.case-fold > summary {
+		display: none;
+	}
+
+	/* Closed details hide their body; a wide window keeps the chances beside the case. */
+	.case-odds .case-fold:not([open]) > :not(summary) {
+		display: revert;
+	}
+}
+
+@media (width < 60rem) {
+	.case-odds > .case-fold > h2 {
+		display: none;
+	}
 }
 
 .case-stand .error:empty {

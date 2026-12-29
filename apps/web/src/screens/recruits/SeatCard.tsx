@@ -20,7 +20,7 @@ type Props = PartProps & {
 	readonly choosing?: boolean;
 	readonly expanded?: boolean;
 	readonly onChoose?: () => void;
-	/** Signed seats start closed while the team is still being filled. */
+	/** Signed seats start closed, with rank, slot and trait behind Show details. */
 	readonly compact?: boolean;
 };
 

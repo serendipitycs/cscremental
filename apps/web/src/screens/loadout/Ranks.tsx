@@ -57,10 +57,10 @@ export function Ranks({ state, content, collection }: PartProps & { collection: 
 					return (
 						<li key={rank.id} className={`rarity-${rank.rarity}`}>
 							<RarityMark rarity={rank.rarity} />
-							<span>
+							<span className="loadout-rank-name">
 								{rank.name} <span className="rarity-name">{rank.rarity}</span>
 							</span>
-							<span className="muted">
+							<span className="muted loadout-rank-progress">
 								{progress(rank)}
 								{items > 0 && ` · ${items === 1 ? '1 item waits' : `${items} items wait`}`}
 							</span>

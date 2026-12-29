@@ -10,6 +10,7 @@ import {
 	type SquadJob,
 } from '@cscremental/sim';
 import { Choice } from '../../ui/Choice.tsx';
+import { InfoTip } from '../../ui/InfoTip.tsx';
 import type { ScreenProps } from '../../ui/screens.ts';
 import { useFormat } from '../../ui/use-format.ts';
 import { Badge } from '../recruits/Badge.tsx';
@@ -36,56 +37,20 @@ export function SquadScreen({ snapshot, content, dispatch }: ScreenProps) {
 
 	return (
 		<div className="squad-screen">
-			<section className="panel" aria-labelledby="squad-intro-title">
-				<h2 id="squad-intro-title">Second squad</h2>
-				<p>
-					The best five recruits who weren't signed form a second squad. They work without you, and
-					nobody has to aim. Pick their job at the start of each run: prize money while a new best
-					circuit is in reach, or scouting when it isn't.
-				</p>
+			<section className="panel squad-intro" aria-labelledby="squad-intro-title">
+				<h2 id="squad-intro-title">
+					Second squad
+					<InfoTip label="About the second squad">
+						The best five recruits who weren't signed form a second squad. They work without you,
+						and nobody has to aim. Pick their job at the start of each run: prize money while a new
+						best circuit is in reach, or scouting when it isn't.
+					</InfoTip>
+				</h2>
+				<p className="muted">Five unsigned recruits. They play without you.</p>
 			</section>
 
 			{squad ? (
 				<>
-					<section className="panel" aria-labelledby="squad-job-title">
-						<h2 id="squad-job-title">This run</h2>
-						<p>
-							Rank {rank.name}.{' '}
-							{squad.job === 'prizeMoney'
-								? `They add ${multiplier(income)} team income.`
-								: `They find ${whole(num(cases))} extra ${cases === 1 ? 'case' : 'cases'} after the first cup.`}
-						</p>
-						{canChange ? (
-							<Choice
-								label="Job"
-								description={chosen?.description}
-								value={squad.job}
-								options={jobs.map(({ value, label }) => ({ value, label }))}
-								onChange={(job) => dispatch({ type: 'setSquadJob', job })}
-							/>
-						) : (
-							<p>
-								<strong>{chosen?.label ?? squad.job}.</strong> {chosen?.description} The job stays
-								until the next run.
-							</p>
-						)}
-						<Choice
-							label="Coach's preferred job"
-							description="The Coach uses this at the start of each run. Leave it on Decide and he picks prize money when a new best is in reach."
-							value={state.permanent.squadJob ?? 'decide'}
-							options={[
-								{ value: 'decide', label: 'Decide' },
-								...jobs.map(({ value, label }) => ({ value, label })),
-							]}
-							onChange={(value) =>
-								dispatch({
-									type: 'preferSquadJob',
-									job: value === 'decide' ? null : value,
-								})
-							}
-						/>
-					</section>
-
 					<section className="panel" aria-labelledby="squad-team-title">
 						<h2 id="squad-team-title">Squad</h2>
 						<ul className="squad-recruits">
@@ -110,12 +75,70 @@ export function SquadScreen({ snapshot, content, dispatch }: ScreenProps) {
 						</ul>
 					</section>
 
-					<section className="panel" aria-labelledby="squad-loadout-title">
-						<h2 id="squad-loadout-title">Shared loadout</h2>
-						<p className="muted">
-							The squad uses the best copies the first team isn't wearing. A spare gold still
-							counts.
+					<section className="panel" aria-labelledby="squad-job-title">
+						<h2 id="squad-job-title">This run</h2>
+						<p>
+							Rank {rank.name}.{' '}
+							{squad.job === 'prizeMoney'
+								? `They add ${multiplier(income)} team income.`
+								: `They find ${whole(num(cases))} extra ${cases === 1 ? 'case' : 'cases'} after the first cup.`}
 						</p>
+						{canChange ? (
+							<div className="squad-choice">
+								<Choice
+									label="Job"
+									value={squad.job}
+									options={jobs.map(({ value, label }) => ({ value, label }))}
+									onChange={(job) => dispatch({ type: 'setSquadJob', job })}
+								/>
+								{chosen?.description && (
+									<InfoTip label="About this job" align="end">
+										{chosen.description}
+									</InfoTip>
+								)}
+							</div>
+						) : (
+							<p className="squad-choice">
+								<span>
+									<strong>{chosen?.label ?? squad.job}.</strong> The job stays until the next run.
+								</span>
+								{chosen?.description && (
+									<InfoTip label="About this job" align="end">
+										{chosen.description}
+									</InfoTip>
+								)}
+							</p>
+						)}
+						<div className="squad-choice">
+							<Choice
+								label="Coach's preferred job"
+								value={state.permanent.squadJob ?? 'decide'}
+								options={[
+									{ value: 'decide', label: 'Decide' },
+									...jobs.map(({ value, label }) => ({ value, label })),
+								]}
+								onChange={(value) =>
+									dispatch({
+										type: 'preferSquadJob',
+										job: value === 'decide' ? null : value,
+									})
+								}
+							/>
+							<InfoTip label="About the Coach's preferred job" align="end">
+								The Coach uses this at the start of each run. Leave it on Decide and he picks prize
+								money when a new best is in reach.
+							</InfoTip>
+						</div>
+					</section>
+
+					<section className="panel" aria-labelledby="squad-loadout-title">
+						<h2 id="squad-loadout-title">
+							Shared loadout
+							<InfoTip label="About the shared loadout">
+								The squad uses the best copies the first team isn't wearing. A spare gold still
+								counts.
+							</InfoTip>
+						</h2>
 						<ul className="squad-loadout">
 							{slots.map((slot, index) => {
 								const copy = loadout[index];

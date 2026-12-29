@@ -5,6 +5,8 @@ interface Props {
 	readonly label: string;
 	/** The picture on the button. Defaults to an information mark. */
 	readonly icon?: ReactNode;
+	/** Opens the note toward the left, for a tip that sits on the right of a phone. */
+	readonly align?: 'start' | 'end';
 	readonly children: ReactNode;
 }
 
@@ -19,7 +21,7 @@ const INFO_MARK = (
  * An icon that hides a longer explanation. Hover, focus and a tap all open it, so a phone can read it
  * too. The text stays in the page for screen readers even while the tip is closed.
  */
-export function InfoTip({ label, icon = INFO_MARK, children }: Props) {
+export function InfoTip({ label, icon = INFO_MARK, align = 'start', children }: Props) {
 	const id = useId();
 	const root = useRef<HTMLSpanElement>(null);
 	const [pinned, setPinned] = useState(false);
@@ -41,7 +43,12 @@ export function InfoTip({ label, icon = INFO_MARK, children }: Props) {
 	}, [pinned]);
 
 	return (
-		<span ref={root} className={pinned ? 'info-tip is-open' : 'info-tip'}>
+		<span
+			ref={root}
+			className={['info-tip', align === 'end' ? 'info-tip-end' : '', pinned ? 'is-open' : '']
+				.filter(Boolean)
+				.join(' ')}
+		>
 			<button
 				type="button"
 				className="info-tip-button"

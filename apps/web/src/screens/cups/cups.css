@@ -18,11 +18,44 @@
 }
 
 .cups-main,
-.cups-side {
+.cups-side,
+.cups-list {
 	display: grid;
 	align-content: start;
 	gap: 1rem;
 	min-width: 0;
+}
+
+.cups-jumps {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+}
+
+.cups-jumps a {
+	display: grid;
+	place-items: center;
+	min-height: 2.75rem;
+	padding: 0.35rem 0.85rem;
+	border: 1px solid var(--line-strong);
+	border-radius: var(--radius);
+	color: inherit;
+	font-stretch: 75%;
+	font-weight: 600;
+	text-decoration: none;
+}
+
+.cups-income dd {
+	display: grid;
+	gap: 0.1rem;
+	font-size: 1.125rem;
+	text-align: right;
+}
+
+.cups-income-note {
+	display: block;
+	font-size: 0.8125rem;
+	font-weight: 500;
 }
 
 /* Always in the page, because screen readers only announce changes to an element they know. */
@@ -120,12 +153,21 @@
 
 .cups-income dl {
 	display: grid;
-	grid-template-columns: repeat(2, 1fr);
-	gap: 0.625rem 1.5rem;
+	gap: 0.625rem;
+}
+
+.cups-income dl > div {
+	display: flex;
+	justify-content: space-between;
+	align-items: baseline;
+	gap: 1rem;
 }
 
 .cups-income dd {
+	display: grid;
+	gap: 0.1rem;
 	font-size: 1.125rem;
+	text-align: right;
 }
 
 /* Training */
@@ -407,11 +449,6 @@
 	.cups-dialog dl > div {
 		grid-template-columns: minmax(0, 1fr);
 	}
-
-	.cups-income dl {
-		display: flex;
-		flex-wrap: wrap;
-	}
 }
 
 @media (width >= 48rem) {
@@ -424,10 +461,34 @@
 @media (width >= 64rem) {
 	.cups-screen {
 		grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+		grid-template-areas:
+			'news news'
+			'goal goal'
+			'main list'
+			'main side';
 	}
 
-	.cups-news,
+	.cups-jumps {
+		display: none;
+	}
+
+	.cups-news {
+		grid-area: news;
+	}
+
 	.cups-goal {
-		grid-column: 1 / -1;
+		grid-area: goal;
+	}
+
+	.cups-main {
+		grid-area: main;
+	}
+
+	.cups-list {
+		grid-area: list;
+	}
+
+	.cups-side {
+		grid-area: side;
 	}
 }

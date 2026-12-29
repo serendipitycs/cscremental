@@ -30,5 +30,9 @@ describe('SquadScreen', () => {
 		expect(html).toContain('scouting');
 		expect(html.split('class="badge ').length - 1).toBe(5);
 		expect(html).toContain('Shared loadout');
+		expect(html).toContain('About the second squad');
+		expect(html.indexOf('id="squad-team-title"')).toBeLessThan(
+			html.indexOf('id="squad-job-title"'),
+		);
 	});
 });
