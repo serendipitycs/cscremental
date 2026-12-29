@@ -344,6 +344,8 @@
 
 .recruit-slot {
 	display: grid;
+	/* Lists space their items apart, which would keep the column only as wide as its text. */
+	grid-template-columns: minmax(0, 1fr);
 	gap: 0.75rem;
 	align-content: start;
 	min-width: 0;
@@ -366,6 +368,11 @@
 .recruit-add[aria-expanded='true'] {
 	background: var(--accent);
 	color: var(--accent-ink);
+}
+
+/* The hover color of every button is dark, and so is this one's text. */
+.recruit-add[aria-expanded='true']:hover:not(:disabled) {
+	background: #cbf87c;
 }
 
 .recruit-card.is-benched,
