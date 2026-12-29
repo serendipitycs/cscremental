@@ -80,7 +80,7 @@ const fourRecruits = change(
 		recruits: { ...samples.fullTeam.run.recruits, leader: null },
 		player: { seat: 'leader', isIn: true },
 	},
-	{ subOutUnlocked: false, coachUnlocked: false },
+	{ subOutUnlocked: false, coachUnlocked: false, coachEnabled: false },
 );
 
 describe('offers', () => {
@@ -134,7 +134,11 @@ describe('signing', () => {
 		const opened = advance(fourRecruits, content, 1).state;
 		const { state, events } = mustApply(opened, { type: 'signRecruit', seat: 'leader', offer: 0 });
 		expect(events.map(({ type }) => type)).toEqual(['recruitSigned', 'firstTeamCompleted']);
-		expect(state.permanent).toMatchObject({ subOutUnlocked: true, coachUnlocked: true });
+		expect(state.permanent).toMatchObject({
+			subOutUnlocked: true,
+			coachUnlocked: true,
+			coachEnabled: false,
+		});
 		expect(state.run.player.isIn).toBe(true);
 
 		const later = mustApply(samples.newTeam, { type: 'signCoachPicks' });

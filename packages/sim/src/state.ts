@@ -183,6 +183,8 @@ export interface PermanentState {
 	readonly bestCircuit: number;
 	readonly subOutUnlocked: boolean;
 	readonly coachUnlocked: boolean;
+	/** Off until the player turns the Coach on. While off, the Coach does nothing. */
+	readonly coachEnabled: boolean;
 	/** The alias that is always offered for a seat. */
 	readonly starredAliases: Readonly<Record<SeatId, string | null>>;
 	/** Alias ids signed in the previous run, which aren't offered again. */
@@ -326,6 +328,7 @@ export function createGameState(seed: string): GameState {
 		bestCircuit: 0,
 		subOutUnlocked: false,
 		coachUnlocked: false,
+		coachEnabled: false,
 		starredAliases: { entry: null, support: null, rifler: null, sniper: null, leader: null },
 		lastRunAliases: [],
 		latestDay: null,

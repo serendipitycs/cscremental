@@ -48,6 +48,7 @@ function idleRun(circuits: number): Run {
 			bestCircuit: 60,
 			subOutUnlocked: true,
 			coachUnlocked: true,
+			coachEnabled: true,
 		},
 	};
 	return untilAscended(state, content);

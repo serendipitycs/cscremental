@@ -78,15 +78,15 @@ async function followGoal(page: Page) {
 	await buyCheapThings(page);
 }
 
-/** Shoots, buys and enters cups until the team is full and the Coach takes over. */
+/** Shoots, buys and enters cups until the team is full. The Coach joins off. */
 async function fillTeam(page: Page) {
-	const coachWorks = page.getByText('Working', { exact: true });
+	const coachOff = page.getByText('Off', { exact: true });
 	for (let round = 0; round < MAX_ROUNDS; round++) {
 		await page.goto('/#range');
 		await buyCheapThings(page);
 		await shoot(page, SHOTS_BETWEEN_PURCHASES);
 		await followGoal(page);
-		if (await coachWorks.isVisible()) return;
+		if (await coachOff.isVisible()) return;
 	}
 	throw new Error(`The team isn't full after ${MAX_ROUNDS} rounds`);
 }
@@ -101,6 +101,8 @@ test('plays from the first shot to the second run', async ({ page }) => {
 	await expect(page.getByRole('heading', { name: 'Aim range' })).toBeVisible();
 
 	await fillTeam(page);
+	await page.getByLabel('Coach is on').check();
+	await expect(page.getByText('Working', { exact: true })).toBeVisible();
 	await expect(page.getByText('4 of 6 won')).toBeVisible();
 
 	// The free case of the Duo Cup still waits, because only the player opens cases.

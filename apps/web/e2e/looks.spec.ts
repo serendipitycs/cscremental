@@ -31,7 +31,12 @@ async function open(page: Page, screen: string, cosmeticIds: readonly string[]):
 	} as const;
 	const state = {
 		...rest,
-		run: { ...run, cupsWon: 1, recruits: { ...run.recruits, support: recruit } },
+		run: {
+			...run,
+			cupsWon: 1,
+			recruits: { ...run.recruits, support: recruit },
+			upgradeLevels: { 'extra-targets': 4 },
+		},
 		permanent: {
 			...permanent,
 			ascensions: 1,

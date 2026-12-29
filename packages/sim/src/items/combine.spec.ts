@@ -275,6 +275,8 @@ describe('spare copies', () => {
 		const state = withGolds([], {
 			...spares({ count: 29, bestWear: 0.03 }),
 			unopenedCases: { box: 200 },
+			coachUnlocked: true,
+			coachEnabled: true,
 			treeLevels: { gloves: 1, blade: 1, emblem: 1 },
 			// Every other slot is full of golds too, so that all blues are spare.
 			inventory: SLOTS.flatMap((slot, index) =>

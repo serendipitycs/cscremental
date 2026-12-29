@@ -75,7 +75,10 @@ export function ascensionSummary(
 		cases > 0 && { label: 'Unopened cases', detail: String(cases) },
 		permanent.renown.gt(0) && { label: 'Renown', detail: whole(permanent.renown) },
 		treeLevels > 0 && { label: 'Ascension tree', detail: count(treeLevels, 'level') },
-		permanent.coachUnlocked && { label: 'The Coach', detail: 'Works from the first minute' },
+		permanent.coachUnlocked && {
+			label: 'The Coach',
+			detail: permanent.coachEnabled ? 'Works from the first minute' : 'Stays, and starts off',
+		},
 		permanent.subOutUnlocked && { label: 'Subbing out', detail: 'No cup needs you to shoot' },
 		stars > 0 && { label: 'Starred recruits', detail: `${count(stars, 'alias', 'aliases')}` },
 		permanent.bestCircuit > 0 && {

@@ -240,6 +240,7 @@ it(
 			treeLevels: { 'auto-ascend': 1 },
 			ascensions: 100,
 			coachUnlocked: true,
+			coachEnabled: true,
 			subOutUnlocked: true,
 		});
 		const placed: { readonly circuit: number; readonly minute: number }[] = [];

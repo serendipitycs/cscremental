@@ -6,7 +6,7 @@ const CALLSIGNS: Readonly<Record<Role, string>> = {
 	support: 'Support',
 	rifler: 'Rifler',
 	sniper: 'Sniper',
-	leader: 'Leader',
+	leader: 'IGL',
 };
 
 /**

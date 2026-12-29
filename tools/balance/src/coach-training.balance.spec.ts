@@ -39,6 +39,7 @@ it('gets a recruit to level 40 within two minutes of a late run without any inpu
 			bestCircuit: 60,
 			subOutUnlocked: true,
 			coachUnlocked: true,
+			coachEnabled: true,
 		},
 	};
 	const { state } = advance(start, content, 120 * TICKS_PER_SECOND);

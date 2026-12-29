@@ -48,7 +48,7 @@ export function CupsScreen(props: ScreenProps) {
 			<div className="cups-side">
 				<CupsPanel state={state} content={content} />
 				<AscendPanel state={state} content={content} onAscend={askToAscend} />
-				<CoachPanel state={state} content={content} />
+				<CoachPanel state={state} content={content} dispatch={dispatch} />
 			</div>
 			{isConfirmingAscension(askedAfter, state, content) && (
 				<AscendDialog

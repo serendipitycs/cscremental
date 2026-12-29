@@ -77,7 +77,7 @@ describe('play', () => {
 	it('leaves everything to the Coach once the idle player steps away', () => {
 		const { sent, typesAfterMinute1 } = playScript(PLAYERS.idle);
 		expect(sent.some(({ command }) => command.type === 'shoot')).toBe(true);
-		expect(typesAfterMinute1).toEqual(new Set(['subOut']));
+		expect(typesAfterMinute1).toEqual(new Set(['subOut', 'setCoachEnabled']));
 		expect(sent.filter(({ command }) => command.type === 'subOut')).toHaveLength(1);
 	});
 

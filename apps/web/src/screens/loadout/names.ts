@@ -5,7 +5,7 @@ export const SLOT_NAMES: Readonly<Record<SlotId, string>> = {
 	sidearm: 'Sidearm',
 	primary: 'Primary',
 	gloves: 'Gloves',
-	blade: 'Blade',
+	blade: 'Knife',
 	emblem: 'Emblem',
 };
 

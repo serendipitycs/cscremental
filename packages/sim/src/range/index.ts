@@ -1,19 +1,27 @@
 import type { AimUpgrade, Content, TargetType, TreeUnlock } from '@cscremental/content';
 import { incomeMultiplier } from '../income.ts';
 import { keepLatest } from '../latest.ts';
-import { atLevel, modifiedAmount, type ActiveModifier } from '../modifiers.ts';
+import { atLevel, modifiedAmount, modifiedNumber, type ActiveModifier } from '../modifiers.ts';
 import type { Num } from '../num.ts';
 import { levelPrice } from '../price.ts';
 import type { FeatureRules } from '../rules.ts';
 import { countOf, type GameState } from '../state.ts';
 import { TICKS_PER_SECOND } from '../time.ts';
 import { hasTreeUnlock } from '../tree/index.ts';
-import { RANGE } from './numbers.ts';
+import { AIM_MODES, MAX_HEAD_HITBOX, RANGE, STARTING_TARGETS } from './numbers.ts';
 import { fire, holdFire, reload } from './shots.ts';
 import { withRange, type Aim, type AimMode } from './state.ts';
 import { advanceRange } from './pass-time.ts';
 
-export { AIM_MODES, LANES, RANGE, RANGE_HEIGHT, RANGE_WIDTH } from './numbers.ts';
+export {
+	AIM_MODES,
+	LANES,
+	MAX_HEAD_HITBOX,
+	RANGE,
+	RANGE_HEIGHT,
+	RANGE_WIDTH,
+	STARTING_TARGETS,
+} from './numbers.ts';
 export type { Aim, AimMode, Point, RangeState, Target } from './state.ts';
 
 export type RangeCommand =
@@ -141,6 +149,18 @@ const TARGET_UNLOCKS: Readonly<Record<TargetType['id'], TreeUnlock | null>> = {
 	pair: 'pairTargets',
 	runner: 'runnerTargets',
 };
+
+/** How many targets this aim mode can show right now. A run starts with one. */
+export function rangeTargetLimit(state: GameState, content: Content, mode: AimMode): number {
+	const extra = Math.floor(modifiedNumber(state, content, 'extraTargets', 0));
+	return Math.min(AIM_MODES[mode].maxTargets, STARTING_TARGETS + extra);
+}
+
+/** How much larger the headshot circle is, from 1 to 1.3. */
+export function headHitboxScale(state: GameState, content: Content): number {
+	const extra = Math.min(MAX_HEAD_HITBOX, modifiedNumber(state, content, 'headHitbox', 0));
+	return 1 + extra;
+}
 
 /** The target types that can appear. Those without a content file never do. */
 export function openTargetTypes(state: GameState, content: Content): TargetType[] {

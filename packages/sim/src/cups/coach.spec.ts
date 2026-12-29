@@ -118,13 +118,23 @@ function watch(state: GameState, refuse: (command: Command) => boolean = () => f
 }
 
 const typesOf = (commands: readonly Command[]) => [...new Set(commands.map(({ type }) => type))];
-const maxedAim = { 'hit-pay': 60, 'auto-reload': 1, 'hold-to-fire': 1 };
+const maxedAim = {
+	'hit-pay': 60,
+	'auto-reload': 1,
+	'hold-to-fire': 1,
+	'extra-targets': 4,
+	'forgiving-hitbox': 3,
+};
 
 describe('when he works', () => {
 	it('does nothing until he is unlocked, and then plays once per second', () => {
 		expect(watch(coached({ permanent: { coachUnlocked: false } }))).toEqual([]);
 		expect(watch(coached({ run: { tick: 36_001 } }))).toEqual([]);
 		expect(watch(coached())).not.toEqual([]);
+	});
+
+	it('does nothing while the toggle is off', () => {
+		expect(watch(coached({ permanent: { coachEnabled: false } }))).toEqual([]);
 	});
 });
 

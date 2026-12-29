@@ -55,6 +55,7 @@ const PERMANENT = {
 	bestCircuit: 'kept',
 	subOutUnlocked: 'kept',
 	coachUnlocked: 'kept',
+	coachEnabled: 'kept',
 	starredAliases: 'kept',
 	lastRunAliases: 'kept',
 	latestDay: 'kept',

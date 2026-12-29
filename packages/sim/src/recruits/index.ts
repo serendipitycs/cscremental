@@ -20,6 +20,11 @@ export { cupsUntilRank, joiningCaliber, rankOf } from './caliber.ts';
 export { OFFERS_PER_SEAT, RANKS, START_CALIBER, type Rank } from './numbers.ts';
 export { coachPick } from './offers.ts';
 
+/** The Coach only acts when he has joined and the player has turned him on. */
+export function coachIsWorking({ permanent }: GameState): boolean {
+	return permanent.coachUnlocked && permanent.coachEnabled;
+}
+
 export type RecruitCommand =
 	/** `offer` is the position in `run.offers[seat]`. */
 	| { readonly type: 'signRecruit'; readonly seat: SeatId; readonly offer: number }
@@ -29,7 +34,9 @@ export type RecruitCommand =
 	| { readonly type: 'starAlias'; readonly seat: SeatId; readonly aliasId: string | null }
 	/** The player takes the seat, and its recruit waits on the bench. */
 	| { readonly type: 'subIn'; readonly seat: SeatId }
-	| { readonly type: 'subOut' };
+	| { readonly type: 'subOut' }
+	/** Turns the Coach on or off. He does nothing while off. */
+	| { readonly type: 'setCoachEnabled'; readonly enabled: boolean };
 
 export type RecruitEvent =
 	| { readonly type: 'recruitSigned'; readonly seat: SeatId }
@@ -69,7 +76,7 @@ export const recruitRules: FeatureRules<RecruitCommand> = {
 		},
 
 		signCoachPicks: (state, _, { content, apply }) => {
-			if (!state.permanent.coachUnlocked) return 'locked';
+			if (!coachIsWorking(state)) return 'locked';
 			let next = state;
 			for (const seat of SEATS) {
 				const offer = coachPick(next, content, seat);
@@ -98,6 +105,12 @@ export const recruitRules: FeatureRules<RecruitCommand> = {
 			if (!state.permanent.subOutUnlocked) return 'locked';
 			if (!player.isIn) return 'unavailable';
 			return withPlayer(state, { ...player, isIn: false });
+		},
+
+		setCoachEnabled: (state, { enabled }) => {
+			if (!state.permanent.coachUnlocked) return 'locked';
+			if (state.permanent.coachEnabled === enabled) return 'unavailable';
+			return { ...state, permanent: { ...state.permanent, coachEnabled: enabled } };
 		},
 	},
 
@@ -163,9 +176,10 @@ function isPlayerAway({ run, permanent, session }: GameState): boolean {
  * command and every held shot starts the wait again. The app also starts it again when the player
  * scrolls, taps or presses a key. A new run doesn't, so automatic ascending goes straight on.
  */
-export function ticksUntilCoachSigns({ run, permanent, session }: GameState): number | null {
+export function ticksUntilCoachSigns(state: GameState): number | null {
+	const { run, session } = state;
 	if (
-		!permanent.coachUnlocked ||
+		!coachIsWorking(state) ||
 		SEATS.every((seat) => run.recruits[seat] || run.offers[seat].length === 0)
 	) {
 		return null;

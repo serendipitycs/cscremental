@@ -81,7 +81,11 @@ export const caseRules: FeatureRules<CaseCommand> = {
 			const lootCase = newestCase(state, rules.content);
 			return lootCase ? giveCases(state, lootCase.id, event.count, 'squad', rules) : state;
 		}
-		return event.type === 'autoAscended' ? openWaitingCases(state, rules) : state;
+		return event.type === 'autoAscended' &&
+			state.permanent.coachUnlocked &&
+			state.permanent.coachEnabled
+			? openWaitingCases(state, rules)
+			: state;
 	},
 };
 

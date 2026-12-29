@@ -10,6 +10,8 @@ export interface TargetProps {
 	readonly target: Target;
 	/** The chosen target look, or null for the normal one. */
 	readonly look: string | null;
+	/** How much larger the drawn head is. 1 is the original size. */
+	readonly headScale?: number;
 }
 
 /** A look without a drawing counts as the normal one. */
@@ -25,11 +27,15 @@ const DRAWINGS: { readonly [Type in Target['type']]: ComponentType<TargetProps> 
 	runner: RunnerTarget,
 };
 
-export const TargetDrawing = memo(function TargetDrawing({ target, look }: TargetProps) {
+export const TargetDrawing = memo(function TargetDrawing({
+	target,
+	look,
+	headScale = 1,
+}: TargetProps) {
 	const Drawing = DRAWINGS[target.type];
 	return (
 		<g className={lookOf(look)?.className}>
-			<Drawing target={target} look={look} />
+			<Drawing target={target} look={look} headScale={headScale} />
 		</g>
 	);
 });

@@ -98,6 +98,20 @@ export const contentFiles: ContentFiles = {
 			modifiers: [{ stat: 'fireRate', op: 'multiply', value: '1.5' }],
 			unlocks: ['holdToFire'],
 		},
+		{
+			id: 'extra-targets',
+			baseCost: '40',
+			costGrowth: 2.4,
+			maxLevel: 4,
+			modifiers: [{ stat: 'extraTargets', op: 'add', value: '1' }],
+		},
+		{
+			id: 'forgiving-hitbox',
+			baseCost: '80',
+			costGrowth: 2.2,
+			maxLevel: 3,
+			modifiers: [{ stat: 'headHitbox', op: 'add', value: '0.1' }],
+		},
 	]),
 	...files(
 		'seats',

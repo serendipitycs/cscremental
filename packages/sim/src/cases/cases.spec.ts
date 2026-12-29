@@ -200,7 +200,12 @@ describe('the Coach', () => {
 		'cases/crate.json': { ...box, id: 'crate' },
 	});
 	const waiting = change(fresh, {
-		permanent: { ascensions: 3, unopenedCases: { box: 3, crate: 2, removed: 4 } },
+		permanent: {
+			ascensions: 3,
+			unopenedCases: { box: 3, crate: 2, removed: 4 },
+			coachUnlocked: true,
+			coachEnabled: true,
+		},
 	});
 
 	it('opens every waiting case after ascending automatically, without the unlock', () => {

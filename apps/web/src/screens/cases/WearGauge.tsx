@@ -27,8 +27,8 @@ export function WearGauge({ wear, digits = WEAR_DIGITS }: Props) {
 					style={{ left: `${from * 100}%`, width: `${(to - from) * 100}%` }}
 				/>
 			</div>
-			<small className="muted">Mint</small>
-			<small className="muted">Battered</small>
+			<small className="muted">Factory New</small>
+			<small className="muted">Battle-Scarred</small>
 		</div>
 	);
 }

@@ -60,6 +60,19 @@ const ICONS: Record<TreeIconName, ReactNode> = {
 	caseLuck: <path d="m12 2.5 2.6 6.9L21.5 12l-6.9 2.6L12 21.5l-2.6-6.9L2.5 12l6.9-2.6z" />,
 	awayIncome: <path d="M19.5 15A8.5 8.5 0 0 1 9 4.5 8.5 8.5 0 1 0 19.5 15zM16 4v5M13.5 6.5h5" />,
 	awayHours: <path d="M6 3h12M6 21h12M7.5 3v4L12 12l4.5-5V3M7.5 21v-4L12 12l4.5 5v4" />,
+	extraTargets: (
+		<>
+			<circle cx="7" cy="14" r="4" />
+			<circle cx="17" cy="14" r="4" />
+			<circle cx="12" cy="7" r="3.5" />
+		</>
+	),
+	headHitbox: (
+		<>
+			<circle cx="12" cy="12" r="8.5" />
+			<circle cx="12" cy="9" r="3.2" />
+		</>
+	),
 
 	plateTargets: (
 		<>

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseSettings, SettingsStore } from './settings.ts';
 
-const defaults = { notation: 'standard', textSize: 'normal', motion: 'system' };
+const defaults = { notation: 'standard', textSize: 'normal', motion: 'system', volume: 0.25 };
 
 function memoryStore() {
 	const values = new Map<string, string>();
@@ -24,6 +24,9 @@ describe('parseSettings', () => {
 			...defaults,
 			notation: 'letters',
 		});
+		expect(parseSettings('{"volume":0.8}')).toEqual({ ...defaults, volume: 0.8 });
+		expect(parseSettings('{"volume":2}')).toEqual({ ...defaults, volume: 1 });
+		expect(parseSettings('{"volume":"loud"}')).toEqual(defaults);
 	});
 });
 

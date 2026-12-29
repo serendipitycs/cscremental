@@ -7,10 +7,19 @@ export interface Settings {
 	readonly textSize: 'normal' | 'large';
 	/** `system` follows the reduced motion setting of the device. */
 	readonly motion: 'system' | 'reduced';
+	/** From 0 to 1. Starts at a quarter. */
+	readonly volume: number;
 }
 
-const DEFAULTS: Settings = { notation: 'standard', textSize: 'normal', motion: 'system' };
-const OPTIONS: { readonly [Key in keyof Settings]: readonly Settings[Key][] } = {
+const DEFAULTS: Settings = {
+	notation: 'standard',
+	textSize: 'normal',
+	motion: 'system',
+	volume: 0.25,
+};
+const OPTIONS: {
+	readonly [Key in Exclude<keyof Settings, 'volume'>]: readonly Settings[Key][];
+} = {
 	notation: Object.keys(notations) as NotationName[],
 	textSize: ['normal', 'large'],
 	motion: ['system', 'reduced'],
@@ -18,6 +27,11 @@ const OPTIONS: { readonly [Key in keyof Settings]: readonly Settings[Key][] } = 
 const KEY = 'cscremental/settings';
 
 type Store = Pick<Storage, 'getItem' | 'setItem'>;
+
+const volumeOf = (value: unknown): number =>
+	typeof value === 'number' && Number.isFinite(value)
+		? Math.min(1, Math.max(0, value))
+		: DEFAULTS.volume;
 
 /** Replaces anything missing or unknown with its default, so old and damaged settings still load. */
 export function parseSettings(text: string | null): Settings {
@@ -27,9 +41,14 @@ export function parseSettings(text: string | null): Settings {
 	} catch {
 		// Settings are quick to set again, so damaged ones aren't worth an error message.
 	}
-	const read = <Key extends keyof Settings>(key: Key): Settings[Key] =>
+	const read = <Key extends Exclude<keyof Settings, 'volume'>>(key: Key): Settings[Key] =>
 		OPTIONS[key].find((option) => option === stored[key]) ?? DEFAULTS[key];
-	return { notation: read('notation'), textSize: read('textSize'), motion: read('motion') };
+	return {
+		notation: read('notation'),
+		textSize: read('textSize'),
+		motion: read('motion'),
+		volume: volumeOf(stored.volume),
+	};
 }
 
 /** Works without storage too, but then a change only lasts until the page closes. */
@@ -57,7 +76,7 @@ export class SettingsStore {
 	};
 
 	change(change: Partial<Settings>): void {
-		this.#settings = { ...this.#settings, ...change };
+		this.#settings = parseSettings(JSON.stringify({ ...this.#settings, ...change }));
 		try {
 			this.#openStore().setItem(KEY, JSON.stringify(this.#settings));
 		} catch {

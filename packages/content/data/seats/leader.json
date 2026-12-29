@@ -1,6 +1,6 @@
 {
 	"id": "leader",
-	"name": "Leader",
+	"name": "IGL",
 	"description": "Calls the plays and completes the team.",
 	"order": 5,
 	"baseCost": "2.5e7",

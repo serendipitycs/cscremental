@@ -31,6 +31,7 @@ function lateRun(): string {
 				ascensions: 1,
 				bestCircuit: 45,
 				coachUnlocked: true,
+				coachEnabled: true,
 				subOutUnlocked: true,
 				renown: num(1000),
 				unopenedCases: { 'warmup-case': 2 },

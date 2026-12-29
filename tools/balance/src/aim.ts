@@ -130,7 +130,13 @@ export function expectedHits(state: GameState, content: Content, skill: AimSkill
 	const shooting = hasAimUnlock(state, content, 'autoReload')
 		? 1
 		: magazineSeconds / (magazineSeconds + RANGE.reloadSeconds);
-	return rate * shooting * skill.attention * payPerShot(skill);
+	const extra = Math.floor(
+		Math.min(4, Math.max(0, modifiedNumber(state, content, 'extraTargets', 0))),
+	);
+	const targets = 1 + extra;
+	const fill = 0.55 + 0.1125 * (targets - 1);
+	const hitbox = 1 + Math.min(0.3, modifiedNumber(state, content, 'headHitbox', 0)) * 0.4;
+	return rate * shooting * skill.attention * payPerShot(skill) * fill * hitbox;
 }
 
 const knownPay = new WeakMap<AimSkill, number>();

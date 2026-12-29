@@ -75,6 +75,10 @@ export class Person {
 
 		this.#openCases(isAiming);
 		this.#takeSide(isAiming);
+		// The Coach starts off. These players turn him on once he joins, as someone who wants him to work.
+		if (this.#state.permanent.coachUnlocked && !this.#state.permanent.coachEnabled) {
+			this.send({ type: 'setCoachEnabled', enabled: true });
+		}
 		// In later runs the Coach is there from the start and buys by the same rules, so only signing is
 		// left. Doing it twice would take almost twice as long to simulate.
 		if (this.#state.permanent.ascensions > 0) {

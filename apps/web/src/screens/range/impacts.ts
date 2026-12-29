@@ -1,14 +1,15 @@
 import type { Aim, GameEvent, Num, Point, Target } from '@cscremental/sim';
 import { pointOf } from './aim.ts';
 
-/** What a hit gave. Once the team earns most of the money, hits fill the Focus bar and pay nothing. */
-export type Reward =
-	| { readonly kind: 'pay'; readonly pay: Num }
-	| { readonly kind: 'focus'; readonly gain: number }
-	| { readonly kind: 'fullFocus' };
+/** What a hit gave. Pay and Focus are both kept, so the screen can show them together. */
+export interface Reward {
+	readonly pay: Num;
+	readonly focusGain: number;
+	readonly focus: number;
+}
 
 /** Anything less would read as +0.00. */
-const LEAST_PAY = 0.01;
+export const LEAST_PAY = 0.01;
 
 /** What a shot did, shown for a moment at the place it went. */
 export type Impact =
@@ -50,15 +51,10 @@ export function impactOf(
 		kind: 'hit',
 		at: isNear ? lastAim : center,
 		zone: completes ? 'head' : zone,
-		reward: rewardOf(event),
+		reward: { pay: event.pay, focusGain: event.focusGain, focus: event.focus },
 		target,
 		// `seen` can be a hit behind, but the event knows when a plate falls.
 		falls: target.type !== 'plate' || completes === 'plate',
 		isPair: completes === 'pair',
 	};
-}
-
-function rewardOf({ pay, focusGain, focus }: Extract<GameEvent, { type: 'targetHit' }>): Reward {
-	if (pay.gte(LEAST_PAY)) return { kind: 'pay', pay };
-	return focus >= 1 ? { kind: 'fullFocus' } : { kind: 'focus', gain: focusGain };
 }

@@ -122,9 +122,10 @@ export function GoalPanel(props: Props) {
 				const how = cup.needsPlayer
 					? `Takes ${length} of shooting, because you play in this one.`
 					: `Takes ${length}, and your team plays it without you.`;
-				const coach = state.permanent.coachUnlocked
-					? ' The Coach enters it as soon as you have the fee.'
-					: '';
+				const coach =
+					state.permanent.coachUnlocked && state.permanent.coachEnabled
+						? ' The Coach enters it as soon as you have the fee.'
+						: '';
 				const orAscend = canAscend(state, content) ? ` ${ascendOffer()}` : '';
 				return {
 					title: `Enter the ${cupName(cup, content)}`,

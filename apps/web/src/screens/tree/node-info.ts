@@ -74,6 +74,8 @@ const STATS: Record<Modifier['stat'], { readonly label: string; readonly addedAs
 	caseLuck: { label: 'Chance of rare drops' },
 	awayIncome: { label: 'Income while closed', addedAs: '%' },
 	awayHours: { label: 'Time earning while closed', addedAs: ' h' },
+	extraTargets: { label: 'Targets on the range' },
+	headHitbox: { label: 'Headshot area', addedAs: '%' },
 };
 
 /** What this node alone gives at its current level and at the next one. */

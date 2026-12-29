@@ -30,7 +30,7 @@ describe('ascensionSummary', () => {
 		const { lost } = summaryOf(samples.readyToAscend);
 		expect(lost['Your team']).toMatch(/^Sample_4, Sample_10, .* training and Caliber$/);
 		expect(lost.Cash).toBe('3.40B');
-		expect(lost['Aim upgrades']).toBe('48 levels');
+		expect(lost['Aim upgrades']).toBe('55 levels');
 		expect(lost.Cups).toBe('6 wins in this run, and your place in Circuit 2');
 		expect(lost).toHaveProperty('Case price');
 	});
