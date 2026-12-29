@@ -16,7 +16,7 @@ async function openRange(page: Page, upgradeLevels: Record<string, number> = {})
 	const fresh = createGameState('targets');
 	const treeLevels = Object.fromEntries(nodes.map(({ id }) => [id, 1]));
 	const permanent = { ...fresh.permanent, ascensions: 1, bestCircuit: 1, treeLevels };
-	const run = { ...fresh.run, upgradeLevels };
+	const run = { ...fresh.run, upgradeLevels: { 'extra-targets': 4, ...upgradeLevels } };
 	const save = serializeGame({ ...fresh, run, permanent }, Date.parse('2027-01-01T11:59:59Z'));
 	await page.addInitScript((text) => localStorage.setItem('cscremental/save', text), save);
 	await page.goto('/');

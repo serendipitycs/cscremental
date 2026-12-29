@@ -34,12 +34,13 @@ describe('impactOf', () => {
 		expect(impactOf(hit(1, 'body'), targets, null)).toMatchObject({ falls: false });
 	});
 
-	it('shows what the hit paid, or what it did for Focus when it paid nothing', () => {
+	it('keeps both the pay and the Focus of a hit', () => {
 		const reward = (change: Partial<Hit>) => impactOf(hit(5, 'body', change), targets, null);
-		expect(reward({})).toMatchObject({ reward: { kind: 'pay' } });
-		expect(reward({ pay: num(0) })).toMatchObject({ reward: { kind: 'focus', gain: 0.05 } });
-		expect(reward({ pay: num(0.001) })).toMatchObject({ reward: { kind: 'focus' } });
-		expect(reward({ pay: num(0), focus: 1 })).toMatchObject({ reward: { kind: 'fullFocus' } });
+		expect(reward({})).toMatchObject({ reward: { pay: num(2), focusGain: 0.05 } });
+		expect(reward({ pay: num(0) })).toMatchObject({ reward: { pay: num(0), focusGain: 0.05 } });
+		expect(reward({ pay: num(0), focus: 1 })).toMatchObject({
+			reward: { pay: num(0), focus: 1 },
+		});
 	});
 
 	it('ignores targets that were never on screen, and other events', () => {

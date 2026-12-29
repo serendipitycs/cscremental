@@ -38,7 +38,7 @@ function rangeWithCup(elapsedTicks: number): GameState {
 			cupsWon: 5,
 			recruits: samples.fullTeam.run.recruits,
 			activeCup: { elapsedTicks },
-			upgradeLevels: { 'auto-reload': 1, 'hit-pay': 1 },
+			upgradeLevels: { 'auto-reload': 1, 'hit-pay': 1, 'extra-targets': 4 },
 		},
 		permanent: {
 			...fresh.permanent,
@@ -80,6 +80,39 @@ async function waitForTarget(page: Page, selector: string) {
 	}
 	throw new Error(`No ${selector} appeared`);
 }
+
+test('keeps the range in place when a cup is running', async ({ page }) => {
+	const idle = { ...samples.twoRecruits, run: { ...samples.twoRecruits.run, activeCup: null } };
+	await openWith(page, idle);
+	const before = (await page.getByTestId('range-stage').boundingBox())!;
+	const beforeScroll = await page.evaluate(
+		() => document.documentElement.scrollHeight - document.documentElement.clientHeight,
+	);
+	await openWith(page, samples.twoRecruits);
+	const after = (await page.getByTestId('range-stage').boundingBox())!;
+	expect(after.y).toBeCloseTo(before.y, 0);
+	expect(after.height).toBeCloseTo(before.height, 0);
+	const afterScroll = await page.evaluate(
+		() => document.documentElement.scrollHeight - document.documentElement.clientHeight,
+	);
+	expect(afterScroll).toBeLessThanOrEqual(Math.max(beforeScroll, 1));
+});
+
+test('keeps the cup banner inside the play area on a phone', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await openWith(page, samples.twoRecruits);
+	const cup = page.getByRole('region', { name: 'Cup' });
+	const stage = page.getByTestId('range-stage');
+	await expect(cup).toBeVisible();
+	const cupBox = (await cup.boundingBox())!;
+	const stageBox = (await stage.boundingBox())!;
+	expect(cupBox.y).toBeGreaterThanOrEqual(stageBox.y - 1);
+	expect(cupBox.y).toBeLessThan(stageBox.y + stageBox.height / 2);
+	const overflow = await page.evaluate(
+		() => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+	);
+	expect(overflow).toBeLessThanOrEqual(0);
+});
 
 test('shows the time left of a running cup on the range', async ({ page }) => {
 	await openWith(page, samples.twoRecruits);
@@ -231,7 +264,7 @@ test('says that Hold to Fire opens the first seat, then points to the team', asy
 		run: {
 			...createGameState('hold').run,
 			money: num(2000),
-			upgradeLevels: { 'auto-reload': 1, 'hit-pay': 1 },
+			upgradeLevels: { 'auto-reload': 1, 'hit-pay': 1, 'extra-targets': 4 },
 		},
 	};
 	await openWith(page, ready);
@@ -286,7 +319,7 @@ test.describe('on a phone', () => {
 			run: {
 				...createGameState('hold').run,
 				money: num(2000),
-				upgradeLevels: { 'auto-reload': 1, 'hit-pay': 1 },
+				upgradeLevels: { 'auto-reload': 1, 'hit-pay': 1, 'extra-targets': 4 },
 			},
 		};
 		await openWith(page, ready);

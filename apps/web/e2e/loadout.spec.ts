@@ -130,7 +130,7 @@ test('shows a large collection as a short list and opens one stack in parts', as
 	await expect(inventory).toContainText('3,000 copies of 25 items');
 	await expect(stacks).toHaveCount(125);
 
-	await page.getByLabel('Slot').selectOption('Blade');
+	await page.getByLabel('Slot').selectOption('Knife');
 	await page.getByLabel('Rarity').selectOption('Gold');
 	await expect(stacks).toHaveCount(5);
 
@@ -173,7 +173,7 @@ test('chooses several items for spare copies in a row', async ({ page }) => {
 	await openLoadout(page);
 	await page.getByRole('button', { name: 'Choose 2 items' }).click();
 	const details = page.getByRole('complementary', { name: 'Details' });
-	const blade = details.getByRole('button', { name: 'Purple Blade' });
+	const blade = details.getByRole('button', { name: 'Purple Knife' });
 	await blade.click();
 	await expect(details).toContainText('wear 0.0312');
 	await expect(details).toContainText('their best wear, 0.2000');

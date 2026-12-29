@@ -99,7 +99,7 @@ export function GoalPanel(props: Props) {
 				return {
 					title: goal.seats.length > 1 ? 'Sign your team' : `Sign a recruit for ${seatName}`,
 					text: free
-						? `${goal.seats.length} seats are open, and signing is free. The Coach signs his picks if nobody chooses.`
+						? `${goal.seats.length} seats are open, and signing is free.`
 						: 'Recruits earn cash every second, also while you do nothing.',
 					meter: free ? undefined : saving(goal.price),
 					action: (
@@ -122,13 +122,10 @@ export function GoalPanel(props: Props) {
 				const how = cup.needsPlayer
 					? `Takes ${length} of shooting, because you play in this one.`
 					: `Takes ${length}, and your team plays it without you.`;
-				const coach = state.permanent.coachUnlocked
-					? ' The Coach enters it as soon as you have the fee.'
-					: '';
 				const orAscend = canAscend(state, content) ? ` ${ascendOffer()}` : '';
 				return {
 					title: `Enter the ${cupName(cup, content)}`,
-					text: `${how} You can’t lose a cup.${coach}${orAscend}`,
+					text: `${how} You can’t lose a cup.${orAscend}`,
 					rewards: cupRewards(state, content, cup.cupId, multiplier, cup.circuit),
 					meter: saving(cup.fee),
 					action: (

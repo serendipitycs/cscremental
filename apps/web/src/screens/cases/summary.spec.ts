@@ -37,7 +37,7 @@ describe('summarize', () => {
 		]);
 	});
 
-	it('lists Mint copies of common items once', () => {
+	it('lists Factory New copies of common items once', () => {
 		const { mint } = summary([
 			copy(1, 'blue-blade', 0.04),
 			copy(2, 'blue-blade', 0.5),

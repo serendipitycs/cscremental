@@ -21,7 +21,7 @@ export interface DropSummary {
 	readonly totals: readonly { readonly rarity: Rarity; readonly count: number }[];
 	/** Everything pink or better, rarest first. */
 	readonly rare: readonly DropStack[];
-	/** Mint copies that aren't in `rare`. */
+	/** Factory New copies that aren't in `rare`. */
 	readonly mint: readonly DropStack[];
 	/** One copy for each item that gained a star, with its stars now. */
 	readonly improved: readonly { readonly item: Item; readonly copy: OwnedCopy }[];
@@ -42,7 +42,7 @@ export function summarize(
 	const isRare = ({ rarity }: Item) => rarityRank(rarity) >= rarityRank('pink');
 	const stacks = stackByItem(copies, content);
 	const mintStacks = stackByItem(
-		copies.filter(({ wear }) => wearBand(wear) === 'Mint'),
+		copies.filter(({ wear }) => wearBand(wear) === 'Factory New'),
 		content,
 	);
 	return {

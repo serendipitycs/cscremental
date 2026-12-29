@@ -8,7 +8,7 @@ import { useFormat } from './use-format.ts';
 const SAMPLE_AMOUNT = num('4.56e16');
 
 export function SettingsPage({ session, snapshot }: { session: GameSession; snapshot: Snapshot }) {
-	const { notation, textSize, motion } = useSettings();
+	const { notation, textSize, motion, volume } = useSettings();
 	const { amount } = useFormat();
 	return (
 		<>
@@ -43,6 +43,19 @@ export function SettingsPage({ session, snapshot }: { session: GameSession; snap
 						]}
 						onChange={(value) => settingsStore.change({ motion: value })}
 					/>
+					<label className="volume">
+						Volume
+						<input
+							type="range"
+							min={0}
+							max={100}
+							value={Math.round(volume * 100)}
+							onChange={(event) =>
+								settingsStore.change({ volume: Number(event.target.value) / 100 })
+							}
+						/>
+						<span className="number">{Math.round(volume * 100)}%</span>
+					</label>
 					<p className="muted">These stay on this device and aren&apos;t part of your save.</p>
 				</section>
 				<SavePanel session={session} savedAt={snapshot.savedAt} saveError={snapshot.saveError} />

@@ -76,13 +76,13 @@ it.each([
 });
 
 it('is refused by the previous version of the game', () => {
-	const { run, permanent } = parse(saveOf(3, 4));
+	const { run, permanent } = parse(saveOf(3, 5));
 	const previous = <T>(section: Section<T>): Section<T> => ({
 		...section,
 		migrations: section.migrations.slice(0, -1),
 	});
 	const tooNew = expect.objectContaining({ code: 'too-new' }) as unknown;
-	expect([currentVersion(runSection), currentVersion(permanentSection)]).toEqual([3, 4]);
+	expect([currentVersion(runSection), currentVersion(permanentSection)]).toEqual([3, 5]);
 	expect(() => decodeSection(previous(runSection), run)).toThrow(tooNew);
 	expect(() => decodeSection(previous(permanentSection), permanent)).toThrow(tooNew);
 });

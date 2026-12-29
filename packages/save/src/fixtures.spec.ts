@@ -95,6 +95,7 @@ const expected = {
 			bestCircuit: 0,
 			subOutUnlocked: false,
 			coachUnlocked: false,
+			coachEnabled: false,
 			starredAliases: emptySeats,
 			lastRunAliases: [],
 			latestDay: null,
@@ -111,9 +112,20 @@ const expected = {
 				gold: noSpares,
 			},
 			...newPermanentFields,
+			coachEnabled: true,
 		},
-		{ ...dataOf('permanent-v3.json'), renown: num('1.23e45'), ...newPermanentFields },
-		{ ...dataOf('permanent-v4.json'), renown: num('1.23e45') },
+		{
+			...dataOf('permanent-v3.json'),
+			renown: num('1.23e45'),
+			...newPermanentFields,
+			coachEnabled: true,
+		},
+		{
+			...dataOf('permanent-v4.json'),
+			renown: num('1.23e45'),
+			coachEnabled: true,
+		},
+		{ ...dataOf('permanent-v5.json'), renown: num('1.23e45') },
 	],
 };
 

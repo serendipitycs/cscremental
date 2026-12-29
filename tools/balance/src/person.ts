@@ -43,12 +43,13 @@ export class Person {
 		player: Player,
 		seed: string,
 		onEvents: (events: readonly GameEvent[]) => void,
+		start?: GameState,
 	) {
 		this.#content = content;
 		this.#player = player;
 		this.#shooter = new Shooter(player.skill, seed);
 		this.#onEvents = onEvents;
-		this.#state = createGameState(seed);
+		this.#state = start ?? createGameState(seed);
 	}
 
 	get state(): GameState {
@@ -73,17 +74,13 @@ export class Person {
 			this.#unseen = [];
 		}
 
-		this.#openCases(isAiming);
+		this.#openCases();
 		this.#takeSide(isAiming);
-		// In later runs the Coach is there from the start and buys by the same rules, so only signing is
-		// left. Doing it twice would take almost twice as long to simulate.
-		if (this.#state.permanent.ascensions > 0) {
-			if (isAiming) this.send({ type: 'signCoachPicks' });
-		} else if (isAiming || !this.#state.permanent.coachUnlocked) {
-			this.#buyAll(isAiming ? this.#player.skill : null);
-			const loot = caseToBuy(this.#state, this.#content);
-			if (loot && loot.price.lte(this.#state.run.money)) this.send(loot.command);
-		}
+		// The Coach never plays. These players sign, buy, open cases and enter cups themselves.
+		if (this.#state.permanent.coachUnlocked) this.send({ type: 'signCoachPicks' });
+		this.#buyAll(isAiming ? this.#player.skill : null);
+		const loot = caseToBuy(this.#state, this.#content);
+		if (loot && loot.price.lte(this.#state.run.money)) this.send(loot.command);
 	}
 
 	/** Returns false when the rules refuse it. */
@@ -131,12 +128,11 @@ export class Person {
 
 	/**
 	 * Opening is up to the player, also for someone who stopped aiming. One case a second, or all of them
-	 * once the tree allows it. Whoever leaves the game alone lets the Coach open them between runs.
+	 * once the tree allows it.
 	 */
-	#openCases(isAiming: boolean): void {
+	#openCases(): void {
 		const has = (unlock: 'automaticAscending' | 'bulkOpening') =>
 			hasTreeUnlock(this.#state, this.#content, unlock);
-		if (!isAiming && has('automaticAscending')) return;
 		const { unopenedCases } = this.#state.permanent;
 		const waiting = Object.entries(unopenedCases).find(([, count]) => count > 0);
 		if (!waiting) return;

@@ -53,7 +53,7 @@ export function DropSummary({ drops, inventory, content, openSlots }: Props) {
 			<Tiles title="Pink or better" empty="None this time.">
 				{rare.map(stackTile)}
 			</Tiles>
-			<Tiles title="Mint copies">{mint.map(stackTile)}</Tiles>
+			<Tiles title="Factory New copies">{mint.map(stackTile)}</Tiles>
 			<Tiles title="Improved items">
 				{improved.map(({ item, copy }) => (
 					<li key={item.id}>

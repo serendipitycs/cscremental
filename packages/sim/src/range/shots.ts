@@ -5,7 +5,7 @@ import { num, type Num } from '../num.ts';
 import type { Refusal, Rules } from '../rules.ts';
 import type { GameState } from '../state.ts';
 import { TICKS_PER_SECOND } from '../time.ts';
-import { bodyHitPay, hasAimUnlock } from './index.ts';
+import { bodyHitPay, hasAimUnlock, headHitboxScale } from './index.ts';
 import { AIM_MODES, LANES, RANGE, RANGE_WIDTH } from './numbers.ts';
 import {
 	withRange,
@@ -36,7 +36,7 @@ export function fire(state: GameState, aim: Aim, { content, emit }: Rules): Game
 		ticksSinceShot: 0,
 	});
 
-	const hit = findHit(aim, range, content);
+	const hit = findHit(aim, range, content, headHitboxScale(state, content));
 	if (!hit) {
 		emit({ type: 'shotMissed', aim });
 		return withRange(shot, { streak: Math.floor(range.streak * RANGE.missKeeps) });
@@ -124,7 +124,12 @@ function isPossible(aim: Aim, { mode }: RangeState): boolean {
 	return Number.isFinite(aim.x) && Number.isFinite(aim.y);
 }
 
-function findHit(aim: Aim, { mode, targets }: RangeState, content: Content): Hit | null {
+function findHit(
+	aim: Aim,
+	{ mode, targets }: RangeState,
+	content: Content,
+	headScale: number,
+): Hit | null {
 	if (mode === 'lanes') {
 		const lane = 'lane' in aim ? aim.lane : Math.floor((aim.x / RANGE_WIDTH) * LANES);
 		const inLane = targets.filter((other) => other.lane === lane);
@@ -139,7 +144,7 @@ function findHit(aim: Aim, { mode, targets }: RangeState, content: Content): Hit
 	for (const target of targets) {
 		const toBody = distance(aim, target.body) - target.bodyRadius;
 		const toHead = target.head
-			? distance(aim, target.head.center) - target.head.radius
+			? distance(aim, target.head.center) - target.head.radius * headScale
 			: Number.POSITIVE_INFINITY;
 		const outside = Math.max(Math.min(toBody, toHead), 0);
 		if (outside > marginOf(target, mode, content) || outside >= shortest) continue;

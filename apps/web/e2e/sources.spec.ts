@@ -29,6 +29,7 @@ function afterChampionship(): string {
 			permanent: {
 				...fresh.permanent,
 				coachUnlocked: true,
+				coachEnabled: true,
 				subOutUnlocked: true,
 				bestCircuit: 1,
 			},

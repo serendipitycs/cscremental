@@ -74,7 +74,13 @@ const target = (id: number, change: Partial<Target> & Pick<Target, 'body'>): Tar
 	...change,
 });
 
-const FIRST_AIM_UPGRADES = { 'hit-pay': 12, 'auto-reload': 1, 'hold-to-fire': 1 };
+const FIRST_AIM_UPGRADES = {
+	'hit-pay': 12,
+	'auto-reload': 1,
+	'hold-to-fire': 1,
+	'extra-targets': 4,
+	'forgiving-hitbox': 3,
+};
 
 /** Every seat holds a gold, red, pink, purple or blue copy per slot, and three loose stacks remain. */
 function collection(): Pick<PermanentState, 'inventory' | 'nextCopyId' | 'loadouts'> {
@@ -111,7 +117,7 @@ function collection(): Pick<PermanentState, 'inventory' | 'nextCopyId' | 'loadou
 	return { inventory, nextCopyId: inventory.length + 1, loadouts };
 }
 
-const firstTeamDone = { subOutUnlocked: true, coachUnlocked: true };
+const firstTeamDone = { subOutUnlocked: true, coachUnlocked: true, coachEnabled: true };
 
 const lateGame: Partial<PermanentState> = {
 	...firstTeamDone,

@@ -4,7 +4,7 @@ import { lookOf, type TargetProps } from './index.tsx';
 const BODY = 'M-.36-1H.36L.5-.8.98-.5 1.04-.08.74.78.4 1H-.4L-.74.78-1.04-.08-.98-.5-.5-.8z';
 const HEAD = 'M-.5-.98H.5L.98-.45V.35L.55.98H-.55L-.98.35V-.45z';
 
-export function StandardTarget({ target, look }: TargetProps) {
+export function StandardTarget({ target, look, headScale = 1 }: TargetProps) {
 	const drawing = lookOf(look);
 	const { body, bodyRadius, head } = target;
 	return (
@@ -16,7 +16,7 @@ export function StandardTarget({ target, look }: TargetProps) {
 			</g>
 			{head && (
 				<g
-					transform={`translate(${head.center.x - body.x} ${head.center.y - body.y}) scale(${head.radius})`}
+					transform={`translate(${head.center.x - body.x} ${head.center.y - body.y}) scale(${head.radius * headScale})`}
 				>
 					<path className="target-shadow" d={HEAD} transform="translate(.35 .45)" />
 					<path className="target-head" d={HEAD} />

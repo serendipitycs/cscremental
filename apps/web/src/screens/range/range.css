@@ -69,9 +69,20 @@
 	font-weight: 600;
 }
 
+.range-play {
+	position: relative;
+}
+
 .range-cup {
+	position: absolute;
+	top: 0.4rem;
+	left: 50%;
+	z-index: 1;
 	display: grid;
 	gap: 0.35rem;
+	width: min(100%, max(18rem, calc((100dvh - 17rem) * 1.6)));
+	transform: translateX(-50%);
+	pointer-events: none;
 }
 
 .range-cup-news {
@@ -281,7 +292,8 @@
 
 .impact-text.impact-focus {
 	fill: #9be4f2;
-	font-size: 7px;
+	font-size: 4.5px;
+	font-weight: 600;
 }
 
 .impact-miss .impact-text {

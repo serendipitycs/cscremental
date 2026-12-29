@@ -13,12 +13,18 @@ import {
 } from '../state.ts';
 import { TICKS_PER_SECOND } from '../time.ts';
 import { caliberAfterCup, joiningCaliber, rankOf } from './caliber.ts';
-import { COACH_WAIT_SECONDS, SUB_OUT_SECONDS, type Rank } from './numbers.ts';
+import { SUB_OUT_SECONDS, type Rank } from './numbers.ts';
 import { coachPick, fillOffers } from './offers.ts';
 
 export { cupsUntilRank, joiningCaliber, rankOf } from './caliber.ts';
 export { OFFERS_PER_SEAT, RANKS, START_CALIBER, type Rank } from './numbers.ts';
 export { coachPick } from './offers.ts';
+
+/** The Coach never aims, buys or otherwise plays, whether the toggle is on or off. */
+export function coachIsWorking(state: GameState): boolean {
+	void state;
+	return false;
+}
 
 export type RecruitCommand =
 	/** `offer` is the position in `run.offers[seat]`. */
@@ -29,7 +35,9 @@ export type RecruitCommand =
 	| { readonly type: 'starAlias'; readonly seat: SeatId; readonly aliasId: string | null }
 	/** The player takes the seat, and its recruit waits on the bench. */
 	| { readonly type: 'subIn'; readonly seat: SeatId }
-	| { readonly type: 'subOut' };
+	| { readonly type: 'subOut' }
+	/** Turns the Coach on or off. He does nothing either way. */
+	| { readonly type: 'setCoachEnabled'; readonly enabled: boolean };
 
 export type RecruitEvent =
 	| { readonly type: 'recruitSigned'; readonly seat: SeatId }
@@ -99,13 +107,17 @@ export const recruitRules: FeatureRules<RecruitCommand> = {
 			if (!player.isIn) return 'unavailable';
 			return withPlayer(state, { ...player, isIn: false });
 		},
+
+		setCoachEnabled: (state, { enabled }) => {
+			if (!state.permanent.coachUnlocked) return 'locked';
+			if (state.permanent.coachEnabled === enabled) return 'unavailable';
+			return { ...state, permanent: { ...state.permanent, coachEnabled: enabled } };
+		},
 	},
 
 	onTick: (state, rules) => {
-		let next = fillOffers(state, rules.content);
-		if (ticksUntilCoachSigns(next) === 0) next = tryCommand(next, rules, 'signCoachPicks');
-		if (isPlayerAway(next)) next = tryCommand(next, rules, 'subOut');
-		return next;
+		const next = fillOffers(state, rules.content);
+		return isPlayerAway(next) ? tryCommand(next, rules, 'subOut') : next;
 	},
 
 	onEvent: (state, event, rules) => {
@@ -159,21 +171,12 @@ function isPlayerAway({ run, permanent, session }: GameState): boolean {
 }
 
 /**
- * How long until the Coach signs his picks because nobody does anything, or null when he won't. Every
- * command and every held shot starts the wait again. The app also starts it again when the player
- * scrolls, taps or presses a key. A new run doesn't, so automatic ascending goes straight on.
+ * How long until the Coach signs his picks because nobody does anything, or null when he won't.
+ * For now he never signs, so this is always null.
  */
-export function ticksUntilCoachSigns({ run, permanent, session }: GameState): number | null {
-	if (
-		!permanent.coachUnlocked ||
-		SEATS.every((seat) => run.recruits[seat] || run.offers[seat].length === 0)
-	) {
-		return null;
-	}
-	// Holding to fire is a single command, so while it lasts the shots show that somebody is there.
-	const { heldAim, ticksSinceShot } = session.range;
-	const quietTicks = heldAim ? Math.min(session.idleTicks, ticksSinceShot) : session.idleTicks;
-	return Math.max(0, COACH_WAIT_SECONDS * TICKS_PER_SECOND - quietTicks);
+export function ticksUntilCoachSigns(state: GameState): number | null {
+	void state;
+	return null;
 }
 
 /** Zero after the first ascension, when the whole team is free. */

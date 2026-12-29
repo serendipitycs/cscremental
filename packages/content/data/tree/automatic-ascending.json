@@ -1,7 +1,7 @@
 {
 	"id": "automatic-ascending",
 	"name": "Standing Orders",
-	"description": "The Coach ends a run once its cups get slow, and starts the next one by himself.",
+	"description": "Ends a run by itself once its cups get slow. Sign the next team yourself, because the Coach does nothing for now.",
 	"branch": "team",
 	"cost": "1",
 	"requires": [],

@@ -1,5 +1,14 @@
-import { incomePerSecond } from '@cscremental/sim';
-import { lazy, Suspense, useEffect, type ReactNode } from 'react';
+import {
+	circuitMultiplier,
+	cupMultiplier,
+	incomeMultiplier,
+	incomePerSecond,
+	seatIncome,
+	sourceIncome,
+	squadIncomeMultiplier,
+} from '@cscremental/sim';
+import { playGameSound, unlockAudio } from '../game/sound.ts';
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import type { GameSession, Snapshot } from '../game/session.ts';
 import { AwaySummary } from '../screens/away/AwaySummary.tsx';
 import { CoachWaitBanner, usePlayerActivity } from '../screens/recruits/CoachWait.tsx';
@@ -65,6 +74,7 @@ export function Shell({ session, snapshot }: { session: GameSession; snapshot: S
 	useEffect(
 		() =>
 			session.subscribeToEvents((event) => {
+				playGameSound(event);
 				for (const screen of SCREENS) screen.onEvent?.(event);
 			}),
 		[session],
@@ -79,7 +89,7 @@ export function Shell({ session, snapshot }: { session: GameSession; snapshot: S
 	);
 
 	return (
-		<div className={links.length > 1 ? 'shell' : 'shell shell-single'}>
+		<div className={links.length > 1 ? 'shell' : 'shell shell-single'} onPointerDown={unlockAudio}>
 			<nav className="rail" aria-label="Main">
 				<a className="brand" href="#" aria-label="CSCREMENTAL, start page">
 					<Logo />
@@ -158,8 +168,13 @@ export function Shell({ session, snapshot }: { session: GameSession; snapshot: S
 }
 
 function CashBar({ session, snapshot }: { session: GameSession; snapshot: Snapshot }) {
-	const { amount } = useFormat();
-	const { team, focus } = incomePerSecond(snapshot.state, session.content);
+	const { amount, multiplier } = useFormat();
+	const { state } = snapshot;
+	const { content } = session;
+	const { team, focus } = incomePerSecond(state, content);
+	const [open, setOpen] = useState(false);
+	const sources = sourceIncome(state, content);
+	const circuits = circuitMultiplier(state, content);
 	return (
 		<header className="cash-bar">
 			<a className="brand" href="#" aria-label="CSCREMENTAL, start page">
@@ -168,14 +183,72 @@ function CashBar({ session, snapshot }: { session: GameSession; snapshot: Snapsh
 			<p className="cash">
 				<span className="label">Cash</span>
 				<span className="amount" data-testid="money">
-					{amount(snapshot.state.run.money)}
+					{amount(state.run.money)}
 				</span>
 			</p>
-			<p className="income">
-				{/* No longer than the other label, so it fits on every phone. */}
-				<span className="label">{focus.gt(0) ? 'Team + Focus / s' : 'Team per second'}</span>
-				<span className="number">+{amount(team.add(focus))}</span>
-			</p>
+			<div
+				className="income"
+				onMouseEnter={() => setOpen(true)}
+				onMouseLeave={() => setOpen(false)}
+			>
+				<button
+					type="button"
+					className="income-toggle"
+					aria-label="Income breakdown"
+					aria-expanded={open}
+					aria-controls="income-breakdown"
+					onClick={() => setOpen((shown) => !shown)}
+					onFocus={() => setOpen(true)}
+					onBlur={() => setOpen(false)}
+				>
+					{/* No longer than the other label, so it fits on every phone. */}
+					<span className="label">{focus.gt(0) ? 'Team + Focus / s' : 'Team per second'}</span>
+					<span className="number">
+						+{amount(team)}
+						{focus.gt(0) && <span className="income-focus"> ({amount(focus)})</span>}
+					</span>
+				</button>
+				{open && (
+					<dl className="income-breakdown" id="income-breakdown">
+						<div>
+							<dt>Recruits</dt>
+							<dd className="number">{amount(seatIncome(state, content))}</dd>
+						</div>
+						{sources.gt(0) && (
+							<div>
+								<dt>Circuit sources</dt>
+								<dd className="number">+{amount(sources)}</dd>
+							</div>
+						)}
+						<div>
+							<dt>Cups won</dt>
+							<dd className="number">{multiplier(cupMultiplier(state, content))}</dd>
+						</div>
+						{circuits.gt(1) && (
+							<div>
+								<dt>Circuits</dt>
+								<dd className="number">{multiplier(circuits)}</dd>
+							</div>
+						)}
+						<div>
+							<dt>Items and bonuses</dt>
+							<dd className="number">{multiplier(incomeMultiplier(state, content))}</dd>
+						</div>
+						{squadIncomeMultiplier(state, content).gt(1) && (
+							<div>
+								<dt>Second squad</dt>
+								<dd className="number">{multiplier(squadIncomeMultiplier(state, content))}</dd>
+							</div>
+						)}
+						{state.run.player.isIn && focus.gt(0) && (
+							<div>
+								<dt>Focus</dt>
+								<dd className="number income-focus">({amount(focus)})</dd>
+							</div>
+						)}
+					</dl>
+				)}
+			</div>
 			<a className="icon-link" href="#settings" aria-label="Settings">
 				<Icon name="settings" />
 			</a>

@@ -74,10 +74,12 @@ describe('play', () => {
 		expect(report.longestWait).toEqual({ from: 0, to: 3 });
 	});
 
-	it('leaves everything to the Coach once the idle player steps away', () => {
+	it('stops shooting once the idle player steps away, and keeps buying', () => {
 		const { sent, typesAfterMinute1 } = playScript(PLAYERS.idle);
 		expect(sent.some(({ command }) => command.type === 'shoot')).toBe(true);
-		expect(typesAfterMinute1).toEqual(new Set(['subOut']));
+		expect(typesAfterMinute1.has('shoot')).toBe(false);
+		expect(typesAfterMinute1.has('subOut')).toBe(true);
+		expect(typesAfterMinute1.has('setCoachEnabled')).toBe(false);
 		expect(sent.filter(({ command }) => command.type === 'subOut')).toHaveLength(1);
 	});
 

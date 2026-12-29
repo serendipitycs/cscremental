@@ -18,9 +18,15 @@ const withTree = (state: GameState, treeLevels: Record<string, number>): GameSta
 	permanent: { ...state.permanent, treeLevels },
 });
 const ALL = { plates: 1, pairs: 1, runners: 1 };
-/** Every type is open, and nothing has appeared yet. */
+/** Every type is open, the range is full, and nothing has appeared yet. */
 const inMode = (mode: AimMode, treeLevels = ALL) =>
-	withRange(withTree(start, treeLevels), { mode });
+	withRange(
+		{
+			...withTree(start, treeLevels),
+			run: { ...start.run, upgradeLevels: { 'extra-targets': 4 } },
+		},
+		{ mode },
+	);
 
 /** The state after every tick. */
 function watch(from: GameState, ticks: number): GameState[] {
@@ -83,6 +89,12 @@ describe('which targets appear', () => {
 		for (let tick = 0; tick < 2000; tick++) state = advance(state, standardOnly, 1).state;
 		expect(states.at(-1)).toEqual(state);
 		expect(new Set(appeared(start, 2000).map(({ type }) => type))).toEqual(new Set(['standard']));
+	});
+
+	it('keeps other types coming while a pair needs a second place', () => {
+		const targets = appeared(withTree(start, ALL), 2000);
+		expect(targets.length).toBeGreaterThan(10);
+		expect(targets.every(({ type }) => type !== 'pair')).toBe(true);
 	});
 
 	it.each(MODES)('replaces about one in six with each type: %s', (mode) => {

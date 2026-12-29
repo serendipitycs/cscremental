@@ -111,7 +111,7 @@ describe('unusable saves', () => {
 	});
 
 	it.each([
-		['version', save.replace('"permanent":{"version":4', '"permanent":{"version":99')],
+		['version', save.replace('"permanent":{"version":5', '"permanent":{"version":99')],
 		['section', save.replace('"savedAt"', '"season":{},"savedAt"')],
 	])('refuses a newer %s and leaves the save in storage', async (_, newer) => {
 		expect(newer).not.toBe(save);

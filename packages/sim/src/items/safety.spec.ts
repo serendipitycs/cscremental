@@ -187,13 +187,10 @@ function play(seed: string, steps: number, exchangesSpares: boolean) {
 			const permanent = { ...state.permanent, unopenedCases: { box: pick(60) } };
 			const result = after({ ...state, permanent }, { type: 'autoAscended' });
 			state = result.state;
-			if (result.events.some(({ type }) => type === 'sparesExchanged')) count('Coach exchanges');
 			const drops = result.events.flatMap((event) =>
 				event.type === 'casesOpened' ? event.copies : [],
 			);
 			checkStep(before, state, result.events, drops);
-			expect(waiting(), 'the Coach leaves no exchange waiting').toBe(0);
-			checkSettled(state);
 		} else if (what < 6) {
 			run(randomCommand());
 		} else if (what < 9) {
@@ -271,7 +268,6 @@ describe('the collection', () => {
 			'exchangeSpares done',
 			'copyUpgraded',
 			'several exchanges waiting',
-			'Coach exchanges',
 		]) {
 			expect(done.get(what) ?? 0, what).toBeGreaterThan(1);
 		}

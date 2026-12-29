@@ -1,12 +1,5 @@
 import type { Seat } from '@cscremental/content';
-import { formatWait } from '@cscremental/format';
-import {
-	SEATS,
-	TICKS_PER_SECOND,
-	ticksUntilCoachSigns,
-	type RecruitCommand,
-	type SeatId,
-} from '@cscremental/sim';
+import { SEATS, type RecruitCommand, type SeatId } from '@cscremental/sim';
 import { useEffect, useRef, useState } from 'react';
 import { expectedIncome } from '../../game/recent-shooting.ts';
 import type { ScreenProps } from '../../ui/screens.ts';
@@ -40,8 +33,6 @@ export function RecruitsScreen({ snapshot, content, dispatch }: Props) {
 	const unsigned = SEATS.filter((seat) => !recruits[seat] && offers[seat].length > 0);
 	const starHint = <StarHint lockedFavourite={starredFavouriteIsLocked(state, content)} />;
 
-	const ticksLeft = ticksUntilCoachSigns(state);
-
 	// Signing removes the pressed button, so the seat's heading takes the focus over.
 	const signing = useRef<SeatId | null>(null);
 	useEffect(() => {
@@ -52,7 +43,6 @@ export function RecruitsScreen({ snapshot, content, dispatch }: Props) {
 	}, [recruits]);
 	const sign = (seat: SeatId, command: RecruitCommand) => {
 		signing.current = seat;
-		// Otherwise the focus would jump later, when the Coach signs someone for the seat.
 		if (!dispatch(command).ok) signing.current = null;
 	};
 
@@ -77,19 +67,8 @@ export function RecruitsScreen({ snapshot, content, dispatch }: Props) {
 							onSign={(offer) => sign(seat.id, { type: 'signRecruit', seat: seat.id, offer })}
 						/>
 					))}
-					{ticksLeft !== null && unsigned.length > 0 && (
+					{state.permanent.coachUnlocked && unsigned.length > 0 && (
 						<div className="recruit-sign-all">
-							<div>
-								<p className="label">The Coach signs his picks in</p>
-								<p>
-									<span className="amount" role="timer">
-										{formatWait(ticksLeft / TICKS_PER_SECOND)}
-									</span>{' '}
-									<span className="muted">
-										Scroll, tap, press a key, sign or star anyone to restart the wait.
-									</span>
-								</p>
-							</div>
 							<button
 								type="button"
 								className="primary"

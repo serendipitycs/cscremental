@@ -2,7 +2,7 @@ import { RANGE_WIDTH } from '@cscremental/sim';
 import { useFormat } from '../../ui/use-format.ts';
 import { HIT_EFFECTS } from '../../art/tours/hit-effects.tsx';
 import { TargetDrawing } from './targets/index.tsx';
-import type { Reward } from './impacts.ts';
+import { LEAST_PAY } from './impacts.ts';
 import { percent } from './percent.ts';
 import type { ShownImpact } from './use-impacts.ts';
 
@@ -19,7 +19,7 @@ export function FallenTargets({ impacts, targetLook }: FallenProps) {
 			impact.falls && (
 				<g key={impact.id} transform={`translate(${impact.target.body.x} ${impact.target.body.y})`}>
 					<g className="target-fallen">
-						<TargetDrawing target={impact.target} look={targetLook} />
+						<TargetDrawing target={impact.target} look={targetLook} headScale={1} />
 					</g>
 				</g>
 			),
@@ -64,28 +64,24 @@ export function Impacts({ impacts, hitEffect }: ImpactsProps) {
 					</>
 				)}
 				<path className="impact-mark" d="M-3-3-1.2-1.2M3-3 1.2-1.2M-3 3-1.2 1.2M3 3 1.2 1.2" />
-				<text
-					className={reward.kind === 'pay' ? 'impact-text' : 'impact-text impact-focus'}
-					x={textX(at.x)}
-					y={textY(at.y, 8)}
-				>
+				<text className="impact-text" x={textX(at.x)} y={textY(at.y, 8)}>
 					{impact.isPair && 'Pair '}
-					{rewardText(reward, amount)}
+					{reward.pay.gte(LEAST_PAY) ? `+${amount(reward.pay)}` : '+0'}
 				</text>
+				{(reward.focusGain > 0 || reward.focus >= 1) && (
+					<text
+						className="impact-text impact-focus"
+						x={textX(at.x)}
+						y={textY(at.y, 8) + (textY(at.y, 8) < 0 ? -5 : 5)}
+					>
+						{reward.focus >= 1 && reward.focusGain === 0
+							? 'Focus full'
+							: `+${percent(reward.focusGain)} Focus`}
+					</text>
+				)}
 			</g>
 		);
 	});
-}
-
-function rewardText(reward: Reward, amount: ReturnType<typeof useFormat>['amount']): string {
-	switch (reward.kind) {
-		case 'pay':
-			return `+${amount(reward.pay)}`;
-		case 'focus':
-			return `+${percent(reward.gain)} Focus`;
-		case 'fullFocus':
-			return 'Focus full';
-	}
 }
 
 const HALF_TEXT = 24;

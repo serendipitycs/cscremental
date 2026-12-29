@@ -51,6 +51,7 @@ const addWearAndLoadouts: Migration = (data) => {
 		bestCircuit: 0,
 		subOutUnlocked: false,
 		coachUnlocked: false,
+		coachEnabled: false,
 		starredAliases: { entry: null, support: null, rifler: null, sniper: null, leader: null },
 		lastRunAliases: [],
 		latestDay: null,
@@ -88,6 +89,15 @@ const addToursAndUnlocks: Migration = (data) => ({
 	academy: { prospect: null, offers: [], graduates: 0, lastGraduates: [] },
 	invitationals: { medals: {}, attempts: 0, loadouts: {} },
 });
+
+/**
+ * Adds the Coach toggle. Saves that already had the Coach keep him working, because they were made
+ * while he always did. A new game starts with him off.
+ */
+const addCoachToggle: Migration = (data) => {
+	const old = data as { coachUnlocked?: boolean };
+	return { ...old, coachEnabled: old.coachUnlocked === true };
+};
 
 const wear = z.number().min(0).max(1);
 
@@ -157,7 +167,7 @@ const equippedIds = ({ loadouts }: Pick<PermanentState, 'loadouts'>) =>
 
 export const permanentSection: Section<PermanentState> = {
 	name: 'permanent',
-	migrations: [addWearAndLoadouts, addWearsOfWaitingSpares, addToursAndUnlocks],
+	migrations: [addWearAndLoadouts, addWearsOfWaitingSpares, addToursAndUnlocks, addCoachToggle],
 	schema: z
 		.object({
 			rng: rngState,
@@ -173,6 +183,7 @@ export const permanentSection: Section<PermanentState> = {
 			bestCircuit: count,
 			subOutUnlocked: z.boolean(),
 			coachUnlocked: z.boolean(),
+			coachEnabled: z.boolean(),
 			starredAliases: perSeat(z.string().nullable()),
 			lastRunAliases: z.array(z.string()),
 			latestDay: z.iso.date().nullable(),

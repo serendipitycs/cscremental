@@ -49,6 +49,12 @@ export const AIM_MODES = {
 	lanes: { targetScale: 1, margin: 0, gap: 0, maxTargets: 3 },
 } as const;
 
+/** A run starts with one target. The extra-targets upgrade fills the rest. */
+export const STARTING_TARGETS = 1;
+
+/** The most Forgiving Hitbox adds to the head radius. */
+export const MAX_HEAD_HITBOX = 0.3;
+
 /** Range units, which the screen scales to any size. (0, 0) is the top left corner. */
 export const RANGE_WIDTH = 160;
 export const RANGE_HEIGHT = 100;

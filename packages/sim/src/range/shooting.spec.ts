@@ -92,6 +92,18 @@ describe('shoot', () => {
 		expect(shoot('touch', aboveHead)).toMatchObject({ type: 'targetHit', zone: 'body' });
 	});
 
+	it('counts a near miss on the head once Forgiving Hitbox is bought', () => {
+		const nearHead = { x: HEAD.x, y: HEAD.y - 3.5 };
+		expect(send(beginner(), { type: 'shoot', aim: nearHead }).events[0]).toMatchObject({
+			type: 'shotMissed',
+		});
+		const forgiven = withRun(beginner(), { upgradeLevels: { 'forgiving-hitbox': 3 } });
+		expect(send(forgiven, { type: 'shoot', aim: nearHead }).events[0]).toMatchObject({
+			type: 'targetHit',
+			zone: 'head',
+		});
+	});
+
 	it('hits the target in a lane, wherever in the lane the shot goes', () => {
 		const [target] = beginner().session.range.targets;
 		const state = beginner({ mode: 'lanes', targets: [{ ...target!, head: null, lane: 1 }] });

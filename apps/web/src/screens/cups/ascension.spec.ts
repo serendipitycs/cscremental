@@ -30,7 +30,7 @@ describe('ascensionSummary', () => {
 		const { lost } = summaryOf(samples.readyToAscend);
 		expect(lost['Your team']).toMatch(/^Sample_4, Sample_10, .* training and Caliber$/);
 		expect(lost.Cash).toBe('3.40B');
-		expect(lost['Aim upgrades']).toBe('48 levels');
+		expect(lost['Aim upgrades']).toBe('55 levels');
 		expect(lost.Cups).toBe('6 wins in this run, and your place in Circuit 2');
 		expect(lost).toHaveProperty('Case price');
 	});
@@ -58,7 +58,7 @@ describe('ascensionSummary', () => {
 			'Unopened cases': '14',
 			Renown: '42.0K',
 			'Ascension tree': '15 levels',
-			'The Coach': 'Works from the first minute',
+			'The Coach': 'Stays, and does nothing yet',
 			'Subbing out': 'No cup needs you to shoot',
 			'Starred recruits': '1 alias',
 			'Best circuit': 'Circuit 95',

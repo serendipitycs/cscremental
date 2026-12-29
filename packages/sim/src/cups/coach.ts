@@ -6,6 +6,7 @@ import { incomePerSecond } from '../income.ts';
 import { modifiedNumber } from '../modifiers.ts';
 import type { Num } from '../num.ts';
 import { aimUpgradePrice, bodyHitPay, isShooting, RANGE } from '../range/index.ts';
+import { coachIsWorking } from '../recruits/index.ts';
 import type { FeatureRules, Rules } from '../rules.ts';
 import { countOf, SEATS, type GameState } from '../state.ts';
 import { affordableTraining, trainingPrice } from '../team/index.ts';
@@ -15,15 +16,15 @@ import { cupBlocker, nextCup } from './index.ts';
 import { COACH } from './numbers.ts';
 
 /**
- * The Coach buys upgrades, training, income sources and cases, and enters cups. Everything goes
- * through `rules.apply`, so he pays what a player pays. Unlocking him and picking recruits belong to
+ * The Coach buys upgrades, training, income sources and cases, and enters cups. For now he never
+ * does any of that, whether the toggle is on or off. Unlocking him and picking recruits belong to
  * `recruits/`, equipping items to `items/`, and opening cases to `cases/`.
  */
 export const coachRules: FeatureRules<never> = {
 	commands: {},
 
 	onTick: (state, rules) => {
-		if (!state.permanent.coachUnlocked) return state;
+		if (!coachIsWorking(state)) return state;
 		// Comparing every purchase takes a while, so he does it once per second.
 		if (state.run.tick % TICKS_PER_SECOND !== 0) return state;
 		const { state: next, isDone } = spendMoney(state, rules);
@@ -32,7 +33,7 @@ export const coachRules: FeatureRules<never> = {
 
 	// Recruits keep training while the game is closed. The event comes after the pay.
 	onEvent: (state, event, rules) => {
-		if (event.type !== 'awayIncomePaid' || !state.permanent.coachUnlocked) return state;
+		if (event.type !== 'awayIncomePaid' || !coachIsWorking(state)) return state;
 		return trainAlmostFree(state, rules, { levels: Math.floor(event.seconds), whileAway: true });
 	},
 };
@@ -188,16 +189,17 @@ interface AimPurchase extends Purchase {
 function aimUpgradePurchases(state: GameState, content: Content, income: Num): AimPurchase[] {
 	const levels = state.run.upgradeLevels;
 	return [...content.aimUpgrades.values()].flatMap((upgrade) => {
-		const { id, maxLevel = Infinity, requires, unlocks } = upgrade;
+		const { id, maxLevel = Infinity, requires, unlocks, modifiers } = upgrade;
 		const level = countOf(levels, id);
 		if (level >= maxLevel || requires.some((other) => countOf(levels, other) === 0)) return [];
 		const upgradeLevels = { ...levels, [id]: level + 1 };
 		const next = { ...state, run: { ...state.run, upgradeLevels } };
+		const easier = modifiers.some(({ stat }) => stat === 'extraTargets' || stat === 'headHitbox');
 		return {
 			command: { type: 'buyAimUpgrade', aimUpgradeId: id },
 			price: aimUpgradePrice(state, upgrade),
 			gain: expectedIncome(next, content).sub(income),
-			isTool: unlocks.length > 0,
+			isTool: unlocks.length > 0 || easier,
 		};
 	});
 }

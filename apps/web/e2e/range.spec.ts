@@ -159,6 +159,7 @@ for (const width of [320, 1280]) {
 		await page.keyboard.press(lane);
 		await page.clock.runFor(200);
 		await expect(label).toHaveText('Team + Focus / s');
+		await expect(bar.locator('.income-focus')).toBeVisible();
 		expect(await layout()).toEqual(before);
 
 		await page.clock.runFor(30_000);

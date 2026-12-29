@@ -80,7 +80,7 @@ const fourRecruits = change(
 		recruits: { ...samples.fullTeam.run.recruits, leader: null },
 		player: { seat: 'leader', isIn: true },
 	},
-	{ subOutUnlocked: false, coachUnlocked: false },
+	{ subOutUnlocked: false, coachUnlocked: false, coachEnabled: false },
 );
 
 describe('offers', () => {
@@ -134,7 +134,11 @@ describe('signing', () => {
 		const opened = advance(fourRecruits, content, 1).state;
 		const { state, events } = mustApply(opened, { type: 'signRecruit', seat: 'leader', offer: 0 });
 		expect(events.map(({ type }) => type)).toEqual(['recruitSigned', 'firstTeamCompleted']);
-		expect(state.permanent).toMatchObject({ subOutUnlocked: true, coachUnlocked: true });
+		expect(state.permanent).toMatchObject({
+			subOutUnlocked: true,
+			coachUnlocked: true,
+			coachEnabled: false,
+		});
 		expect(state.run.player.isIn).toBe(true);
 
 		const later = mustApply(samples.newTeam, { type: 'signCoachPicks' });
@@ -150,37 +154,25 @@ describe('signing', () => {
 });
 
 describe('the Coach', () => {
-	it('signs the whole team for free after ten quiet seconds', () => {
-		expect(ticksUntilCoachSigns(samples.newTeam)).toBe(10 * TICKS_PER_SECOND);
-		const waiting = advance(samples.newTeam, content, 10 * TICKS_PER_SECOND).state;
-		expect(waiting.run.recruits.entry).toBeNull();
-		const { run } = advance(waiting, content, 1).state;
-		expect(SEATS.every((seat) => run.recruits[seat])).toBe(true);
+	it('never signs a team by himself, whether the toggle is on or off', () => {
+		expect(ticksUntilCoachSigns(samples.newTeam)).toBeNull();
+		const waiting = advance(samples.newTeam, content, 11 * TICKS_PER_SECOND).state;
+		expect(SEATS.every((seat) => waiting.run.recruits[seat] === null)).toBe(true);
+
+		const off = change(samples.newTeam, {}, { coachEnabled: false });
+		const stillOff = advance(off, content, 11 * TICKS_PER_SECOND).state;
+		expect(SEATS.every((seat) => stillOff.run.recruits[seat] === null)).toBe(true);
 	});
 
-	it('signs at once when the last run ended by itself while nobody played', () => {
+	it('leaves the next team unsigned after a run that ended by itself', () => {
 		const next = ascend(quiet(samples.lateGame, 10 * MINUTE));
 		const { run } = advance(next, content, 1).state;
-		expect(SEATS.every((seat) => run.recruits[seat])).toBe(true);
+		expect(SEATS.every((seat) => run.recruits[seat] === null)).toBe(true);
 	});
 
-	it('waits while the player holds to fire, and signs once the shots stop', () => {
-		const holding = (ticksSinceShot: number): GameState => {
-			const { session } = samples.newTeam;
-			const range = { ...session.range, heldAim: { x: 80, y: 50 }, ticksSinceShot };
-			return {
-				...samples.newTeam,
-				session: { ...samples.newTeam.session, idleTicks: MINUTE, range },
-			};
-		};
-		expect(ticksUntilCoachSigns(holding(5))).toBe(10 * TICKS_PER_SECOND - 5);
-		expect(ticksUntilCoachSigns(holding(MINUTE))).toBe(0);
-	});
-
-	it('waits again after a command, and never signs before he arrives', () => {
-		const later = advance(samples.newTeam, content, 90).state;
-		const starred = mustApply(later, { type: 'starAlias', seat: 'entry', aliasId: 'alias-001' });
-		expect(ticksUntilCoachSigns(starred.state)).toBe(10 * TICKS_PER_SECOND);
+	it('lets the player sign his picks, and never signs before he arrives', () => {
+		const signed = mustApply(samples.newTeam, { type: 'signCoachPicks' });
+		expect(SEATS.every((seat) => signed.state.run.recruits[seat])).toBe(true);
 
 		const rich = change(samples.aiming, { money: num(1e9) });
 		expect(ticksUntilCoachSigns(rich)).toBeNull();

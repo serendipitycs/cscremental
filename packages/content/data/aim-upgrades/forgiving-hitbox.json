@@ -1,0 +1,9 @@
+{
+	"id": "forgiving-hitbox",
+	"name": "Forgiving Hitbox",
+	"description": "Makes the headshot area larger, by up to 30%.",
+	"baseCost": "400",
+	"costGrowth": 8,
+	"maxLevel": 3,
+	"modifiers": [{ "stat": "headHitbox", "op": "add", "value": "0.1" }]
+}

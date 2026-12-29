@@ -1,5 +1,5 @@
 import type { CosmeticKind } from '@cscremental/content';
-import { lookInUse, SEATS } from '@cscremental/sim';
+import { headHitboxScale, lookInUse, SEATS } from '@cscremental/sim';
 import { Choice } from '../../ui/Choice.tsx';
 import { expectedIncome } from '../../game/recent-shooting.ts';
 import type { ScreenProps } from '../../ui/screens.ts';
@@ -37,18 +37,21 @@ export function RangeScreen(props: ScreenProps) {
 	return (
 		<div className="range-screen">
 			<div className="range-main">
-				<RangeCup state={state} content={content} subscribeToEvents={subscribeToEvents} />
-				<Stage
-					range={range}
-					impacts={impacts}
-					looks={{
-						rangeBackdrop: look('rangeBackdrop'),
-						targetLook: look('targetLook'),
-						hitEffect: look('hitEffect'),
-					}}
-					shooting={shooting}
-					onSubIn={player.isIn ? null : () => dispatch({ type: 'subIn', seat: player.seat })}
-				/>
+				<div className="range-play">
+					<RangeCup state={state} content={content} subscribeToEvents={subscribeToEvents} />
+					<Stage
+						range={range}
+						impacts={impacts}
+						looks={{
+							rangeBackdrop: look('rangeBackdrop'),
+							targetLook: look('targetLook'),
+							hitEffect: look('hitEffect'),
+						}}
+						headScale={headHitboxScale(state, content)}
+						shooting={shooting}
+						onSubIn={player.isIn ? null : () => dispatch({ type: 'subIn', seat: player.seat })}
+					/>
+				</div>
 				{isNew && player.isIn && <p className="range-hint">{startHint(range.mode)}</p>}
 				<RangeStatus state={state} content={content} dispatch={dispatch} hasTeam={hasTeam} />
 			</div>

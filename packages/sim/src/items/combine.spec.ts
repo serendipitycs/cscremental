@@ -251,40 +251,34 @@ describe('spare copies', () => {
 		expect(state.permanent.spares.blue.laterWears.length).toBeGreaterThan(5);
 	});
 
-	it('lets the Coach choose for the weakest slot, only after an automatic ascension', () => {
+	it('leaves spare copies for the player after an automatic ascension', () => {
 		const state = withGolds([], spares({ count: 61, bestWear: 0.03 }));
 		for (const event of [
 			CASES_OPENED,
 			{ type: 'recruitSigned', seat: 'entry' },
 			{ type: 'ascended', previousRun: state.run, renown: num(0) },
+			{ type: 'autoAscended' },
 		] satisfies GameEvent[]) {
 			expect(after(state, event).state.permanent.spares.blue.count).toBe(61);
 		}
-
-		const { state: next, events } = after(state, { type: 'autoAscended' });
-		expect(events).toMatchObject([
-			{ type: 'sparesExchanged', rarity: 'blue', copy: { id: 106, itemId: 'purple-primary' } },
-			{ type: 'sparesExchanged', rarity: 'blue', copy: { id: 107, itemId: 'purple-primary' } },
-		]);
-		expect(find(next, 106)?.wear).toBe(0.03);
-		expect(slotIds(next, 'primary')).toEqual(expect.arrayContaining([106, 107]));
-		expect(next.permanent.spares.blue.count).toBe(1);
 	});
 
-	it('counts the spares from waiting cases in the same automatic ascension', () => {
+	it('leaves waiting cases unopened after an automatic ascension', () => {
 		const state = withGolds([], {
 			...spares({ count: 29, bestWear: 0.03 }),
 			unopenedCases: { box: 200 },
+			coachUnlocked: true,
+			coachEnabled: true,
 			treeLevels: { gloves: 1, blade: 1, emblem: 1 },
-			// Every other slot is full of golds too, so that all blues are spare.
 			inventory: SLOTS.flatMap((slot, index) =>
 				copies(101 + index * 5, `gold-${slot}`, [0, 0, 0, 0, 0], 5),
 			),
 			nextCopyId: 1000,
 		});
 		const { state: next, events } = after(state, { type: 'autoAscended' });
-		expect(events.filter(({ type }) => type === 'sparesExchanged').length).toBeGreaterThan(3);
-		for (const { count } of Object.values(next.permanent.spares)) expect(count).toBeLessThan(30);
+		expect(events.filter(({ type }) => type === 'sparesExchanged')).toEqual([]);
+		expect(next.permanent.unopenedCases).toEqual({ box: 200 });
+		expect(next.permanent.spares.blue.count).toBe(29);
 	});
 
 	it('leaves fewer than 30 alone after an automatic ascension', () => {

@@ -1,0 +1,9 @@
+{
+	"id": "extra-targets",
+	"name": "More Targets",
+	"description": "Adds targets to the range, one at a time.",
+	"baseCost": "40",
+	"costGrowth": 5.6,
+	"maxLevel": 4,
+	"modifiers": [{ "stat": "extraTargets", "op": "add", "value": "1" }]
+}

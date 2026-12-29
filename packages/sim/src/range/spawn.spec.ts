@@ -4,10 +4,14 @@ import { content } from '../content.fixture.ts';
 import { samples } from '../samples.fixture.ts';
 import type { GameState } from '../state.ts';
 import { advance } from '../tick.ts';
-import { AIM_MODES, RANGE_HEIGHT, RANGE_WIDTH } from './numbers.ts';
+import { AIM_MODES, RANGE_HEIGHT, RANGE_WIDTH, STARTING_TARGETS } from './numbers.ts';
 import { withRange, type AimMode, type Target } from './state.ts';
 
-const inMode = (mode: AimMode) => withRange(samples.start, { mode });
+const filled = (state: GameState): GameState => ({
+	...state,
+	run: { ...state.run, upgradeLevels: { ...state.run.upgradeLevels, 'extra-targets': 4 } },
+});
+const inMode = (mode: AimMode, state: GameState = samples.start) => withRange(state, { mode });
 
 /** Every tick of the next minutes. */
 function watch(start: GameState, ticks = 2000): GameState[] {
@@ -38,7 +42,7 @@ const overlap = (a: Target, b: Target) => {
 describe('targets', () => {
 	it.each(['mouse', 'touch', 'lanes'] as const)('fit in the range without overlap: %s', (mode) => {
 		let most = 0;
-		for (const { session } of watch(inMode(mode))) {
+		for (const { session } of watch(inMode(mode, filled(samples.start)))) {
 			const { targets } = session.range;
 			most = Math.max(most, targets.length);
 			for (const [index, target] of targets.entries()) {
@@ -50,6 +54,14 @@ describe('targets', () => {
 			}
 		}
 		expect(most).toBe(AIM_MODES[mode].maxTargets);
+	});
+
+	it.each(['mouse', 'touch', 'lanes'] as const)('starts a run with one target: %s', (mode) => {
+		let most = 0;
+		for (const { session } of watch(inMode(mode))) {
+			most = Math.max(most, session.range.targets.length);
+		}
+		expect(most).toBe(STARTING_TARGETS);
 	});
 
 	it('are larger on touch screens and have no head in lanes', () => {

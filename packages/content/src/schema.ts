@@ -49,6 +49,10 @@ export const modifierSchema = z.strictObject({
 		'awayIncome',
 		/** Hours of closed-game income at most. */
 		'awayHours',
+		/** Extra targets on the range, added to the one a run starts with. */
+		'extraTargets',
+		/** Extra headshot radius, as a share of the original. 0.3 is 30% larger. */
+		'headHitbox',
 	]),
 	/** To lower a stat, multiply by less than 1. */
 	op: z.enum(['add', 'multiply']),

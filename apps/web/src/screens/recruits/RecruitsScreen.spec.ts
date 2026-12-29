@@ -1,5 +1,5 @@
 import { formatNum } from '@cscremental/format';
-import { RANKS, SEATS, TICKS_PER_SECOND, type GameState } from '@cscremental/sim';
+import { RANKS, SEATS, type GameState } from '@cscremental/sim';
 import { sampleContent as content, samples } from '@cscremental/sim/samples';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -83,16 +83,11 @@ describe('RecruitsScreen', () => {
 		expect(permanent.starredAliases.sniper).toBe('alias-019');
 	});
 
-	it('counts down until the Coach signs by himself', () => {
-		const { session } = samples.newTeam;
-		const waiting = {
-			...samples.newTeam,
-			run: { ...samples.newTeam.run, tick: 1000 },
-			session: { ...session, idleTicks: 3 * TICKS_PER_SECOND },
-		};
-		expect(show(waiting)).toMatch(/role="timer">7s</);
-		expect(show(waiting)).toContain('Scroll, tap, press a key, sign or star anyone');
-		expect(show(samples.aiming)).not.toContain('role="timer"');
+	it('lets the player sign all five, and never counts down for the Coach', () => {
+		const html = show(samples.newTeam);
+		expect(html).toContain('Sign all 5');
+		expect(html).not.toContain('role="timer"');
+		expect(html).not.toContain('The Coach signs his picks in');
 	});
 
 	it('only offers to sub out once that is unlocked', () => {

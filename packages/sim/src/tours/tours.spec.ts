@@ -261,29 +261,31 @@ describe('counting what happens', () => {
 
 		it('counts nothing, however long the player was away', () => {
 			for (const seconds of [5, 60, 2 * 60 * 60]) {
-				const { state, events } = visit(waitingFor('level-10', 3), IN_SEASON, tourContent, seconds);
-				expect(levelOf(state)).toBeGreaterThan(5);
+				const start = waitingFor('level-10', 3);
+				const { state, events } = visit(start, IN_SEASON, tourContent, seconds);
+				expect(levelOf(state)).toBe(levelOf(start));
 				expect(progressOf(state)).toBe(3);
 				expect(typesOf(events)).not.toContain('contractFinished');
 			}
 		});
 
-		it('leaves those levels out of what the recruit gains after that', () => {
-			const { state } = visit(waitingFor('level-10'), IN_SEASON, tourContent, 60);
-			expect(levelOf(state)).toBe(61);
+		it('leaves player training to count after coming back', () => {
+			const start = waitingFor('level-10');
+			const { state } = visit(start, IN_SEASON, tourContent, 60);
+			expect(levelOf(state)).toBe(levelOf(start));
 			const once = apply(state, train).state;
-			expect(levelOf(once)).toBe(62);
+			expect(levelOf(once)).toBe(levelOf(start) + 1);
 			expect(progressOf(once)).toBe(2);
 			const { events } = apply(once, { type: 'train', seat: 'entry', levels: 8 });
 			expect(typesOf(events)).toContain('contractFinished');
 		});
 
-		it('adds up short absences, and keeps what was trained before them', () => {
+		it('keeps what was trained before an absence, and adds nothing while away', () => {
 			const played = apply(waitingFor('level-30'), { type: 'train', seat: 'entry', levels: 19 });
 			expect(progressOf(played.state)).toBe(20);
 			let next = played.state;
 			for (let time = 0; time < 3; time++) next = visit(next, IN_SEASON, tourContent, 10).state;
-			expect(levelOf(next)).toBe(50);
+			expect(levelOf(next)).toBe(levelOf(played.state));
 			expect(progressOf(next)).toBe(20);
 			expect(progressOf(apply(next, train).state)).toBe(21);
 		});
@@ -521,7 +523,7 @@ describe('Tour cases in the shop', () => {
 		expect(free.every((event) => event.type === 'freeCase' && event.caseId === 'box')).toBe(true);
 	});
 
-	it('are left to the player by the Coach, even when they cost less', () => {
+	it('are left to the player, even when they cost less', () => {
 		const priced = (file: unknown, feeShare: number) => ({
 			...(file as object),
 			laterRuns: { feeShare, priceGrowth: 1.6 },
@@ -542,12 +544,11 @@ describe('Tour cases in the shop', () => {
 				return rules.apply(before, command);
 			},
 		});
-		expect(bought.length).toBeGreaterThan(0);
-		expect(new Set(bought)).toEqual(new Set(['box']));
+		expect(bought).toEqual([]);
 	});
 });
 
-describe('the stock that the Coach leaves', () => {
+describe('the stock the player has to buy from', () => {
 	const DELIVERED = 3;
 	/** Rich enough for every case, and with none bought yet. */
 	const shop = (latestDay: string, changes: Changes = {}) =>
@@ -565,40 +566,41 @@ describe('the stock that the Coach leaves', () => {
 	const restock = (state: GameState) =>
 		change(state, { run: { tick: state.run.tick + RESTOCK_SECONDS * TICKS_PER_SECOND } });
 
-	it('is one case during a season, and none at any other time', () => {
+	it('stays until the player buys, whether or not a season is running', () => {
 		const days = ['2027-01-10', '2027-01-11', '2027-02-21', BETWEEN, '2027-03-01'];
-		expect(days.map((day) => caseStock(play(shop(day))))).toEqual([0, 1, 1, 0, 1]);
-		const closed = shop(IN_SEASON, { permanent: { tours: null } });
-		expect(caseStock(play(closed))).toBe(0);
+		expect(days.map((day) => caseStock(shop(day)))).toEqual([3, 3, 3, 3, 3]);
+		expect(play(shop(IN_SEASON)).run.casesBought).toBe(0);
 	});
 
-	it('is a case that the player can buy, and the next one is left again', () => {
-		const start = play(shop(IN_SEASON));
+	it('drops by one when the player buys a case, and grows again after restock', () => {
+		const start = shop(IN_SEASON);
 		const { state } = apply(start, { type: 'buyCases', caseId: 'harbor-box', count: 1 });
 		expect(state.permanent.unopenedCases['harbor-box']).toBe(1);
-		expect(caseStock(state)).toBe(0);
-		const later = play(restock(state));
-		expect(caseStock(later)).toBe(1);
+		expect(caseStock(state)).toBe(2);
+		const later = restock(state);
+		expect(caseStock(later)).toBe(3);
 		expect(later.run.casesBought).toBe(state.run.casesBought);
 	});
 
-	it('costs one case, however long the run goes on', () => {
-		let during = play(shop(IN_SEASON));
-		let between = play(shop(BETWEEN));
+	it('does not spend itself, however long the run goes on', () => {
+		let during = shop(IN_SEASON);
+		let between = shop(BETWEEN);
 		for (let count = DELIVERED; count <= DELIVERED + 3; count++) {
-			expect(between.run.casesBought).toBe(count);
-			expect(during.run.casesBought).toBe(count - 1);
-			during = play(restock(during));
-			between = play(restock(between));
+			expect(between.run.casesBought).toBe(0);
+			expect(during.run.casesBought).toBe(0);
+			expect(caseStock(during)).toBe(count);
+			expect(caseStock(between)).toBe(count);
+			during = restock(during);
+			between = restock(between);
 		}
 	});
 
 	it('is still there after time away, also when the season began or ended meanwhile', () => {
 		const comeBack = (from: string, today: string) =>
-			caseStock(play(visit(shop(from), today, tourContent, 8 * 60 * 60).state));
-		expect(comeBack(IN_SEASON, IN_SEASON)).toBe(1);
-		expect(comeBack('2027-01-10', '2027-01-11')).toBe(1);
-		expect(comeBack('2027-02-21', '2027-02-22')).toBe(0);
+			caseStock(visit(shop(from), today, tourContent, 8 * 60 * 60).state);
+		expect(comeBack(IN_SEASON, IN_SEASON)).toBe(3);
+		expect(comeBack('2027-01-10', '2027-01-11')).toBe(3);
+		expect(comeBack('2027-02-21', '2027-02-22')).toBe(3);
 	});
 
 	it('is not kept in the first run, which has no limit', () => {
@@ -608,7 +610,7 @@ describe('the stock that the Coach leaves', () => {
 		});
 		const plain = advance(first, plainContent, TICKS_PER_SECOND).state;
 		expect(play(first).run).toEqual(plain.run);
-		expect(plain.run.casesBought).toBeGreaterThan(first.run.casesBought);
+		expect(plain.run.casesBought).toBe(first.run.casesBought);
 	});
 });
 

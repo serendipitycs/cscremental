@@ -1,7 +1,7 @@
 /** Decimals the player sees. The game stores six. */
 export const WEAR_DIGITS = 4;
 
-/** Cuts the number off instead of rounding it, so 0.049999 never reads 0.0500 and still says Mint. */
+/** Cuts the number off instead of rounding it, so 0.049999 never reads 0.0500 and still says Factory New. */
 export function formatWear(wear: number): string {
 	return wear.toFixed(6).slice(0, 2 + WEAR_DIGITS);
 }

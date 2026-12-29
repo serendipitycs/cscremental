@@ -2,8 +2,8 @@ import type { Content, TargetType } from '@cscremental/content';
 import type { Roll } from '../rng.ts';
 import type { GameState } from '../state.ts';
 import { TICKS_PER_SECOND } from '../time.ts';
-import { openTargetTypes } from './index.ts';
-import { AIM_MODES, RANGE } from './numbers.ts';
+import { openTargetTypes, rangeTargetLimit } from './index.ts';
+import { RANGE } from './numbers.ts';
 import type { RangeState, Target } from './state.ts';
 import { placeStill, rollBetween, type Room } from './targets/place.ts';
 import { placeRunner } from './targets/runner.ts';
@@ -11,10 +11,14 @@ import { placeRunner } from './targets/runner.ts';
 /** Adds a target, or both halves of a pair, when one is due and there is room for it. */
 export function spawnTarget(state: GameState, content: Content): RangeState {
 	const { range } = state.session;
-	const { maxTargets } = AIM_MODES[range.mode];
+	const maxTargets = rangeTargetLimit(state, content, range.mode);
 	if (range.spawnTicksLeft > 0 || range.targets.length >= maxTargets) return range;
 
-	const { value: type, rng } = nextType(range, openTargetTypes(state, content));
+	// A pair needs two places. Until More Targets opens a second one, other types still come.
+	const open = openTargetTypes(state, content).filter(
+		(type) => type.id !== 'pair' || maxTargets >= 2,
+	);
+	const { value: type, rng } = nextType(range, open);
 	if (!type) return range;
 	// Without room, the same type tries again. Rolling a new one would favor those that need less.
 	const waiting = { ...range, rng, nextType: type.id };

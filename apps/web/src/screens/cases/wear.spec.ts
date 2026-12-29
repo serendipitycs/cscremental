@@ -8,7 +8,7 @@ describe('wear', () => {
 		expect(formatWear(0)).toBe('0.0000');
 		expect(formatWear(0.000001)).toBe('0.0000');
 		expect(formatWear(0.049999)).toBe('0.0499');
-		expect(wearBand(0.049999)).toBe('Mint');
+		expect(wearBand(0.049999)).toBe('Factory New');
 	});
 
 	it('narrows down with each digit', () => {
