@@ -39,9 +39,13 @@ export function TourCupPanel({ state, content, season, perSecond, dispatch }: Pr
 	return (
 		<section className="panel" aria-labelledby="tours-cup-title">
 			<header className="tours-heading">
-				<h2 id="tours-cup-title" ref={heading} tabIndex={-1}>
-					{tourCupName(content, seasonId)}
-				</h2>
+				<div>
+					{/* Contracts call it this, whatever the season calls it. */}
+					{cup && <p className="label">Tour cup</p>}
+					<h2 id="tours-cup-title" ref={heading} tabIndex={-1}>
+						{tourCupName(content, seasonId)}
+					</h2>
+				</div>
 				{tourCupsWon > 0 && <p className="muted number">{tourCupsWon} won in this run</p>}
 			</header>
 			{cup && (

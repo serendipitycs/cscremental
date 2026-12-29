@@ -172,7 +172,8 @@ function CashBar({ session, snapshot }: { session: GameSession; snapshot: Snapsh
 				</span>
 			</p>
 			<p className="income">
-				<span className="label">Per second</span>
+				{/* No longer than the other label, so it fits on every phone. */}
+				<span className="label">{focus.gt(0) ? 'Team + Focus / s' : 'Team per second'}</span>
 				<span className="number">+{amount(team.add(focus))}</span>
 			</p>
 			<a className="icon-link" href="#settings" aria-label="Settings">

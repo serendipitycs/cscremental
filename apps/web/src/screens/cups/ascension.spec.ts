@@ -1,9 +1,11 @@
 import { formatNum, formatWhole } from '@cscremental/format';
 import { applyCommand, TICKS_PER_SECOND, type GameState, type RunState } from '@cscremental/sim';
 import { sampleContent as content, samples } from '@cscremental/sim/samples';
+import { tourContent } from '@cscremental/sim/tour-samples';
 import { describe, expect, it } from 'vitest';
 import {
 	ascensionSummary,
+	firstAscensionOpens,
 	isConfirmingAscension,
 	missingForAscension,
 	payoutProgress,
@@ -126,5 +128,18 @@ describe('missingForAscension', () => {
 		expect(missingForAscension(samples.newTeam, content)).toBe(
 			'Sign your whole team first. Its strength decides where the run starts.',
 		);
+	});
+});
+
+describe('firstAscensionOpens', () => {
+	it('names the Tour only when the game has a season', () => {
+		expect(firstAscensionOpens(samples.readyToAscend, tourContent)).toMatch(/the Tree.*the Tour/);
+		const withoutSeason = firstAscensionOpens(samples.readyToAscend, content);
+		expect(withoutSeason).toContain('the Tree');
+		expect(withoutSeason).not.toContain('Tour');
+	});
+
+	it('says nothing in later runs', () => {
+		expect(firstAscensionOpens(samples.lateGame, tourContent)).toBeNull();
 	});
 });

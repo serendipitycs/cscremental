@@ -81,6 +81,9 @@ export function AimUpgrades({ state, content, perSecond, dispatch, hasTeam }: Pr
 								{gain?.kind === 'focus-covers' && (
 									<p className="muted">Hits fill Focus instead, so this doesn’t raise income.</p>
 								)}
+								{gain?.kind === 'subbed-out' && (
+									<p className="muted">You’re subbed out, so this doesn’t raise income.</p>
+								)}
 							</div>
 							{isMax ? (
 								<span className="tag">{maxLevel === 1 ? 'Owned' : 'Max level'}</span>

@@ -52,6 +52,7 @@ test('skips to the result, and a second key press opens nothing', async ({ page 
 	await page.keyboard.press('Enter');
 	await expect(page.getByRole('button', { name: 'Open next (1 left)' })).toBeVisible();
 	await expect(item(page, 'Pocket Change')).toBeVisible();
+	await expect(page.getByText('This slot is locked')).toBeHidden();
 
 	await page.getByRole('button', { name: 'Open next' }).click();
 	await page.keyboard.press('Escape');
@@ -76,6 +77,8 @@ test('shows the result at once with reduced motion', async ({ page }) => {
 	await page.getByRole('button', { name: 'Open case' }).click();
 	await expect(item(page, 'Thirteen Nil')).toBeVisible();
 	await expect(page.getByText('0.0335')).toBeVisible();
+	// It's an emblem, and the tree hasn't opened that slot yet.
+	await expect(page.getByText('This slot is locked')).toBeVisible();
 });
 
 test('says why a later run sells no cases before its team is signed', async ({ page }) => {

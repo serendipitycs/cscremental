@@ -12,7 +12,8 @@ import {
 /** What buying the next level of an aim upgrade changes in the player's current state. */
 export type UpgradeGain =
 	| { readonly kind: 'hit-pay'; readonly now: Num; readonly next: Num }
-	| { readonly kind: 'focus-covers' };
+	| { readonly kind: 'focus-covers' }
+	| { readonly kind: 'subbed-out' };
 
 const maxHitWorth = (pay: Num) =>
 	pay.mul(RANGE.headshotMultiplier).mul(1 + RANGE.streakBonus * RANGE.maxStreak);
@@ -47,6 +48,7 @@ export function upgradeGain(
 	const now = bodyHitPay(state, content);
 	const after = bodyHitPay(next, content);
 	if (!after.gt(now)) return null;
+	if (!state.run.player.isIn) return { kind: 'subbed-out' };
 	if (hitsFillFocus(state, content) && hitsFillFocus(next, content)) {
 		return { kind: 'focus-covers' };
 	}

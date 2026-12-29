@@ -1,5 +1,5 @@
-import type { Content } from '@cscremental/content';
-import { wearBand, type OwnedCopy } from '@cscremental/sim';
+import type { Content, Item } from '@cscremental/content';
+import { wearBand, type OwnedCopy, type SlotId } from '@cscremental/sim';
 import { useMemo, type ReactNode } from 'react';
 import { ItemIcon } from '../../art/items/ItemIcon.tsx';
 import { RarityMark } from '../../art/items/RarityMark.tsx';
@@ -12,13 +12,32 @@ interface Props {
 	/** The inventory now, for the stars of improved items. */
 	inventory: readonly OwnedCopy[];
 	content: Content;
+	openSlots: readonly SlotId[];
 }
 
 /** Totals first, then what is worth a look. Nothing rare is ever cut off. */
-export function DropSummary({ drops, inventory, content }: Props) {
+export function DropSummary({ drops, inventory, content, openSlots }: Props) {
 	const { totals, rare, mint, improved } = useMemo(
 		() => summarize(drops, inventory, content),
 		[drops, inventory, content],
+	);
+	const note = ({ slot }: Item, wear: number) => (
+		<>
+			{wearBand(wear)} <span className="number">{formatWear(wear)}</span>
+			{!openSlots.includes(slot) && <span className="drop-slot-locked">Slot locked</span>}
+		</>
+	);
+	const stackTile = ({ item, count, bestWear }: DropStack) => (
+		<li key={item.id}>
+			<ItemTile
+				name={item.name}
+				rarity={item.rarity}
+				stars={1}
+				count={count}
+				art={<ItemIcon itemId={item.id} />}
+				note={note(item, bestWear)}
+			/>
+		</li>
 	);
 	return (
 		<div className="drop-summary">
@@ -43,7 +62,7 @@ export function DropSummary({ drops, inventory, content }: Props) {
 							rarity={item.rarity}
 							stars={copy.stars}
 							art={<ItemIcon itemId={item.id} />}
-							note={wearNote(copy.wear)}
+							note={note(item, copy.wear)}
 						/>
 					</li>
 				))}
@@ -51,25 +70,6 @@ export function DropSummary({ drops, inventory, content }: Props) {
 		</div>
 	);
 }
-
-const wearNote = (wear: number) => (
-	<>
-		{wearBand(wear)} <span className="number">{formatWear(wear)}</span>
-	</>
-);
-
-const stackTile = ({ item, count, bestWear }: DropStack) => (
-	<li key={item.id}>
-		<ItemTile
-			name={item.name}
-			rarity={item.rarity}
-			stars={1}
-			count={count}
-			art={<ItemIcon itemId={item.id} />}
-			note={wearNote(bestWear)}
-		/>
-	</li>
-);
 
 /** Leaves the whole section out when there is nothing in it and no text for that. */
 function Tiles(props: { title: string; empty?: string; children: readonly ReactNode[] }) {

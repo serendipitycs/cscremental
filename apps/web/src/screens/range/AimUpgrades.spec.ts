@@ -41,6 +41,12 @@ describe('AimUpgrades', () => {
 		expect(show(samples.aiming, true)).not.toContain('doesn’t raise income');
 	});
 
+	it('says a hit-pay upgrade does not raise income while subbed out', () => {
+		const html = show(samples.fullTeam, true);
+		expect(html).toContain('You’re subbed out, so this doesn’t raise income.');
+		expect(html).not.toMatch(/→ .+ a hit/);
+	});
+
 	it('says a hit-pay upgrade does not raise income once Focus covers hits', () => {
 		const full: GameState = {
 			...samples.fullTeam,

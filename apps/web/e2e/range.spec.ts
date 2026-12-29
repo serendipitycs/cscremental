@@ -131,6 +131,41 @@ test('stops promising more pay per hit once Focus covers hits', async ({ page })
 	await expect(upgrade).not.toContainText('→');
 });
 
+for (const width of [320, 1280]) {
+	test(`names Focus in the income only while it adds some, at ${width} px`, async ({ page }) => {
+		await page.setViewportSize({ width, height: 800 });
+		await openFullTeamRange(page);
+		const bar = page.locator('.cash-bar');
+		const label = bar.locator('.income .label');
+		/** Where everything in the bar starts, and how far the page scrolls sideways. */
+		const layout = () =>
+			bar.evaluate((node) => ({
+				parts: [node, ...node.children].map((part) => {
+					const { x, y, height } = part.getBoundingClientRect();
+					return [x, y, height];
+				}),
+				overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+			}));
+		await expect(label).toHaveText('Team per second');
+		const before = await layout();
+		expect(before.overflow).toBe(0);
+
+		await page.getByRole('radio', { name: 'Five lanes' }).check();
+		const lit = page.getByRole('button', { name: 'target up' });
+		for (let wait = 0; wait < 50 && (await lit.count()) === 0; wait++) {
+			await page.clock.runFor(200);
+		}
+		const lane = /Lane (\d)/.exec((await lit.first().getAttribute('aria-label'))!)![1]!;
+		await page.keyboard.press(lane);
+		await page.clock.runFor(200);
+		await expect(label).toHaveText('Team + Focus / s');
+		expect(await layout()).toEqual(before);
+
+		await page.clock.runFor(30_000);
+		await expect(label).toHaveText('Team per second');
+	});
+}
+
 test('keeps five lanes on keys 1 to 5 after a reload', async ({ page }) => {
 	await openRange(page);
 	await page.getByRole('radio', { name: 'Five lanes' }).check();
