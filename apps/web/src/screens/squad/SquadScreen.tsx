@@ -111,7 +111,7 @@ export function SquadScreen({ snapshot, content, dispatch }: ScreenProps) {
 						)}
 						<div className="squad-choice">
 							<Choice
-								label="Coach's preferred job"
+								label="Preferred job"
 								value={state.permanent.squadJob ?? 'decide'}
 								options={[
 									{ value: 'decide', label: 'Decide' },
@@ -124,9 +124,9 @@ export function SquadScreen({ snapshot, content, dispatch }: ScreenProps) {
 									})
 								}
 							/>
-							<InfoTip label="About the Coach's preferred job" align="end">
-								The Coach uses this at the start of each run. Leave it on Decide and he picks prize
-								money when a new best is in reach.
+							<InfoTip label="About the preferred job" align="end">
+								New runs start with this job. On Decide, it's prize money if the team starts out
+								strong enough to match your best circuit, and scouting otherwise.
 							</InfoTip>
 						</div>
 					</section>

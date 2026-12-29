@@ -35,4 +35,11 @@ describe('SquadScreen', () => {
 			html.indexOf('id="squad-job-title"'),
 		);
 	});
+
+	it('does not say that the Coach picks the job', () => {
+		const html = show(samples.secondSquad);
+		expect(html).toContain('<legend>Preferred job</legend>');
+		expect(html).toContain('About the preferred job');
+		expect(html).not.toContain('Coach');
+	});
 });
