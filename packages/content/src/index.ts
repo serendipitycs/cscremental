@@ -17,6 +17,7 @@ export type {
 	SeasonReward,
 	Seat,
 	Slot,
+	SquadJobContent,
 	TargetType,
 	Trait,
 	TreeNode,

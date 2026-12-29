@@ -1,0 +1,6 @@
+{
+	"id": "prize-money",
+	"name": "Prize money",
+	"description": "The squad plays for a share of the pots. Team income rises 5% per rank, up to 25%.",
+	"job": "prizeMoney"
+}

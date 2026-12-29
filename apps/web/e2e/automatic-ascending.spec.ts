@@ -75,7 +75,7 @@ test('ends a slow run by itself, asks nothing in the next one and shows what the
 
 	await page.goto('/#cases');
 	const summary = page.getByRole('region', { name: 'Opened by the Coach' });
-	await expect(summary).toContainText('2 cases');
+	await expect(summary).toContainText('3 cases');
 	await page.goto('/#team/cups');
 	await page.goto('/#cases');
 	await expect(summary).toBeVisible();
@@ -102,7 +102,7 @@ test('forgets what the Coach opened in a game that an import replaced', async ({
 	await page.clock.runFor(3000);
 	await page.goto('/#cases');
 	const summary = page.getByRole('region', { name: 'Opened by the Coach' });
-	await expect(summary).toContainText('2 cases');
+	await expect(summary).toContainText('3 cases');
 
 	await page.goto('/#settings');
 	await page.getByLabel('Save text').fill(otherGame);
@@ -137,7 +137,7 @@ test.describe('on a phone', () => {
 		await expect(dialog).toBeHidden();
 		await page.goto('/#cases');
 		await expect(page.getByRole('region', { name: 'Opened by the Coach' })).toContainText(
-			'2 cases',
+			'3 cases',
 		);
 	});
 });

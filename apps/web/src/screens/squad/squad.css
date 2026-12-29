@@ -1,0 +1,36 @@
+.squad-screen {
+	display: grid;
+	gap: 1rem;
+}
+
+.squad-recruits,
+.squad-loadout {
+	display: grid;
+	gap: 0.75rem;
+	margin: 0.75rem 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.squad-recruits li {
+	display: flex;
+	align-items: center;
+	justify-content: flex-start;
+	gap: 0.75rem;
+}
+
+.squad-recruits h3 {
+	margin: 0;
+}
+
+.squad-loadout li {
+	display: flex;
+	justify-content: space-between;
+	gap: 1rem;
+	padding: 0.5rem 0;
+	border-top: 1px solid var(--line);
+}
+
+.squad-loadout strong {
+	text-transform: capitalize;
+}

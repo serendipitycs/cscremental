@@ -42,6 +42,7 @@ export const recruitRules: FeatureRules<RecruitCommand> = {
 		signRecruit: (state, { seat, offer }, { content, emit }) => {
 			const { run } = state;
 			if (!isSeatOpen(state, content, seat)) return 'locked';
+			if (run.recruits[seat]) return 'unavailable';
 			const signed = run.offers[seat][offer];
 			if (!signed) return 'unavailable';
 			const price = signingPrice(state, content, seat);
@@ -54,7 +55,6 @@ export const recruitRules: FeatureRules<RecruitCommand> = {
 					...run,
 					money: run.money.sub(price),
 					recruits: { ...run.recruits, [seat]: recruit },
-					offers: { ...run.offers, [seat]: [] },
 				},
 			};
 			emit({ type: 'recruitSigned', seat });
@@ -164,7 +164,12 @@ function isPlayerAway({ run, permanent, session }: GameState): boolean {
  * scrolls, taps or presses a key. A new run doesn't, so automatic ascending goes straight on.
  */
 export function ticksUntilCoachSigns({ run, permanent, session }: GameState): number | null {
-	if (!permanent.coachUnlocked || SEATS.every((seat) => run.offers[seat].length === 0)) return null;
+	if (
+		!permanent.coachUnlocked ||
+		SEATS.every((seat) => run.recruits[seat] || run.offers[seat].length === 0)
+	) {
+		return null;
+	}
 	// Holding to fire is a single command, so while it lasts the shots show that somebody is there.
 	const { heldAim, ticksSinceShot } = session.range;
 	const quietTicks = heldAim ? Math.min(session.idleTicks, ticksSinceShot) : session.idleTicks;

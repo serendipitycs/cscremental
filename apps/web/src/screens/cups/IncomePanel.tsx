@@ -6,6 +6,7 @@ import {
 	incomePerSecond,
 	seatIncome,
 	sourceIncome,
+	squadIncomeMultiplier,
 	type GameState,
 } from '@cscremental/sim';
 import { useFormat } from '../../ui/use-format.ts';
@@ -30,6 +31,9 @@ export function IncomePanel({ state, content }: { state: GameState; content: Con
 				<Part label="Cups won" value={multiplier(cupMultiplier(state, content))} />
 				{circuits.gt(1) && <Part label="Circuits" value={multiplier(circuits)} />}
 				<Part label="Items and bonuses" value={multiplier(incomeMultiplier(state, content))} />
+				{squadIncomeMultiplier(state, content).gt(1) && (
+					<Part label="Second squad" value={multiplier(squadIncomeMultiplier(state, content))} />
+				)}
 				{state.run.player.isIn && <Part label="Your Focus adds" value={`+${amount(focus)}`} />}
 			</dl>
 			{sources.gt(0) && (

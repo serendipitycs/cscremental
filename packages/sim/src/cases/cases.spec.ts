@@ -36,6 +36,10 @@ const laterRun = change(fresh, {
 		startCircuit: 26,
 		circuit: 30,
 		recruits: samples.lateGame.run.recruits,
+		squad: {
+			recruits: samples.newTeam.run.offers.entry,
+			job: 'prizeMoney',
+		},
 	},
 	permanent: { ascensions: 5, bestCircuit: 31 },
 });

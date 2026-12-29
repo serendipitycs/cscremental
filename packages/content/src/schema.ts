@@ -127,6 +127,14 @@ export const aimUpgradeSchema = z
 		'needs maxLevel 1, because later levels would do nothing',
 	);
 
+export const squadJobSchema = z.strictObject({
+	id,
+	name,
+	description,
+	/** Matches the job stored in a save. */
+	job: z.enum(['prizeMoney', 'scouting']),
+});
+
 export const seatSchema = z.strictObject({
 	id: roleSchema,
 	name,
@@ -399,6 +407,7 @@ export type Modifier = z.infer<typeof modifierSchema>;
 export type Rarity = z.infer<typeof raritySchema>;
 export type Role = z.infer<typeof roleSchema>;
 export type Seat = z.infer<typeof seatSchema>;
+export type SquadJobContent = z.infer<typeof squadJobSchema>;
 export type Season = z.infer<typeof seasonSchema>;
 export type SeasonReward = z.infer<typeof seasonRewardSchema>;
 export type Slot = z.infer<typeof slotSchema>;

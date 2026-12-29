@@ -32,7 +32,7 @@ export type CaseEvent =
 			readonly type: 'freeCase';
 			readonly caseId: string;
 			readonly count: number;
-			readonly reason: 'cup' | 'newBestCircuit' | 'range' | 'tour';
+			readonly reason: 'cup' | 'newBestCircuit' | 'range' | 'tour' | 'squad';
 	  };
 
 export const caseRules: FeatureRules<CaseCommand> = {
@@ -77,6 +77,10 @@ export const caseRules: FeatureRules<CaseCommand> = {
 			const caseId = event.reward.caseId ?? newestNormalCase(rules.content)?.id;
 			return caseId ? giveCases(state, caseId, event.reward.count, 'tour', rules) : state;
 		}
+		if (event.type === 'squadScouted') {
+			const lootCase = newestCase(state, rules.content);
+			return lootCase ? giveCases(state, lootCase.id, event.count, 'squad', rules) : state;
+		}
 		return event.type === 'autoAscended' ? openWaitingCases(state, rules) : state;
 	},
 };
@@ -119,7 +123,7 @@ function giveCases(
 	state: GameState,
 	caseId: string,
 	count: number,
-	reason: 'cup' | 'newBestCircuit' | 'tour',
+	reason: 'cup' | 'newBestCircuit' | 'tour' | 'squad',
 	rules: Rules,
 ): GameState {
 	rules.emit({ type: 'freeCase', caseId, count, reason });

@@ -12,6 +12,7 @@ import {
 	SEASON_WEEKS,
 	seasonSchema,
 	seatSchema,
+	squadJobSchema,
 	targetTypeSchema,
 	traitSchema,
 	treeNodeSchema,
@@ -26,6 +27,7 @@ import {
 	type Season,
 	type SeasonReward,
 	type Seat,
+	type SquadJobContent,
 	type TargetType,
 	type Trait,
 	type TreeNode,
@@ -40,6 +42,7 @@ export interface Content {
 	readonly cases: ReadonlyMap<string, Case>;
 	readonly aimUpgrades: ReadonlyMap<string, AimUpgrade>;
 	readonly seats: ReadonlyMap<Role, Seat>;
+	readonly squadJobs: ReadonlyMap<string, SquadJobContent>;
 	readonly cups: ReadonlyMap<string, Cup>;
 	readonly traits: ReadonlyMap<string, Trait>;
 	readonly aliases: ReadonlyMap<string, Alias>;
@@ -69,6 +72,7 @@ const KINDS = [
 	'cases',
 	'aim-upgrades',
 	'seats',
+	'squad-jobs',
 	'cups',
 	'recruits/traits',
 	'targets',
@@ -142,6 +146,7 @@ export function buildContent(files: ContentFiles): Content {
 		cases: parseKind('cases', caseSchema),
 		aimUpgrades: parseKind('aim-upgrades', aimUpgradeSchema),
 		seats: parseKind('seats', seatSchema, byOrder),
+		squadJobs: parseKind('squad-jobs', squadJobSchema),
 		cups: parseKind('cups', cupSchema, byOrder),
 		traits: parseKind('recruits/traits', traitSchema),
 		aliases: parseAliases(),
@@ -212,6 +217,14 @@ function findReferenceIssues(content: Content): string[] {
 			issues.push(`seats/${id}.json: unknown aim upgrade "${opensAfter.aimUpgradeId}"`);
 		}
 	}
+
+	const jobs = [...content.squadJobs.values()].map(({ job }) => job);
+	if (jobs.length > 0) {
+		for (const job of ['prizeMoney', 'scouting'] as const) {
+			if (!jobs.includes(job)) issues.push(`squad-jobs: missing the ${job} job`);
+		}
+	}
+	for (const job of findRepeated(jobs)) issues.push(`squad-jobs: job ${job} is used twice`);
 
 	for (const kind of ['seats', 'cups'] as const) {
 		const orders = [...content[kind].values()].map(({ order }) => order);

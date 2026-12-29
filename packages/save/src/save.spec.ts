@@ -91,6 +91,20 @@ describe('unusable saves', () => {
 		['an unknown medal', save.replace('"medals":{}', '"medals":{"a":"wood"}')],
 		['negative Marks', save.replace('"tours":null', `"tours":${toursWith('"marks":-1')}`)],
 		['negative money', save.replace('"money":"', '"money":"-')],
+		[
+			'six squad recruits',
+			save.replace(
+				'"squad":null',
+				`"squad":{"recruits":[${Array.from({ length: 6 }, (_, index) => `{"aliasId":"alias-${index}","favouriteSlot":"blade","traitId":"closer"}`).join(',')}],"job":"scouting"}`,
+			),
+		],
+		[
+			'a squad recruit listed twice',
+			save.replace(
+				'"squad":null',
+				'"squad":{"recruits":[{"aliasId":"alias-1","favouriteSlot":"blade","traitId":"closer"},{"aliasId":"alias-1","favouriteSlot":"gloves","traitId":"closer"}],"job":"scouting"}',
+			),
+		],
 	])('rejects %s', (_, damaged) => {
 		expect(damaged).not.toBe(save);
 		expect(() => deserializeGame(damaged)).toThrow(expect.objectContaining({ code: 'corrupt' }));

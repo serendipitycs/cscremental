@@ -112,6 +112,10 @@ export const contentFiles: ContentFiles = {
 					: { kind: 'cup', cupId: cups[index - 1]!.id },
 		})),
 	),
+	...files('squad-jobs', [
+		{ id: 'prize-money', job: 'prizeMoney' },
+		{ id: 'scouting', job: 'scouting' },
+	]),
 	...files(
 		'cups',
 		cups.map((cup, index) => ({

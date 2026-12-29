@@ -53,7 +53,18 @@ export const runSection: Section<RunState> = {
 		player: z.object({ seat, isIn: z.boolean() }),
 		tourCup: z.object({ seasonId: z.string(), elapsedTicks: count }).nullable(),
 		tourCupsWon: count,
-		squad: z.object({ recruits: z.array(offer), job: squadJob }).nullable(),
+		squad: z
+			.object({
+				recruits: z.array(offer).max(5),
+				job: squadJob,
+			})
+			.nullable()
+			.refine(
+				(squad) =>
+					squad === null ||
+					new Set(squad.recruits.map(({ aliasId }) => aliasId)).size === squad.recruits.length,
+				'a squad recruit is listed twice',
+			),
 		maps: z.object({
 			pairs: z.array(z.tuple([z.string(), z.string()])),
 			chosen: z.string().nullable(),
