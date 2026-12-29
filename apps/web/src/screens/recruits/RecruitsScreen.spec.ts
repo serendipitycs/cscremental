@@ -1,10 +1,11 @@
 import { formatNum } from '@cscremental/format';
-import { RANKS, SEATS, type GameState } from '@cscremental/sim';
+import { RANKS, type GameState } from '@cscremental/sim';
 import { sampleContent as content, samples } from '@cscremental/sim/samples';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { RecruitsScreen } from './RecruitsScreen.tsx';
+import { SeatOffers } from './SeatOffers.tsx';
 
 // The settings behind the real one can only be read in a browser.
 vi.mock('../../ui/use-format.ts', () => ({ useFormat: () => ({ amount: formatNum }) }));
@@ -18,17 +19,42 @@ function show(state: GameState): string {
 		}),
 	);
 }
+function showOffers(state: GameState, seatId: 'entry' | 'rifler' | 'sniper'): string {
+	const seat = content.seats.get(seatId)!;
+	return renderToStaticMarkup(
+		createElement(SeatOffers, {
+			seat,
+			offers: state.run.offers[seatId],
+			perSecond: state.run.money,
+			state,
+			content,
+			dispatch: () => ({ ok: false as const, reason: 'unavailable' as const }),
+			onSign: () => {},
+		}),
+	);
+}
 const count = (html: string, text: string) => html.split(text).length - 1;
 
 describe('RecruitsScreen', () => {
-	it('offers three recruits at a price, without the Coach, in the first run', () => {
+	it('keeps every seat locked at the start, and offers a + once the first seat opens', () => {
+		const start = show(samples.start);
+		expect(count(start, '>Locked<')).toBe(4);
+		expect(start).toContain('>You<');
+		expect(start).not.toContain('Choose a recruit for');
+		expect(start).not.toContain('class="recruit-offers"');
+
 		const html = show(samples.aiming);
-		expect(count(html, 'class="badge ')).toBe(3);
+		expect(html).toContain('Choose a recruit for entry');
+		expect(count(html, '>Locked<')).toBe(3);
 		expect(html).toContain('12.0K');
-		expect(html).toContain('items there count 20% more');
-		expect(html).toContain('Uses blue items at full strength');
-		expect(html).toContain('Win the duo-cup');
+		expect(html).not.toContain('class="badge ');
 		expect(html).not.toContain('Coach');
+
+		const offers = showOffers(samples.aiming, 'entry');
+		expect(count(offers, 'class="badge ')).toBe(3);
+		expect(offers).toContain('items there count 20% more');
+		expect(offers).toContain('Uses blue items at full strength');
+		expect(html).toContain('Win the duo-cup');
 	});
 
 	it('gives every offer the rank it would join at', () => {
@@ -40,25 +66,33 @@ describe('RecruitsScreen', () => {
 			]),
 		) as typeof run.recruits;
 		const offers = { ...run.offers, rifler: samples.newTeam.run.offers.rifler };
-		const html = show({ ...samples.twoRecruits, run: { ...run, recruits, offers } });
-		const start = html.indexOf('class="recruit-offers"');
-		const rifler = html.slice(start, html.indexOf('</section>', start));
-		expect(count(rifler, 'badge-regular')).toBe(3);
-		expect(count(rifler, 'Uses purple items at full strength')).toBe(3);
-		expect(rifler).toContain('Stronger ones count as purple for now');
-		expect(rifler).not.toContain('blue');
+		const html = showOffers(
+			{ ...samples.twoRecruits, run: { ...run, recruits, offers } },
+			'rifler',
+		);
+		expect(count(html, 'badge-regular')).toBe(3);
+		expect(count(html, 'Uses purple items at full strength')).toBe(3);
+		expect(html).toContain('Stronger ones count as purple for now');
+		expect(html).not.toContain('blue');
 	});
 
 	it('marks one pick per seat and signs all five with one button in later runs', () => {
 		const html = show(samples.newTeam);
-		expect(count(html, 'Coach&#x27;s pick')).toBe(SEATS.length);
+		expect(count(html, 'Choose a recruit for ')).toBe(5);
+		expect(html).toContain('Choose a recruit for sniper');
 		expect(html).toContain('Sign all 5');
-		expect(html).toContain('aria-pressed="true" aria-label="Star Sample_19"');
+		expect(html).not.toContain('class="recruit-offers"');
+		expect(showOffers(samples.newTeam, 'sniper')).toContain('Coach&#x27;s pick');
+		expect(showOffers(samples.newTeam, 'sniper')).toContain(
+			'aria-pressed="true" aria-label="Star Sample_19"',
+		);
 	});
 
 	it('says when a favourite slot is still locked', () => {
-		expect(show(samples.newTeam)).toContain(', still locked');
+		expect(showOffers(samples.newTeam, 'sniper')).toContain(', still locked');
 		expect(show(samples.lateGame)).toContain(', still locked');
+		expect(show(samples.twoRecruits)).toContain('Show details');
+		expect(show(samples.fullTeam)).not.toContain('Show details');
 		const opened = {
 			...samples.newTeam,
 			permanent: {
@@ -66,7 +100,7 @@ describe('RecruitsScreen', () => {
 				treeLevels: { ...samples.newTeam.permanent.treeLevels, emblem: 1 },
 			},
 		};
-		expect(show(opened)).not.toContain(', still locked');
+		expect(showOffers(opened, 'sniper')).not.toContain(', still locked');
 	});
 
 	it('says so in the star hint when a starred recruit favours a locked slot', () => {

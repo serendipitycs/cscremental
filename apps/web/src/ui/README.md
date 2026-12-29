@@ -44,8 +44,8 @@ not. Both exist only in development.
 - **Amounts** go through `useFormat()`, which applies the notation the player chose. Use `whole` for
   things that only come whole, such as Renown. Give them the `number` or `amount` class, so digits
   keep their width.
-- **Parts:** `ItemTile`, `StarRating`, `PriceButton`, `Meter`, `Choice` and `Icon`, plus the classes
-  `panel`, `columns`, `row`, `muted`, `label` and `tag`.
+- **Parts:** `ItemTile`, `StarRating`, `PriceButton`, `Meter`, `Choice`, `Icon` and `InfoTip`, plus
+  the classes `panel`, `columns`, `row`, `muted`, `label` and `tag`.
 - **Touch:** controls are at least 2.75rem high, and nothing needs hover.
 - **Settings** live in `settings.ts`, outside the save.
 

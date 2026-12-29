@@ -7,8 +7,11 @@ const BONUS_PERCENT = Math.round(FAVOURITE_BONUS * 100);
 export function FavouriteSlot({ slot, locked = false }: { slot: SlotId; locked?: boolean }) {
 	return (
 		<p className="recruit-slot">
-			<span className="muted">Favourite slot</span> {SLOT_NAMES[slot]}
-			{locked && <span className="muted">, still locked</span>}
+			<span className="muted">Favourite slot</span>{' '}
+			<span className="recruit-slot-name">
+				{SLOT_NAMES[slot]}
+				{locked && <span className="muted">, still locked</span>}
+			</span>
 			<span className="muted"> · items there count {BONUS_PERCENT}% more</span>
 		</p>
 	);

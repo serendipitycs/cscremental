@@ -67,6 +67,17 @@
 	text-transform: none;
 }
 
+.recruit-slot-name {
+	white-space: nowrap;
+}
+
+.recruit-fold {
+	grid-column: 1 / -1;
+	justify-self: start;
+	min-height: 2.75rem;
+	padding-inline: 0.75rem;
+}
+
 /* Shown on every page while the Coach waits to sign, except Recruits. */
 .recruit-coach-wait {
 	position: sticky;
@@ -239,11 +250,8 @@
 	opacity: 0.55;
 }
 
-/* Stays in reach while the player reads through five seats. */
+/* Sits under the five seats, so a phone can still tap every + without the bar covering a slot. */
 .recruit-sign-all {
-	position: sticky;
-	bottom: calc(var(--nav-height) + 0.75rem);
-	z-index: 1;
 	display: flex;
 	justify-content: space-between;
 	align-items: center;
@@ -252,7 +260,6 @@
 	border: 1px solid var(--line-strong);
 	border-radius: var(--radius);
 	background: var(--raised);
-	box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 45%);
 	line-height: 1.3;
 }
 
@@ -297,6 +304,10 @@
 	align-items: stretch;
 }
 
+.recruit-team > ul > .recruit-slot {
+	display: grid;
+}
+
 .recruit-card {
 	flex: 1;
 	display: grid;
@@ -314,6 +325,37 @@
 .recruit-card.is-empty {
 	border-style: dashed;
 	background: transparent;
+}
+
+.recruit-card.is-open {
+	border-style: solid;
+	border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+}
+
+.recruit-slot {
+	display: grid;
+	gap: 0.75rem;
+	align-content: start;
+	min-width: 0;
+}
+
+.recruit-add {
+	display: grid;
+	place-items: center;
+	width: 4rem;
+	height: 4rem;
+	padding: 0;
+	border-color: color-mix(in srgb, var(--accent) 70%, transparent);
+	background: color-mix(in srgb, var(--accent) 12%, var(--panel));
+	color: var(--accent);
+	font-size: 2rem;
+	font-weight: 700;
+	line-height: 1;
+}
+
+.recruit-add[aria-expanded='true'] {
+	background: var(--accent);
+	color: var(--accent-ink);
 }
 
 .recruit-card.is-benched,
@@ -419,9 +461,43 @@
 
 @media (width >= 80rem) {
 	.recruit-team > ul {
-		grid-auto-flow: column;
-		grid-auto-columns: minmax(0, 1fr);
+		grid-template-columns: repeat(5, minmax(0, 1fr));
+		grid-template-rows: auto auto;
 		gap: 0.75rem;
+	}
+
+	.recruit-team > ul > .recruit-slot {
+		display: contents;
+	}
+
+	.recruit-team > ul > .recruit-slot:nth-child(1) > .recruit-card {
+		grid-column: 1;
+		grid-row: 1;
+	}
+
+	.recruit-team > ul > .recruit-slot:nth-child(2) > .recruit-card {
+		grid-column: 2;
+		grid-row: 1;
+	}
+
+	.recruit-team > ul > .recruit-slot:nth-child(3) > .recruit-card {
+		grid-column: 3;
+		grid-row: 1;
+	}
+
+	.recruit-team > ul > .recruit-slot:nth-child(4) > .recruit-card {
+		grid-column: 4;
+		grid-row: 1;
+	}
+
+	.recruit-team > ul > .recruit-slot:nth-child(5) > .recruit-card {
+		grid-column: 5;
+		grid-row: 1;
+	}
+
+	.recruit-team > ul .recruit-offers {
+		grid-column: 1 / -1;
+		grid-row: 2;
 	}
 
 	.recruit-card {
@@ -430,13 +506,19 @@
 	}
 
 	.recruit-card .badge,
-	.recruit-empty-badge {
+	.recruit-empty-badge,
+	.recruit-add {
 		grid-area: 1 / 1;
 		width: 5rem;
 	}
 
-	.recruit-empty-badge {
+	.recruit-empty-badge,
+	.recruit-add {
 		height: 5rem;
+	}
+
+	.recruit-add {
+		width: 5rem;
 	}
 
 	.recruit-card .recruit-star {

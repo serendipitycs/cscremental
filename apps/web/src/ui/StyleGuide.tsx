@@ -1,4 +1,5 @@
 import { num } from '@cscremental/sim';
+import { InfoTip } from './InfoTip.tsx';
 import { ItemTile } from './ItemTile.tsx';
 import { Meter } from './Meter.tsx';
 import { PriceButton } from './PriceButton.tsx';
@@ -75,6 +76,13 @@ export function StyleGuide() {
 					<h2>Progress</h2>
 					<Meter label="Focus" value={0.7} text="+35%" />
 					<Meter label="Cup" value={0.4} text="1m 20s left" tone="team" />
+				</section>
+				<section className="panel">
+					<h2>Tips</h2>
+					<p>
+						Hover, focus or tap the icon.{' '}
+						<InfoTip label="About this tip">A longer explanation sits in the tip.</InfoTip>
+					</p>
 				</section>
 				<section className="panel">
 					<h2>Messages</h2>

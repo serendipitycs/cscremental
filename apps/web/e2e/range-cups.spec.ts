@@ -270,7 +270,7 @@ test('says that Hold to Fire opens the first seat, then points to the team', asy
 	await openWith(page, ready);
 	const upgrade = page.getByRole('listitem').filter({ hasText: 'Hold to Fire' });
 	await expect(upgrade).toContainText('Opens the Entry seat, which starts the team.');
-	await upgrade.getByRole('button').click();
+	await upgrade.getByRole('button', { name: /^Buy / }).click();
 	await expect(upgrade).toContainText('The Entry seat is open.');
 	await upgrade.getByRole('link', { name: 'Sign a recruit on Team' }).click();
 	await expect(page.getByRole('heading', { name: 'Team', level: 1 })).toBeVisible();
@@ -325,7 +325,7 @@ test.describe('on a phone', () => {
 		await openWith(page, ready);
 		const upgrade = page.getByRole('listitem').filter({ hasText: 'Hold to Fire' });
 		await expect(upgrade).toContainText('Opens the Entry seat, which starts the team.');
-		await upgrade.getByRole('button').click();
+		await upgrade.getByRole('button', { name: /^Buy / }).click();
 		await expect(upgrade.getByRole('link', { name: 'Sign a recruit on Team' })).toBeVisible();
 	});
 });

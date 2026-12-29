@@ -71,7 +71,14 @@ async function followGoal(page: Page) {
 	const choose = page.getByRole('link', { name: 'Choose a recruit' });
 	if (await choose.isVisible()) {
 		await choose.click();
-		const sign = page.getByRole('button', { name: /^Sign / }).first();
+		const plus = page.getByRole('button', { name: /^Choose a recruit for / }).first();
+		await plus.waitFor({ state: 'visible' });
+		await plus.click();
+		const sign = page
+			.locator('.recruit-offers')
+			.getByRole('button', { name: /^Sign / })
+			.first();
+		await sign.waitFor({ state: 'visible' });
 		if (await sign.isEnabled()) await sign.click();
 		await page.goto('/#team/cups');
 	}

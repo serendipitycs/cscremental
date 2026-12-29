@@ -42,6 +42,15 @@ for (const [device, viewport] of Object.entries(devices)) {
 			);
 			await page.goto('/#team/recruits');
 			await expect(page.getByText(text)).toBeVisible();
+			if (text === 'Sign all 5') {
+				await page.getByRole('button', { name: 'Choose a recruit for Entry' }).click();
+				await expect(
+					page
+						.locator('.recruit-offers')
+						.getByRole('button', { name: /^Sign / })
+						.first(),
+				).toBeVisible();
+			}
 			expect(await page.evaluate(overflow)).toBeLessThanOrEqual(0);
 		}
 	});
@@ -56,6 +65,12 @@ for (const [device, viewport] of Object.entries(devices)) {
 
 		await page.goto('/#team/recruits');
 		await expect(page.getByRole('button', { name: 'Sign all 5' })).toBeVisible();
+		const offerSigns = page.locator('.recruit-offers').getByRole('button', { name: /^Sign / });
+		await expect(offerSigns).toHaveCount(0);
+		await page.getByRole('button', { name: 'Choose a recruit for Entry' }).click();
+		await expect(offerSigns.first()).toBeVisible();
+		await page.getByRole('button', { name: 'Hide recruits for Entry' }).click();
+		await expect(offerSigns).toHaveCount(0);
 		await page.clock.runFor(11_000);
 		await expect(page.getByRole('heading', { name: 'Sign your team' })).toHaveCount(0);
 		await expect(page.getByRole('button', { name: 'Sign all 5' })).toBeVisible();
