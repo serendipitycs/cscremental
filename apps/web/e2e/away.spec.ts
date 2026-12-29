@@ -51,7 +51,7 @@ test('does not spend the away pay while the welcome is open', async ({ page, con
 	await page.getByRole('button', { name: 'Play' }).click();
 	await expect(summary(page)).toBeVisible();
 	await page.clock.runFor(5000);
-	await expect(summary(page)).not.toContainText('The Coach already spent');
+	await expect(summary(page)).not.toContainText('New since you came back');
 });
 
 test('pays for sleep once, and closes the summary with Escape', async ({ page, context }) => {
