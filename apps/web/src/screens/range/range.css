@@ -679,16 +679,22 @@
 	}
 }
 
-/* On a wide window the sidebar sits on the right, so the tip opens inward. */
+/*
+ * On a wide window the sidebar sits on the right, so the tip opens over the range. Beside its icon it
+ * leaves the icon below free, which a mouse that moves down the list wants to reach.
+ */
 @media (width >= 64rem) {
 	.range-side .info-tip-body {
+		top: 0;
 		left: auto;
-		right: 0;
+		right: calc(100% + 0.6rem);
 	}
 
 	.range-side .info-tip-body::before {
+		top: 1.3rem;
 		left: auto;
-		right: 1rem;
+		right: -0.35rem;
+		transform: rotate(135deg);
 	}
 }
 

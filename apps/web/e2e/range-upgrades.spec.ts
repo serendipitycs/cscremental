@@ -46,6 +46,15 @@ test('moves a bought-out upgrade down only after the player stops clicking', asy
 	await expect(row(page, 'Targets').getByRole('tooltip')).toBeVisible();
 });
 
+test('shows each description to a mouse that moves down the icons', async ({ page }) => {
+	await openUpgrades(page, {});
+	for (const item of await page.locator('.range-upgrade').all()) {
+		// Fails when the tip of the row above covers this icon.
+		await item.getByRole('button', { name: /^About / }).hover();
+		await expect(item.getByRole('tooltip')).toBeVisible();
+	}
+});
+
 test('keeps the keyboard on an upgrade that it bought out', async ({ page }) => {
 	await openUpgrades(page, {});
 	const upgrade = row(page, 'Auto-Reload');
