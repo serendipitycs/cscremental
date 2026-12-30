@@ -9,11 +9,12 @@ async function openRange(page: Page, volume: number) {
 		localStorage.setItem('cscremental/settings', JSON.stringify({ volume: setting }));
 		const started: { wait: number; length: number }[] = [];
 		Object.assign(window, { started });
-		const { start } = AudioBufferSourceNode.prototype;
-		AudioBufferSourceNode.prototype.start = function (at = 0) {
-			const wait = Math.max(0, at - this.context.currentTime);
-			started.push({ wait, length: this.buffer!.duration });
-			start.call(this, at);
+		window.AudioBufferSourceNode = class extends AudioBufferSourceNode {
+			override start(at = 0) {
+				const wait = Math.max(0, at - this.context.currentTime);
+				started.push({ wait, length: this.buffer!.duration });
+				super.start(at);
+			}
 		};
 	}, volume);
 	await page.goto('/');
