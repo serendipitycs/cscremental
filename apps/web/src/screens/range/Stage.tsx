@@ -25,7 +25,6 @@ interface Props {
 	range: RangeState;
 	impacts: readonly ShownImpact[];
 	looks: RangeLooks;
-	headScale: number;
 	shooting: Pick<ReturnType<typeof useShooting>, 'shoot' | 'stageHandlers'>;
 	/** Set while the player is out of the team, because nobody can shoot then. */
 	onSubIn: (() => void) | null;
@@ -39,7 +38,7 @@ const HOW_TO_RELOAD = {
 /** A target dims for this long before it leaves. */
 const LEAVING_TICKS = 4;
 
-export function Stage({ range, impacts, looks, headScale, shooting, onSubIn }: Props) {
+export function Stage({ range, impacts, looks, shooting, onSubIn }: Props) {
 	const { mode, targets, ammo, reloadTicksLeft } = range;
 	const isReloading = reloadTicksLeft !== null;
 	const lit = new Set(targets.map(({ lane }) => lane));
@@ -58,7 +57,7 @@ export function Stage({ range, impacts, looks, headScale, shooting, onSubIn }: P
 			<svg viewBox={`0 0 ${RANGE_WIDTH} ${RANGE_HEIGHT}`} aria-hidden="true">
 				<Backdrop look={looks.rangeBackdrop} />
 				{mode === 'lanes' && <Lanes lit={lit} />}
-				<FallenTargets impacts={impacts} targetLook={looks.targetLook} headScale={headScale} />
+				<FallenTargets impacts={impacts} targetLook={looks.targetLook} />
 				<PairLinks targets={targets} />
 				{targets.map((target) => (
 					<g
@@ -74,7 +73,7 @@ export function Stage({ range, impacts, looks, headScale, shooting, onSubIn }: P
 									: 'target'
 							}
 						>
-							<TargetDrawing target={target} look={looks.targetLook} headScale={headScale} />
+							<TargetDrawing target={target} look={looks.targetLook} />
 						</g>
 					</g>
 				))}

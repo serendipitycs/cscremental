@@ -1,6 +1,6 @@
 import { loadContent } from '@cscremental/content/node';
 import { serializeGame } from '@cscremental/save';
-import { createGameState } from '@cscremental/sim';
+import { createGameState, RANGE_WIDTH } from '@cscremental/sim';
 import type { Page } from '@playwright/test';
 import { expect, test } from './test.ts';
 
@@ -37,19 +37,26 @@ async function waitForTarget(page: Page, selector: string) {
 	throw new Error(`No ${selector} appeared`);
 }
 
-/** The place on the outline of a head or body that is farthest from its center, and just inside. */
-async function farthestPointOf(page: Page, part: 'head' | 'body') {
+/**
+ * The place on the outline of a head or body that is farthest from its center. `outside` moves it
+ * away from the center, in range units.
+ */
+async function farthestPointOf(page: Page, part: 'head' | 'body', outside: number) {
 	const shape = page.locator(`[data-target] path.target-${part}`).first();
-	return shape.evaluate((element) => {
+	const stage = (await page.getByTestId('range-stage').boundingBox())!;
+	const pixels = (outside * stage.width) / RANGE_WIDTH;
+	return shape.evaluate((element, away) => {
 		const path = element as SVGPathElement;
 		const length = path.getTotalLength();
 		const points = Array.from({ length: 400 }, (_, at) =>
 			path.getPointAtLength((at / 400) * length),
 		);
 		const { x, y } = points.reduce((a, b) => (Math.hypot(b.x, b.y) > Math.hypot(a.x, a.y) ? b : a));
-		const onPage = new DOMPoint(x * 0.98, y * 0.98).matrixTransform(path.getScreenCTM()!);
+		const place = path.getScreenCTM()!;
+		const longer = 1 + away / (Math.hypot(x, y) * place.a);
+		const onPage = new DOMPoint(x * longer, y * longer).matrixTransform(place);
 		return { x: onPage.x, y: onPage.y };
-	});
+	}, pixels);
 }
 
 async function centersOf(page: Page, selector: string) {
@@ -98,7 +105,7 @@ for (const level of [0, 3]) {
 		for (const part of ['head', 'body'] as const) {
 			await waitForTarget(page, `path.target-${part}`);
 			// The rules count hits by circles, so nothing nearer to the center can miss either.
-			const { x, y } = await farthestPointOf(page, part);
+			const { x, y } = await farthestPointOf(page, part, -0.05);
 			await page.mouse.click(x, y);
 			await expect(stage).toContainText('+');
 			await expect(stage).not.toContainText('Miss');
@@ -107,22 +114,36 @@ for (const level of [0, 3]) {
 	});
 }
 
-test('draws the head of every target as large as Forgiving Hitbox makes it', async ({ page }) => {
-	await openRange(page, { 'forgiving-hitbox': 3 });
-	for (const type of ['.target', '.target-pair', '.target-runner']) {
-		await waitForTarget(page, `${type} .target-head`);
-		const share = await page
-			.locator(`[data-target] ${type}`)
-			.filter({ has: page.locator('.target-head') })
-			.first()
-			.evaluate((target) => {
-				const width = (part: string) => target.querySelector(part)!.getBoundingClientRect().width;
-				return width('.target-head') / width('.target-body');
-			});
-		// A head is 3 wide for a body of 7, and the drawings fill their circles a little differently.
-		expect(share, type).toBeGreaterThan((3 / 7) * 1.3 * 0.9);
-	}
-});
+for (const level of [0, 3]) {
+	test(`draws every head at its own size at Hitbox level ${level}`, async ({ page }) => {
+		await openRange(page, level > 0 ? { 'forgiving-hitbox': level } : {});
+		const stage = (await page.getByTestId('range-stage').boundingBox())!;
+		for (const type of ['.target', '.target-pair', '.target-runner']) {
+			await waitForTarget(page, `${type} path.target-head`);
+			const pixels = await page
+				.locator(`[data-target] ${type} path.target-head`)
+				.first()
+				.evaluate((head) => (head as SVGPathElement).getScreenCTM()!.a);
+			expect((pixels / stage.width) * RANGE_WIDTH, type).toBeCloseTo(3);
+		}
+	});
+}
+
+for (const [level, result] of [
+	[0, 'miss'],
+	[3, 'head'],
+] as const) {
+	test(`shows a hole that touches the head as a ${result} at Hitbox level ${level}`, async ({
+		page,
+	}) => {
+		await openRange(page, level > 0 ? { 'forgiving-hitbox': level } : {});
+		await waitForTarget(page, 'path.target-head');
+		// The hole has a radius of 0.9, so it still touches the farthest corner.
+		const { x, y } = await farthestPointOf(page, 'head', 0.85);
+		await page.mouse.click(x, y);
+		await expect(page.locator(`.impact-${result}`)).toHaveCount(1);
+	});
+}
 
 test('fells a plate with three presses of its lane key', async ({ page }) => {
 	await openRange(page);

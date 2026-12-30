@@ -1,7 +1,7 @@
 {
 	"id": "forgiving-hitbox",
 	"name": "Hitbox",
-	"description": "Makes the headshot area larger, by up to 30%.",
+	"description": "Shots that just miss the head still count. The hitbox gets 10% wider per level, up to 30%.",
 	"baseCost": "400",
 	"costGrowth": 8,
 	"maxLevel": 3,
