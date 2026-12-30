@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseSettings, SettingsStore } from './settings.ts';
 
-const defaults = { notation: 'standard', textSize: 'normal', motion: 'system', volume: 0.25 };
+const defaults = { notation: 'standard', textSize: 'normal', motion: 'system', volume: 0.2 };
 
 function memoryStore() {
 	const values = new Map<string, string>();
@@ -31,6 +31,13 @@ describe('parseSettings', () => {
 });
 
 describe('SettingsStore', () => {
+	it('keeps a saved volume that was the default once', () => {
+		const store = memoryStore();
+		// Any change stores the volume too, so nobody can tell whether the player chose this one.
+		store.setItem('cscremental/settings', '{"textSize":"large","volume":0.25}');
+		expect(new SettingsStore(() => store).get().volume).toBe(0.25);
+	});
+
 	it('remembers changes and tells listeners', () => {
 		const store = memoryStore();
 		const settings = new SettingsStore(() => store);
