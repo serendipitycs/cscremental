@@ -58,7 +58,7 @@ export function Stage({ range, impacts, looks, headScale, shooting, onSubIn }: P
 			<svg viewBox={`0 0 ${RANGE_WIDTH} ${RANGE_HEIGHT}`} aria-hidden="true">
 				<Backdrop look={looks.rangeBackdrop} />
 				{mode === 'lanes' && <Lanes lit={lit} />}
-				<FallenTargets impacts={impacts} targetLook={looks.targetLook} />
+				<FallenTargets impacts={impacts} targetLook={looks.targetLook} headScale={headScale} />
 				<PairLinks targets={targets} />
 				{targets.map((target) => (
 					<g

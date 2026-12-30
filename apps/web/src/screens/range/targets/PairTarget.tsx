@@ -2,7 +2,7 @@ import type { TargetProps } from './index.tsx';
 import { StandardTarget } from './StandardTarget.tsx';
 
 /** A standard target in the color of its pair. It gets a ring while hitting it completes the pair. */
-export function PairTarget({ target, look }: TargetProps) {
+export function PairTarget({ target, look, headScale }: TargetProps) {
 	const { bodyRadius, head, partnerHit } = target;
 	const top = head ? -bodyRadius - head.radius * 2 : -bodyRadius;
 	return (
@@ -17,7 +17,7 @@ export function PairTarget({ target, look }: TargetProps) {
 					rx={bodyRadius * 0.4}
 				/>
 			)}
-			<StandardTarget target={target} look={look} />
+			<StandardTarget target={target} look={look} headScale={headScale} />
 		</g>
 	);
 }

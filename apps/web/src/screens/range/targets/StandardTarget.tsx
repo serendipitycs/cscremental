@@ -1,8 +1,13 @@
 import { lookOf, type TargetProps } from './index.tsx';
 
-/** Both shapes roughly fill a circle of radius 1, because the rules count hits by circles. */
-const BODY = 'M-.36-1H.36L.5-.8.98-.5 1.04-.08.74.78.4 1H-.4L-.74.78-1.04-.08-.98-.5-.5-.8z';
-const HEAD = 'M-.5-.98H.5L.98-.45V.35L.55.98H-.55L-.98.35V-.45z';
+/**
+ * The rules count hits by circles. Every corner stays inside a circle of radius 1, because a shot at
+ * something the player sees must never miss.
+ */
+const BODY = 'M-.26-.96H.26L.5-.8.86-.5.99-.08.7.71.4.91H-.4L-.7.71-.99-.08-.86-.5-.5-.8z';
+const HEAD = 'M-.45-.89H.45L.9-.43V.4L.36.93H-.36L-.9.4V-.43z';
+/** The looks are drawn for a slightly larger body. */
+const LOOK_SCALE = 0.9;
 
 export function StandardTarget({ target, look, headScale = 1 }: TargetProps) {
 	const drawing = lookOf(look);
@@ -12,7 +17,11 @@ export function StandardTarget({ target, look, headScale = 1 }: TargetProps) {
 			<g transform={`scale(${bodyRadius})`}>
 				<path className="target-shadow" d={BODY} transform="translate(.16 .2)" />
 				<path className="target-body" d={BODY} />
-				{drawing?.body ?? <path className="target-mark" d="M-.34 0H.34M0-.34V.34" />}
+				{drawing ? (
+					<g transform={`scale(${LOOK_SCALE})`}>{drawing.body}</g>
+				) : (
+					<path className="target-mark" d="M-.34 0H.34M0-.34V.34" />
+				)}
 			</g>
 			{head && (
 				<g

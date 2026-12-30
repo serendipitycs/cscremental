@@ -312,6 +312,35 @@ describe('a runner', () => {
 		}
 	});
 
+	it.each([40, -40])('is hit wherever the screen may still show it, at speed %d', (speed) => {
+		const [runner] = only('runner').session.range.targets;
+		const { center, radius } = runner!.head!;
+		const step = speed / 10;
+		const state = only('runner', { targets: [{ ...runner!, speed }] });
+		const at = (offset: number) => shoot(state, { x: center.x + offset, y: center.y }).hit?.zone;
+		const edge = Math.sign(speed) * (radius - 0.1);
+		expect(at(-step - edge)).toBe('head');
+		expect(at(step / 2 + edge)).toBe('head');
+		expect(at(-step - edge * 1.1)).toBeUndefined();
+		expect(at(step / 2 + edge * 1.1)).toBeUndefined();
+	});
+
+	it('leaves a shot at a target right behind it to that target', () => {
+		const [runner] = only('runner').session.range.targets;
+		const { body, bodyRadius } = runner!;
+		const behind = { x: body.x - bodyRadius * 2 - 2, y: body.y };
+		const still = {
+			...runner!,
+			id: 99,
+			type: 'standard' as const,
+			body: behind,
+			head: null,
+			speed: 0,
+		};
+		const state = only('runner', { targets: [runner!, still] });
+		expect(shoot(state, { x: behind.x + bodyRadius - 1, y: body.y }).hit?.targetId).toBe(99);
+	});
+
 	it('takes a held shot in the lane it shows, also when it is about to leave it', () => {
 		const [runner] = only('runner').session.range.targets;
 		// It enters lane 1 at an age of 8 ticks.
@@ -331,10 +360,10 @@ describe('a runner', () => {
 	it('allows wider misses than other targets, on touch screens only', () => {
 		const beside = (type: Target['type'], x: number, mode: AimMode) =>
 			shoot(only(type, { mode }), { x, y: type === 'runner' ? 70 : 30 }).hit !== null;
-		// 3.5 outside the body.
-		expect(beside('runner', 119.5, 'touch')).toBe(true);
+		// 3.5 outside the body. The runner may still show one step of 4 behind its place.
+		expect(beside('runner', 115.5, 'touch')).toBe(true);
 		expect(beside('standard', 129.5, 'touch')).toBe(false);
-		expect(beside('runner', 119.5, 'mouse')).toBe(false);
+		expect(beside('runner', 115.5, 'mouse')).toBe(false);
 	});
 });
 
