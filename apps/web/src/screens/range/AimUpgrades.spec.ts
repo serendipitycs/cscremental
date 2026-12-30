@@ -7,14 +7,14 @@ import { AimUpgrades } from './AimUpgrades.tsx';
 
 vi.mock('../../ui/settings.ts', () => ({ useSettings: () => ({ notation: 'standard' }) }));
 
-function show(state: GameState, hasTeam: boolean): string {
+function show(state: GameState, focusUnlocked: boolean): string {
 	return renderToStaticMarkup(
 		createElement(AimUpgrades, {
 			state,
 			content,
 			perSecond: num(1),
 			dispatch: () => ({ ok: false as const, reason: 'unavailable' as const }),
-			hasTeam,
+			focusUnlocked,
 		}),
 	);
 }

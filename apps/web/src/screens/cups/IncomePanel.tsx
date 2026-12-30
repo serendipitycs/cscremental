@@ -9,6 +9,7 @@ import {
 	squadIncomeMultiplier,
 	type GameState,
 } from '@cscremental/sim';
+import { isFocusUnlocked } from '../../game/focus.ts';
 import { useFormat } from '../../ui/use-format.ts';
 
 /** Team income and the parts it is made of, in the order they are multiplied. */
@@ -41,7 +42,9 @@ export function IncomePanel({ state, content }: { state: GameState; content: Con
 				)}
 				<Part label="Items and bonuses" value={amount(afterItems)} note={multiplier(items)} />
 				{squad.gt(1) && <Part label="Second squad" value={amount(team)} note={multiplier(squad)} />}
-				{state.run.player.isIn && <Part label="Your Focus adds" value={`+${amount(focus)}`} />}
+				{isFocusUnlocked(state) && state.run.player.isIn && (
+					<Part label="Your Focus adds" value={`+${amount(focus)}`} />
+				)}
 			</dl>
 			{sources.gt(0) && (
 				<p className="muted">

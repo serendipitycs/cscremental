@@ -1,7 +1,7 @@
 import type { Aim, GameEvent, Num, Point, Target } from '@cscremental/sim';
 import { pointOf } from './aim.ts';
 
-/** What a hit gave. Pay and Focus are both kept, so the screen can show them together. */
+/** What a hit gave. The pay shows at the target, and the Focus at its bar. */
 export interface Reward {
 	readonly pay: Num;
 	readonly focusGain: number;
@@ -57,4 +57,23 @@ export function impactOf(
 		falls: target.type !== 'plate' || completes === 'plate',
 		isPair: completes === 'pair',
 	};
+}
+
+export interface FocusGain {
+	/** The impact it came from. */
+	readonly id: number;
+	/** From 0 to 1. 0 when the bar was already full. */
+	readonly gain: number;
+}
+
+/** Only the latest, so that gains replace each other during fast fire instead of piling up. */
+export function latestFocusGain(
+	impacts: readonly (Impact & { readonly id: number })[],
+): FocusGain | null {
+	for (const impact of impacts.toReversed()) {
+		if (impact.kind !== 'hit') continue;
+		const { focusGain, focus } = impact.reward;
+		if (focusGain > 0 || focus >= 1) return { id: impact.id, gain: focusGain };
+	}
+	return null;
 }

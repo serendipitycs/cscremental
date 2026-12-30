@@ -1,10 +1,12 @@
 import type { CosmeticKind } from '@cscremental/content';
-import { headHitboxScale, lookInUse, SEATS } from '@cscremental/sim';
+import { headHitboxScale, lookInUse } from '@cscremental/sim';
 import { Choice } from '../../ui/Choice.tsx';
+import { isFocusUnlocked } from '../../game/focus.ts';
 import { expectedIncome } from '../../game/recent-shooting.ts';
 import type { ScreenProps } from '../../ui/screens.ts';
 import { AimUpgrades } from './AimUpgrades.tsx';
 import { RangeCup } from './RangeCup.tsx';
+import { latestFocusGain } from './impacts.ts';
 import { RangeStatus } from './RangeStatus.tsx';
 import { Stage } from './Stage.tsx';
 import { startHint } from './start-hint.ts';
@@ -30,9 +32,8 @@ export function RangeScreen(props: ScreenProps) {
 		state.permanent.ascensions === 0 &&
 		state.run.money.eq(0) &&
 		Object.keys(state.run.upgradeLevels).length === 0;
-	const { player, recruits } = state.run;
-	// Focus raises team income, so it means nothing to a player who has no team yet.
-	const hasTeam = SEATS.some((seat) => recruits[seat] !== null) || state.permanent.ascensions > 0;
+	const { player } = state.run;
+	const focusUnlocked = isFocusUnlocked(state);
 
 	return (
 		<div className="range-screen">
@@ -53,10 +54,13 @@ export function RangeScreen(props: ScreenProps) {
 					/>
 				</div>
 				{isNew && player.isIn && <p className="range-hint">{startHint(range.mode)}</p>}
-				<RangeStatus state={state} content={content} dispatch={dispatch} hasTeam={hasTeam} />
+				<RangeStatus
+					{...{ state, content, dispatch, focusUnlocked }}
+					focusGain={latestFocusGain(impacts)}
+				/>
 			</div>
 			<div className="range-side">
-				<AimUpgrades {...{ state, content, perSecond, dispatch, hasTeam }} />
+				<AimUpgrades {...{ state, content, perSecond, dispatch, focusUnlocked }} />
 				<Choice
 					label="How you aim"
 					description="Five lanes needs no exact aim. Use keys 1 to 5, or tap a lane."

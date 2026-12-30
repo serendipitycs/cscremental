@@ -35,6 +35,12 @@ describe('CupsScreen', () => {
 		expect(show(name).match(/Next goal/g)).toHaveLength(1);
 	});
 
+	it('lists what Focus adds only once it is unlocked', () => {
+		expect(show('start')).not.toContain('Focus');
+		expect(show('aiming')).not.toContain('Focus');
+		expect(show('twoRecruits')).toContain('Your Focus adds');
+	});
+
 	it('says what opens a locked seat, and how the Coach joins', () => {
 		const html = show('twoRecruits');
 		expect(html).toContain('Opens when you win the trio-cup');

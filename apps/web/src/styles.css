@@ -534,6 +534,12 @@ textarea {
 	--fill: var(--team);
 }
 
+/* A gain hangs on the end of the label. */
+.meter-label {
+	position: relative;
+	justify-self: start;
+}
+
 .meter-track {
 	grid-column: 1 / -1;
 	height: 0.625rem;
