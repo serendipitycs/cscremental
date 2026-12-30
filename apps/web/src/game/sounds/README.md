@@ -1,7 +1,8 @@
 # Sounds of the range
 
-`../sound.ts` decides what plays when. `synth.ts` makes every sound from its recipe in
-`recipes.ts` when the game starts, and `player.ts` plays them. There are no audio files, so players download only the recipes.
+`../sound.ts` decides what plays when. `synth.ts` makes every sound from its recipe in `recipes.ts`
+when the game starts, and `player.ts` plays them. There are no audio files, so players download only
+the recipes.
 
 **Source and licence:** every sound is original, made by the code in this folder. Nothing is
 recorded, sampled or taken from another game. Anyone who adds an audio file must use one with a CC0
