@@ -22,10 +22,10 @@ interface Props {
 	content: Content;
 	perSecond: Num;
 	dispatch: ScreenProps['dispatch'];
-	hasTeam: boolean;
+	focusUnlocked: boolean;
 }
 
-export function AimUpgrades({ state, content, perSecond, dispatch, hasTeam }: Props) {
+export function AimUpgrades({ state, content, perSecond, dispatch, focusUnlocked }: Props) {
 	const { amount } = useFormat();
 	const { money, upgradeLevels } = state.run;
 	const pay = bodyHitPay(state, content);
@@ -38,7 +38,7 @@ export function AimUpgrades({ state, content, perSecond, dispatch, hasTeam }: Pr
 			<h2>Range upgrades</h2>
 			<p className="muted">
 				A body hit is worth <span className="number">{amount(pay)}</span>, a headshot double.
-				{hasTeam && ' Once your Focus earns more than that, hits fill the Focus bar instead.'}
+				{focusUnlocked && ' Once your Focus earns more than that, hits fill the Focus bar instead.'}
 			</p>
 			<ul>
 				{upgrades.map((upgrade) => {

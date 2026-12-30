@@ -290,12 +290,6 @@
 	font-size: 9px;
 }
 
-.impact-text.impact-focus {
-	fill: #9be4f2;
-	font-size: 4.5px;
-	font-weight: 600;
-}
-
 .impact-miss .impact-text {
 	fill: #c3ced6;
 	font-size: 5px;
@@ -460,7 +454,12 @@
 	display: grid;
 	grid-template-columns: 1fr auto;
 	align-items: center;
-	gap: 0.3rem 1rem;
+	gap: 0.3rem 0.75rem;
+}
+
+/* A full magazine has one more digit. If that wrapped, the first shot would move the whole row. */
+.range-ammo p {
+	white-space: nowrap;
 }
 
 .range-ammo:not(:has(button)) {
@@ -473,7 +472,7 @@
 
 .range-ammo button {
 	grid-area: 1 / 2 / 3 / 3;
-	min-width: 6.5rem;
+	min-width: 6rem;
 }
 
 .range-magazine {
@@ -500,6 +499,24 @@
 	transform: scaleX(var(--reloaded));
 	transform-origin: left;
 	transition: transform 100ms linear;
+}
+
+/* Beside the label, right above the bar. Out of the flow, so nothing moves when it comes and goes. */
+.range-focus-gain {
+	position: absolute;
+	bottom: 0;
+	left: 100%;
+	margin-left: 0.2rem;
+	color: #9be4f2;
+	font-size: 0.75rem;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums lining-nums;
+	letter-spacing: 0;
+	text-transform: none;
+	white-space: nowrap;
+	pointer-events: none;
+	transform-origin: left center;
+	animation: impact-rise 650ms ease-out forwards;
 }
 
 .range-gain {

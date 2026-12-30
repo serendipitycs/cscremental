@@ -3,7 +3,6 @@ import { useFormat } from '../../ui/use-format.ts';
 import { HIT_EFFECTS } from '../../art/tours/hit-effects.tsx';
 import { TargetDrawing } from './targets/index.tsx';
 import { LEAST_PAY } from './impacts.ts';
-import { percent } from './percent.ts';
 import type { ShownImpact } from './use-impacts.ts';
 
 interface FallenProps {
@@ -68,17 +67,6 @@ export function Impacts({ impacts, hitEffect }: ImpactsProps) {
 					{impact.isPair && 'Pair '}
 					{reward.pay.gte(LEAST_PAY) ? `+${amount(reward.pay)}` : '+0'}
 				</text>
-				{(reward.focusGain > 0 || reward.focus >= 1) && (
-					<text
-						className="impact-text impact-focus"
-						x={textX(at.x)}
-						y={textY(at.y, 8) + (textY(at.y, 8) < 0 ? -5 : 5)}
-					>
-						{reward.focus >= 1 && reward.focusGain === 0
-							? 'Focus full'
-							: `+${percent(reward.focusGain)} Focus`}
-					</text>
-				)}
 			</g>
 		);
 	});

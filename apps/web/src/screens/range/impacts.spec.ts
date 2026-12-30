@@ -1,7 +1,7 @@
 import { num, type GameEvent } from '@cscremental/sim';
 import { samples } from '@cscremental/sim/samples';
 import { describe, expect, it } from 'vitest';
-import { impactOf } from './impacts.ts';
+import { impactOf, latestFocusGain } from './impacts.ts';
 
 const { targets } = samples.targetTypes.session.range;
 type Hit = Extract<GameEvent, { type: 'targetHit' }>;
@@ -59,5 +59,28 @@ describe('a hit that finishes something', () => {
 		expect(impactOf(hit(2, 'body'), targets, null)).toMatchObject({ zone: 'body', isPair: false });
 		const second = impactOf(hit(3, 'body', { completes: 'pair' }), targets, null);
 		expect(second).toMatchObject({ falls: true, zone: 'head', isPair: true });
+	});
+});
+
+describe('latestFocusGain', () => {
+	const shown = (id: number, change: Partial<Hit>) => ({
+		...impactOf(hit(5, 'body', change), targets, null)!,
+		id,
+	});
+	const miss = { kind: 'miss', at: { x: 0, y: 0 }, id: 9 } as const;
+
+	it('keeps only the last gain, also after a miss', () => {
+		const gains = [shown(1, { focusGain: 0.05 }), shown(2, { focusGain: 0.025 }), miss];
+		expect(latestFocusGain(gains)).toEqual({ id: 2, gain: 0.025 });
+	});
+
+	it('still answers a hit on a full bar', () => {
+		const full = shown(3, { focusGain: 0, focus: 1 });
+		expect(latestFocusGain([full])).toEqual({ id: 3, gain: 0 });
+	});
+
+	it('has nothing without a hit', () => {
+		expect(latestFocusGain([])).toBeNull();
+		expect(latestFocusGain([miss])).toBeNull();
 	});
 });

@@ -9,17 +9,20 @@ import {
 import type { CSSProperties } from 'react';
 import { Meter } from '../../ui/Meter.tsx';
 import type { ScreenProps } from '../../ui/screens.ts';
+import type { FocusGain } from './impacts.ts';
 import { percent } from './percent.ts';
 
 interface Props {
 	state: GameState;
 	content: Content;
 	dispatch: ScreenProps['dispatch'];
-	hasTeam: boolean;
+	focusUnlocked: boolean;
+	focusGain: FocusGain | null;
 }
 
 /** Ammo, streak and Focus, right below the targets. */
-export function RangeStatus({ state, content, dispatch, hasTeam }: Props) {
+export function RangeStatus(props: Props) {
+	const { state, content, dispatch, focusUnlocked, focusGain } = props;
 	const { ammo, reloadTicksLeft, streak, focus } = state.session.range;
 	const reloaded =
 		reloadTicksLeft === null
@@ -58,12 +61,20 @@ export function RangeStatus({ state, content, dispatch, hasTeam }: Props) {
 				value={streak / RANGE.maxStreak}
 				text={`${streak} ${streak === 1 ? 'hit' : 'hits'}, +${percent(streak * RANGE.streakBonus)} pay`}
 			/>
-			{hasTeam && state.run.player.isIn && (
+			{focusUnlocked && state.run.player.isIn && (
 				<Meter
 					label="Focus"
 					value={focus}
 					text={`+${percent(focusBonus(state, content))} team income`}
 					tone="team"
+					gain={
+						focusGain && (
+							// A new key for each hit, so its animation starts again.
+							<span key={focusGain.id} className="range-focus-gain" aria-hidden="true">
+								{focusGain.gain > 0 ? `+${percent(focusGain.gain)}` : 'Full'}
+							</span>
+						)
+					}
 				/>
 			)}
 		</section>
