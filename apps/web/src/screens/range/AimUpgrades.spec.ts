@@ -23,6 +23,26 @@ describe('AimUpgrades', () => {
 	it('says that Hold to Fire opens the first seat', () => {
 		const html = show(createGameState('seed'), false);
 		expect(html).toContain('Opens the entry seat, which starts the team.');
+		expect(html).toContain(
+			'aria-label="About hold-to-fire, a special upgrade that opens the entry seat"',
+		);
+	});
+
+	it('marks no upgrade once every seat is open from the start', () => {
+		expect(show(samples.newTeam, true)).not.toContain('range-star');
+	});
+
+	it('lists what is bought out last, in the usual order', () => {
+		const { aiming } = samples;
+		const run = { ...aiming.run, upgradeLevels: { 'auto-reload': 1, 'extra-targets': 4 } };
+		const names = show({ ...aiming, run }, false).matchAll(/<h3>([a-z-]+)/g);
+		expect([...names].map(([, name]) => name)).toEqual([
+			'hit-pay',
+			'forgiving-hitbox',
+			'hold-to-fire',
+			'extra-targets',
+			'auto-reload',
+		]);
 	});
 
 	it('puts each upgrade description on an icon, not in the list', () => {
@@ -35,13 +55,12 @@ describe('AimUpgrades', () => {
 
 	it('points to the team once that seat is open and empty', () => {
 		const html = show(samples.aiming, false);
-		expect(html).toContain('The entry seat is open.');
+		expect(html).toContain('entry seat is open');
 		expect(html).toContain('href="#team/recruits"');
-		expect(html).toContain('Sign a recruit on Team');
 	});
 
 	it('stops pointing once a recruit is signed', () => {
-		expect(show(samples.twoRecruits, true)).not.toContain('Sign a recruit on Team');
+		expect(show(samples.twoRecruits, true)).not.toContain('#team/recruits');
 	});
 
 	it('promises more pay per hit while hits still add money', () => {

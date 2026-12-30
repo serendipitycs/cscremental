@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 
 interface Props {
-	/** What the button is about, for screen readers, such as "About Steady Grip". */
+	/** What the button is about, for screen readers, such as "About Grip". */
 	readonly label: string;
 	/** The picture on the button. Defaults to an information mark. */
 	readonly icon?: ReactNode;

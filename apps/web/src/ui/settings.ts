@@ -7,7 +7,7 @@ export interface Settings {
 	readonly textSize: 'normal' | 'large';
 	/** `system` follows the reduced motion setting of the device. */
 	readonly motion: 'system' | 'reduced';
-	/** From 0 to 1. Starts at a quarter. */
+	/** From 0 to 1. */
 	readonly volume: number;
 }
 
@@ -15,7 +15,7 @@ const DEFAULTS: Settings = {
 	notation: 'standard',
 	textSize: 'normal',
 	motion: 'system',
-	volume: 0.25,
+	volume: 0.2,
 };
 const OPTIONS: {
 	readonly [Key in Exclude<keyof Settings, 'volume'>]: readonly Settings[Key][];

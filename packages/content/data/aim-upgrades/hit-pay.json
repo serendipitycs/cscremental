@@ -1,6 +1,6 @@
 {
 	"id": "hit-pay",
-	"name": "Steady Grip",
+	"name": "Grip",
 	"description": "Every hit pays more.",
 	"baseCost": "10",
 	"costGrowth": 1.46,

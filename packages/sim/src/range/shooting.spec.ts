@@ -92,7 +92,7 @@ describe('shoot', () => {
 		expect(shoot('touch', aboveHead)).toMatchObject({ type: 'targetHit', zone: 'body' });
 	});
 
-	it('counts a near miss on the head once Forgiving Hitbox is bought', () => {
+	it('counts a near miss on the head once Hitbox is bought', () => {
 		const nearHead = { x: HEAD.x, y: HEAD.y - 3.5 };
 		expect(send(beginner(), { type: 'shoot', aim: nearHead }).events[0]).toMatchObject({
 			type: 'shotMissed',
