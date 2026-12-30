@@ -1,54 +1,76 @@
 import type { GameEvent } from '@cscremental/sim';
 import { settingsStore } from '../ui/settings.ts';
+import type { Snapshot } from './session.ts';
+import { SoundBank, SoundPlayer } from './sounds/player.ts';
+import { reloadSounds } from './sounds/reload.ts';
 
-type Tone = {
-	readonly frequency: number;
-	readonly duration: number;
-	readonly type: OscillatorType;
-	readonly gain: number;
-};
+const CUP = { frequency: 520, duration: 0.18, type: 'sine', gain: 0.2 } as const;
+/** Between the click of an empty gun and its reload. */
+const AFTER_EMPTY = 0.12;
 
-const TONES: Record<string, Tone> = {
-	body: { frequency: 420, duration: 0.05, type: 'square', gain: 0.18 },
-	head: { frequency: 760, duration: 0.08, type: 'triangle', gain: 0.22 },
-	miss: { frequency: 140, duration: 0.07, type: 'sawtooth', gain: 0.12 },
-	cup: { frequency: 520, duration: 0.18, type: 'sine', gain: 0.2 },
-};
+const bank = new SoundBank();
+let opened: { readonly context: AudioContext; readonly player: SoundPlayer } | null = null;
 
-let context: AudioContext | null = null;
-
-function audio(): AudioContext | null {
+function open() {
 	if (typeof AudioContext === 'undefined') return null;
-	context ??= new AudioContext();
-	if (context.state === 'suspended') void context.resume();
-	return context;
+	if (!opened) {
+		const context = new AudioContext();
+		const player = new SoundPlayer(context, bank);
+		const followVolume = () => player.setVolume(settingsStore.get().volume);
+		followVolume();
+		settingsStore.subscribe(followVolume);
+		opened = { context, player };
+	}
+	if (opened.context.state === 'suspended') void opened.context.resume();
+	return opened;
 }
 
-function play(tone: Tone): void {
-	const volume = settingsStore.get().volume;
-	if (volume <= 0) return;
-	const ctx = audio();
-	if (!ctx) return;
-	const oscillator = ctx.createOscillator();
-	const gain = ctx.createGain();
-	oscillator.type = tone.type;
-	oscillator.frequency.value = tone.frequency;
-	gain.gain.value = tone.gain * volume;
-	oscillator.connect(gain);
-	gain.connect(ctx.destination);
-	oscillator.start();
-	oscillator.stop(ctx.currentTime + tone.duration);
-}
+const openUnlessMuted = () => (settingsStore.get().volume > 0 ? open() : null);
 
-/** Short original tones for hits, misses and cup wins. Volume comes from settings. */
+/** Every shot, what it hit, and cup wins. */
 export function playGameSound(event: GameEvent): void {
 	if (event.type === 'targetHit') {
-		play(event.zone === 'head' || event.completes ? TONES.head! : TONES.body!);
-	} else if (event.type === 'shotMissed') play(TONES.miss!);
-	else if (event.type === 'cupWon' || event.type === 'tourCupWon') play(TONES.cup!);
+		const player = openUnlessMuted()?.player;
+		player?.play('shot');
+		player?.play(event.zone === 'head' || event.completes ? 'bestHit' : 'hit');
+	} else if (event.type === 'shotMissed') {
+		const player = openUnlessMuted()?.player;
+		player?.play('shot');
+		player?.play('miss');
+	} else if (event.type === 'cupWon' || event.type === 'tourCupWon') {
+		playCup();
+	}
+}
+
+export function playReloadSounds(before: Snapshot, after: Snapshot): void {
+	const names = reloadSounds(before.state.session.range, after.state.session.range);
+	if (names.length === 0) return;
+	const sound = openUnlessMuted();
+	names.forEach((name, index) => {
+		sound?.player.play(name, sound.context.currentTime + index * AFTER_EMPTY);
+	});
+}
+
+function playCup(): void {
+	const sound = openUnlessMuted();
+	if (!sound) return;
+	const { context, player } = sound;
+	const oscillator = new OscillatorNode(context, { type: CUP.type, frequency: CUP.frequency });
+	oscillator.connect(new GainNode(context, { gain: CUP.gain })).connect(player.input);
+	oscillator.start();
+	oscillator.stop(context.currentTime + CUP.duration);
+}
+
+/** Makes the sounds in short steps between frames, so that the first shot is as fast as any other. */
+export function prepareSounds(): () => void {
+	if (typeof AudioContext === 'undefined') return () => {};
+	let next = setTimeout(function step() {
+		if (bank.prepareNext()) next = setTimeout(step);
+	});
+	return () => clearTimeout(next);
 }
 
 /** Browsers start audio only after a gesture, so the first tap or click opens it. */
 export function unlockAudio(): void {
-	audio();
+	open();
 }

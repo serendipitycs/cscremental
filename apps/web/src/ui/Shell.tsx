@@ -7,7 +7,7 @@ import {
 	sourceIncome,
 	squadIncomeMultiplier,
 } from '@cscremental/sim';
-import { playGameSound, unlockAudio } from '../game/sound.ts';
+import { playGameSound, playReloadSounds, prepareSounds, unlockAudio } from '../game/sound.ts';
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import type { GameSession, Snapshot } from '../game/session.ts';
 import { AwaySummary } from '../screens/away/AwaySummary.tsx';
@@ -79,6 +79,17 @@ export function Shell({ session, snapshot }: { session: GameSession; snapshot: S
 			}),
 		[session],
 	);
+
+	useEffect(prepareSounds, []);
+
+	useEffect(() => {
+		let before = session.getSnapshot();
+		return session.subscribe(() => {
+			const after = session.getSnapshot();
+			playReloadSounds(before, after);
+			before = after;
+		});
+	}, [session]);
 
 	useEffect(
 		() =>
