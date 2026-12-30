@@ -52,7 +52,7 @@ export const AIM_MODES = {
 /** A run starts with one target. The extra-targets upgrade fills the rest. */
 export const STARTING_TARGETS = 1;
 
-/** The most Forgiving Hitbox adds to the head radius. */
+/** The most Hitbox adds to the head radius. */
 export const MAX_HEAD_HITBOX = 0.3;
 
 /** Range units, which the screen scales to any size. (0, 0) is the top left corner. */

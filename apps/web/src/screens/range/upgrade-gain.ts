@@ -1,19 +1,31 @@
 import type { AimUpgrade, Content } from '@cscremental/content';
 import {
+	AIM_MODES,
 	bodyHitPay,
 	countOf,
+	headHitboxScale,
 	incomePerSecond,
 	modifiedNumber,
 	RANGE,
+	rangeTargetLimit,
+	type AimMode,
 	type GameState,
 	type Num,
 } from '@cscremental/sim';
 
-/** What buying the next level of an aim upgrade changes in the player's current state. */
+/** What one level of an aim upgrade changes in the player's current state. */
 export type UpgradeGain =
 	| { readonly kind: 'hit-pay'; readonly now: Num; readonly next: Num }
 	| { readonly kind: 'focus-covers' }
-	| { readonly kind: 'subbed-out' };
+	| { readonly kind: 'subbed-out' }
+	| { readonly kind: 'targets'; readonly now: number; readonly next: number }
+	/** This way to aim never shows more targets than it does now. */
+	| { readonly kind: 'targets-full'; readonly mode: AimMode; readonly max: number }
+	/** How much larger the head is than without the upgrade, such as 0.1. */
+	| { readonly kind: 'hitbox'; readonly now: number; readonly next: number }
+	/** Targets in five lanes have no head. */
+	| { readonly kind: 'no-heads' }
+	| { readonly kind: 'unlock'; readonly unlock: AimUpgrade['unlocks'][number] };
 
 const maxHitWorth = (pay: Num) =>
 	pay.mul(RANGE.headshotMultiplier).mul(1 + RANGE.streakBonus * RANGE.maxStreak);
@@ -32,25 +44,65 @@ export function hitsFillFocus(state: GameState, content: Content): boolean {
 	return maxHitWorth(bodyHitPay(state, content)).mul(rate).lte(focus);
 }
 
-function withNextLevel(state: GameState, id: string): GameState {
-	const { upgradeLevels } = state.run;
-	const levels = { ...upgradeLevels, [id]: countOf(upgradeLevels, id) + 1 };
-	return { ...state, run: { ...state.run, upgradeLevels: levels } };
+function withLevel(state: GameState, id: string, level: number): GameState {
+	const upgradeLevels = { ...state.run.upgradeLevels, [id]: level };
+	return { ...state, run: { ...state.run, upgradeLevels } };
 }
 
-/** Null when the next level doesn't change pay per hit. */
+/** What buying the next level changes. Null when that is nothing this list knows. */
 export function upgradeGain(
 	state: GameState,
 	content: Content,
-	upgrade: AimUpgrade,
+	{ id, unlocks }: AimUpgrade,
 ): UpgradeGain | null {
-	const next = withNextLevel(state, upgrade.id);
-	const now = bodyHitPay(state, content);
-	const after = bodyHitPay(next, content);
-	if (!after.gt(now)) return null;
-	if (!state.run.player.isIn) return { kind: 'subbed-out' };
-	if (hitsFillFocus(state, content) && hitsFillFocus(next, content)) {
-		return { kind: 'focus-covers' };
+	const level = countOf(state.run.upgradeLevels, id);
+	return gainBetween(state, withLevel(state, id, level + 1), content, unlocks);
+}
+
+/** What the level that was bought last changed, so its `next` is what the player has now. */
+export function lastGain(
+	state: GameState,
+	content: Content,
+	{ id, unlocks }: AimUpgrade,
+): UpgradeGain | null {
+	const level = countOf(state.run.upgradeLevels, id);
+	return gainBetween(withLevel(state, id, level - 1), state, content, unlocks);
+}
+
+function gainBetween(
+	before: GameState,
+	after: GameState,
+	content: Content,
+	[unlock]: AimUpgrade['unlocks'],
+): UpgradeGain | null {
+	const pay = { now: bodyHitPay(before, content), next: bodyHitPay(after, content) };
+	if (pay.next.gt(pay.now)) {
+		if (!before.run.player.isIn) return { kind: 'subbed-out' };
+		if (hitsFillFocus(before, content) && hitsFillFocus(after, content)) {
+			return { kind: 'focus-covers' };
+		}
+		return { kind: 'hit-pay', ...pay };
 	}
-	return { kind: 'hit-pay', now, next: after };
+
+	const { mode } = before.session.range;
+	const targetsIn = (aimMode: AimMode) => ({
+		now: rangeTargetLimit(before, content, aimMode),
+		next: rangeTargetLimit(after, content, aimMode),
+	});
+	const targets = targetsIn(mode);
+	if (targets.next > targets.now) return { kind: 'targets', ...targets };
+	const byMouse = targetsIn('mouse');
+	if (byMouse.next > byMouse.now) {
+		return { kind: 'targets-full', mode, max: AIM_MODES[mode].maxTargets };
+	}
+
+	const head = {
+		now: headHitboxScale(before, content) - 1,
+		next: headHitboxScale(after, content) - 1,
+	};
+	if (head.next > head.now) {
+		return mode === 'lanes' ? { kind: 'no-heads' } : { kind: 'hitbox', ...head };
+	}
+
+	return unlock ? { kind: 'unlock', unlock } : null;
 }

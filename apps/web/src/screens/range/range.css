@@ -519,15 +519,164 @@
 	animation: impact-rise 650ms ease-out forwards;
 }
 
-.range-gain {
-	color: var(--accent);
-	font-size: 0.9375rem;
+/* Range upgrades. Every row is one buy button high, whatever it says. */
+
+.range-upgrades ul {
+	grid-auto-rows: 1fr;
+	container-type: inline-size;
+}
+
+.range-upgrade {
+	display: grid;
+	grid-template-columns: 3.25rem minmax(0, 1fr) 7rem;
+	align-items: stretch;
+	gap: 0.625rem;
+	position: relative;
+	min-height: 3.25rem;
+}
+
+.range-upgrade .info-tip-button {
+	position: relative;
+	width: 100%;
+	height: 100%;
+}
+
+.range-upgrade .info-tip-button .icon {
+	width: 1.75rem;
+	height: 1.75rem;
+}
+
+.range-upgrade-text {
+	display: grid;
+	align-content: center;
+	gap: 0.15rem;
 }
 
 .range-upgrade h3 {
+	white-space: nowrap;
+}
+
+.range-upgrade-text p {
+	font-size: 0.9375rem;
+	line-height: 1.15;
+}
+
+.range-gain {
+	color: var(--accent);
+}
+
+.range-upgrade .price-button {
+	min-width: 0;
+	padding: 0 0.25rem;
+}
+
+.range-owned,
+.range-recruit {
+	display: grid;
+	place-content: center;
+	justify-items: center;
+	border: 1px solid var(--line);
+	border-radius: var(--radius);
+	color: var(--muted);
+	font-stretch: 75%;
+	font-weight: 600;
+	line-height: 1.2;
+}
+
+.range-recruit {
+	border-color: var(--accent);
+	background: var(--accent);
+	color: var(--accent-ink);
+	text-decoration: none;
+}
+
+.range-recruit small {
+	font-size: 0.8125rem;
+}
+
+.range-star {
+	flex: none;
+	width: 1rem;
+	height: 1rem;
+	fill: var(--gold);
+}
+
+.range-special {
 	display: flex;
-	align-items: center;
-	gap: 0.15rem 0.4rem;
+	gap: 0.4rem;
+	color: var(--gold);
+	font-weight: 600;
+}
+
+.range-special .range-star {
+	margin-top: 0.2rem;
+}
+
+/* Gold and a star, so it doesn't depend on seeing the color. */
+.is-special .info-tip-button {
+	border-color: var(--gold);
+	background: color-mix(in srgb, var(--gold) 14%, var(--raised));
+	color: var(--gold);
+}
+
+.is-special .info-tip-button .range-star {
+	position: absolute;
+	top: -0.45rem;
+	right: -0.45rem;
+	width: 1.35rem;
+	height: 1.35rem;
+	stroke: var(--panel);
+	stroke-width: 2.5;
+	paint-order: stroke;
+}
+
+/* Only the picture fades. The words have to stay readable. */
+.is-bought h3 {
+	color: var(--muted);
+}
+
+.is-bought .info-tip-button {
+	border-color: var(--line);
+	background: transparent;
+	color: var(--line-strong);
+}
+
+.is-bought .info-tip-button .range-star {
+	fill: var(--line-strong);
+}
+
+/* A small phone, or a larger text size on any phone. Two lines of small text still fit the height. */
+@container (width < 18rem) {
+	.range-upgrade {
+		grid-template-columns: 2.75rem minmax(0, 1fr) 5.5rem;
+		gap: 0.5rem;
+	}
+
+	.range-upgrade-text {
+		gap: 0.1rem;
+	}
+
+	.range-upgrade-text p {
+		font-size: 0.8125rem;
+	}
+
+	.range-upgrade .price-button small {
+		font-size: 0.75rem;
+		line-height: 1.1;
+	}
+}
+
+@container (width < 15rem) {
+	.range-upgrade {
+		grid-template-columns: 2.75rem minmax(0, 1fr) 4.5rem;
+		gap: 0.4rem;
+	}
+}
+
+@media (width < 22rem) {
+	.panel.range-upgrades {
+		padding: 0.875rem 0.75rem;
+	}
 }
 
 /* On a wide window the sidebar sits on the right, so the tip opens inward. */

@@ -54,8 +54,8 @@ describe('coachPurchases', () => {
 
 describe('joinList', () => {
 	it('joins with commas and and', () => {
-		expect(joinList(['Steady Grip'])).toBe('Steady Grip');
-		expect(joinList(['Steady Grip', 'training'])).toBe('Steady Grip and training');
+		expect(joinList(['Grip'])).toBe('Grip');
+		expect(joinList(['Grip', 'training'])).toBe('Grip and training');
 		expect(joinList(['a', 'b', 'c'])).toBe('a, b and c');
 	});
 });
