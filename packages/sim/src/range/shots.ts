@@ -141,10 +141,13 @@ function findHit(
 
 	let nearest: Hit | null = null;
 	let shortest = Infinity;
-	for (const target of targets) {
-		const toBody = distance(aim, target.body) - target.bodyRadius;
+	// Those that stand still come first, because their place is exact.
+	const stillFirst = targets.toSorted((a, b) => Math.abs(a.speed) - Math.abs(b.speed));
+	for (const target of stillFirst) {
+		const shot = againstMotion(aim, target);
+		const toBody = distance(shot, target.body) - target.bodyRadius;
 		const toHead = target.head
-			? distance(aim, target.head.center) - target.head.radius * headScale
+			? distance(shot, target.head.center) - target.head.radius * headScale
 			: Number.POSITIVE_INFINITY;
 		const outside = Math.max(Math.min(toBody, toHead), 0);
 		if (outside > marginOf(target, mode, content) || outside >= shortest) continue;
@@ -152,6 +155,19 @@ function findHit(
 		shortest = outside;
 	}
 	return nearest;
+}
+
+/**
+ * The screen moves a runner smoothly from half a step behind its place here to half a step ahead, and
+ * shows that a frame or two late. So a shot counts wherever the runner was between one step behind and
+ * half a step ahead. This moves the shot by as much as the runner may have moved.
+ */
+function againstMotion(aim: Point, { body, speed }: Target): Point {
+	const step = speed / TICKS_PER_SECOND;
+	const [behind, ahead] = [-step, step / 2];
+	const least = Math.min(behind, ahead);
+	const most = Math.max(behind, ahead);
+	return { x: aim.x - Math.min(Math.max(aim.x - body.x, least), most), y: aim.y };
 }
 
 /** How far outside a target a shot still counts as a body hit. */

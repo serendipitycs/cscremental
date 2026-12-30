@@ -37,6 +37,21 @@ async function waitForTarget(page: Page, selector: string) {
 	throw new Error(`No ${selector} appeared`);
 }
 
+/** The place on the outline of a head or body that is farthest from its center, and just inside. */
+async function farthestPointOf(page: Page, part: 'head' | 'body') {
+	const shape = page.locator(`[data-target] path.target-${part}`).first();
+	return shape.evaluate((element) => {
+		const path = element as SVGPathElement;
+		const length = path.getTotalLength();
+		const points = Array.from({ length: 400 }, (_, at) =>
+			path.getPointAtLength((at / 400) * length),
+		);
+		const { x, y } = points.reduce((a, b) => (Math.hypot(b.x, b.y) > Math.hypot(a.x, a.y) ? b : a));
+		const onPage = new DOMPoint(x * 0.98, y * 0.98).matrixTransform(path.getScreenCTM()!);
+		return { x: onPage.x, y: onPage.y };
+	});
+}
+
 async function centersOf(page: Page, selector: string) {
 	const boxes = await page.locator(`[data-target] ${selector}`).all();
 	const centers = boxes.map(async (box) => {
@@ -74,6 +89,39 @@ test('hits the head of a runner while holding to fire', async ({ page }) => {
 	}
 	await expect(runner).toHaveCount(0);
 	await expect(page.locator('.impact-head')).toHaveCount(1);
+});
+
+for (const level of [0, 3]) {
+	test(`never misses what it shows, with Forgiving Hitbox at level ${level}`, async ({ page }) => {
+		await openRange(page, level > 0 ? { 'forgiving-hitbox': level } : {});
+		const stage = page.getByTestId('range-stage');
+		for (const part of ['head', 'body'] as const) {
+			await waitForTarget(page, `path.target-${part}`);
+			// The rules count hits by circles, so nothing nearer to the center can miss either.
+			const { x, y } = await farthestPointOf(page, part);
+			await page.mouse.click(x, y);
+			await expect(stage).toContainText('+');
+			await expect(stage).not.toContainText('Miss');
+			await page.clock.runFor(1000);
+		}
+	});
+}
+
+test('draws the head of every target as large as Forgiving Hitbox makes it', async ({ page }) => {
+	await openRange(page, { 'forgiving-hitbox': 3 });
+	for (const type of ['.target', '.target-pair', '.target-runner']) {
+		await waitForTarget(page, `${type} .target-head`);
+		const share = await page
+			.locator(`[data-target] ${type}`)
+			.filter({ has: page.locator('.target-head') })
+			.first()
+			.evaluate((target) => {
+				const width = (part: string) => target.querySelector(part)!.getBoundingClientRect().width;
+				return width('.target-head') / width('.target-body');
+			});
+		// A head is 3 wide for a body of 7, and the drawings fill their circles a little differently.
+		expect(share, type).toBeGreaterThan((3 / 7) * 1.3 * 0.9);
+	}
 });
 
 test('fells a plate with three presses of its lane key', async ({ page }) => {
