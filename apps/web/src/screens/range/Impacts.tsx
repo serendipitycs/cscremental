@@ -8,18 +8,17 @@ import type { ShownImpact } from './use-impacts.ts';
 interface FallenProps {
 	impacts: readonly ShownImpact[];
 	targetLook: string | null;
-	headScale: number;
 }
 
 /** Targets that just fell. They lie behind the ones that still stand. */
-export function FallenTargets({ impacts, targetLook, headScale }: FallenProps) {
+export function FallenTargets({ impacts, targetLook }: FallenProps) {
 	return impacts.map(
 		(impact) =>
 			impact.kind === 'hit' &&
 			impact.falls && (
 				<g key={impact.id} transform={`translate(${impact.target.body.x} ${impact.target.body.y})`}>
 					<g className="target-fallen">
-						<TargetDrawing target={impact.target} look={targetLook} headScale={headScale} />
+						<TargetDrawing target={impact.target} look={targetLook} />
 					</g>
 				</g>
 			),

@@ -1,5 +1,5 @@
 import type { CosmeticKind } from '@cscremental/content';
-import { headHitboxScale, lookInUse } from '@cscremental/sim';
+import { lookInUse } from '@cscremental/sim';
 import { Choice } from '../../ui/Choice.tsx';
 import { isFocusUnlocked } from '../../game/focus.ts';
 import { expectedIncome } from '../../game/recent-shooting.ts';
@@ -48,7 +48,6 @@ export function RangeScreen(props: ScreenProps) {
 							targetLook: look('targetLook'),
 							hitEffect: look('hitEffect'),
 						}}
-						headScale={headHitboxScale(state, content)}
 						shooting={shooting}
 						onSubIn={player.isIn ? null : () => dispatch({ type: 'subIn', seat: player.seat })}
 					/>

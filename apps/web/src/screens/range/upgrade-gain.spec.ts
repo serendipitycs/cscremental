@@ -89,7 +89,7 @@ describe('upgradeGain', () => {
 		}
 	});
 
-	it('promises no larger heads in five lanes, where targets have none', () => {
+	it('promises no larger hitbox in five lanes, where targets have none', () => {
 		expect(upgradeGain(withLevels({}, 'lanes'), content, hitbox)).toEqual({ kind: 'no-heads' });
 	});
 });

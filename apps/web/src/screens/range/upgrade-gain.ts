@@ -21,7 +21,7 @@ export type UpgradeGain =
 	| { readonly kind: 'targets'; readonly now: number; readonly next: number }
 	/** This way to aim never shows more targets than it does now. */
 	| { readonly kind: 'targets-full'; readonly mode: AimMode; readonly max: number }
-	/** How much larger the head is than without the upgrade, such as 0.1. */
+	/** How much wider the head's hitbox is than without the upgrade, such as 0.1. */
 	| { readonly kind: 'hitbox'; readonly now: number; readonly next: number }
 	/** Targets in five lanes have no head. */
 	| { readonly kind: 'no-heads' }
