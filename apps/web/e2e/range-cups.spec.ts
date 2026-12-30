@@ -269,10 +269,18 @@ test('says that Hold to Fire opens the first seat, then points to the team', asy
 	};
 	await openWith(page, ready);
 	const upgrade = page.getByRole('listitem').filter({ hasText: 'Hold to Fire' });
-	await expect(upgrade).toContainText('Opens the Entry seat, which starts the team.');
+	const about = upgrade.getByRole('button', { name: 'special upgrade that opens the Entry seat' });
+	const tip = upgrade.getByRole('tooltip');
+	await expect(tip).toBeHidden();
+	await about.hover();
+	await expect(tip).toBeVisible();
+	await expect(tip).toContainText('Opens the Entry seat, which starts the team.');
 	await upgrade.getByRole('button', { name: /^Buy / }).click();
-	await expect(upgrade).toContainText('The Entry seat is open.');
-	await upgrade.getByRole('link', { name: 'Sign a recruit on Team' }).click();
+	await expect(upgrade).toContainText('Entry seat is open');
+	// Not at once, so a second quick click on the button can't leave the range.
+	await expect(upgrade.getByRole('link')).toHaveCount(0);
+	await page.clock.runFor(1100);
+	await upgrade.getByRole('link', { name: 'Recruit on Team' }).click();
 	await expect(page.getByRole('heading', { name: 'Team', level: 1 })).toBeVisible();
 });
 
@@ -324,8 +332,11 @@ test.describe('on a phone', () => {
 		};
 		await openWith(page, ready);
 		const upgrade = page.getByRole('listitem').filter({ hasText: 'Hold to Fire' });
-		await expect(upgrade).toContainText('Opens the Entry seat, which starts the team.');
-		await upgrade.getByRole('button', { name: /^Buy / }).click();
-		await expect(upgrade.getByRole('link', { name: 'Sign a recruit on Team' })).toBeVisible();
+		await upgrade.getByRole('button', { name: 'special upgrade that opens the Entry seat' }).tap();
+		await expect(upgrade.getByRole('tooltip')).toBeVisible();
+		await expect(upgrade.getByRole('tooltip')).toContainText('Opens the Entry seat');
+		await upgrade.getByRole('button', { name: /^Buy / }).tap();
+		await page.clock.runFor(1100);
+		await expect(upgrade.getByRole('link', { name: 'Recruit on Team' })).toBeVisible();
 	});
 });

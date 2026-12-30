@@ -1,11 +1,13 @@
+import type { MouseEvent } from 'react';
+
 interface Props {
-	/** What the button does, for screen readers, such as "Buy Steady grip". */
+	/** What the button does, for screen readers, such as "Buy Grip". */
 	action: string;
 	price: string;
 	/** The second line, such as "Buy" or "ready in 40s". */
 	note: string | null;
 	disabled: boolean;
-	onClick: () => void;
+	onClick: (event: MouseEvent<HTMLButtonElement>) => void;
 }
 
 export function PriceButton({ action, price, note, disabled, onClick }: Props) {

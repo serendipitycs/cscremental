@@ -14,7 +14,7 @@ export function spawnTarget(state: GameState, content: Content): RangeState {
 	const maxTargets = rangeTargetLimit(state, content, range.mode);
 	if (range.spawnTicksLeft > 0 || range.targets.length >= maxTargets) return range;
 
-	// A pair needs two places. Until More Targets opens a second one, other types still come.
+	// A pair needs two places. Until Targets opens a second one, other types still come.
 	const open = openTargetTypes(state, content).filter(
 		(type) => type.id !== 'pair' || maxTargets >= 2,
 	);

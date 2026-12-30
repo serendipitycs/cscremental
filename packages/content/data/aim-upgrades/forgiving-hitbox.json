@@ -1,6 +1,6 @@
 {
 	"id": "forgiving-hitbox",
-	"name": "Forgiving Hitbox",
+	"name": "Hitbox",
 	"description": "Makes the headshot area larger, by up to 30%.",
 	"baseCost": "400",
 	"costGrowth": 8,
