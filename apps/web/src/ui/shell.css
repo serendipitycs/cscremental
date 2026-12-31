@@ -141,6 +141,28 @@
 }
 
 /* Not a media query, because those ignore the text size setting. */
+/* The display font arrives after the first paint. Its fallback is wider, and late-game
+   amounts then push Settings off a phone. Shrink the bar until the window is wide enough
+   for that fallback. */
+@container (width < 25rem) {
+	.cash-bar {
+		gap: 0.5rem;
+		padding-left: 0.75rem;
+	}
+
+	.cash {
+		min-width: 0;
+	}
+
+	.cash-bar .amount {
+		font-size: 1.375rem;
+	}
+
+	.income .label {
+		letter-spacing: 0.02em;
+	}
+}
+
 @container (width < 21rem) {
 	.cash-bar .brand {
 		display: none;
@@ -148,10 +170,6 @@
 
 	.cash {
 		min-width: 6rem;
-	}
-
-	.income .label {
-		letter-spacing: 0.02em;
 	}
 }
 
