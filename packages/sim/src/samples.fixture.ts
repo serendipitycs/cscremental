@@ -69,6 +69,7 @@ const target = (id: number, change: Partial<Target> & Pick<Target, 'body'>): Tar
 	ageTicks: 5,
 	lifeTicks: 20,
 	hitsLeft: 1,
+	bonus: false,
 	partnerId: null,
 	partnerHit: null,
 	...change,
@@ -79,7 +80,7 @@ const FIRST_AIM_UPGRADES = {
 	'auto-reload': 1,
 	'hold-to-fire': 1,
 	'extra-targets': 4,
-	'forgiving-hitbox': 3,
+	'forgiving-hitbox': 5,
 };
 
 /** Every seat holds a gold, red, pink, purple or blue copy per slot, and three loose stacks remain. */

@@ -1,5 +1,6 @@
 import type { Content } from '@cscremental/content';
 import {
+	bonusBotChance,
 	hasAimUnlock,
 	modifiedNumber,
 	nextUint32,
@@ -135,8 +136,9 @@ export function expectedHits(state: GameState, content: Content, skill: AimSkill
 	);
 	const targets = 1 + extra;
 	const fill = 0.55 + 0.1125 * (targets - 1);
-	const hitbox = 1 + Math.min(0.3, modifiedNumber(state, content, 'headHitbox', 0)) * 0.4;
-	return rate * shooting * skill.attention * payPerShot(skill) * fill * hitbox;
+	const hitbox = 1 + Math.min(0.5, modifiedNumber(state, content, 'headHitbox', 0)) * 0.4;
+	const bonus = 1 + bonusBotChance(state, content);
+	return rate * shooting * skill.attention * payPerShot(skill) * fill * hitbox * bonus;
 }
 
 const knownPay = new WeakMap<AimSkill, number>();

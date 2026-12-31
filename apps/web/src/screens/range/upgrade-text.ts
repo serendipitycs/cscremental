@@ -31,6 +31,8 @@ export function gainLine(
 			return change(`${gain.now}`, `${gain.next}`, 'targets');
 		case 'hitbox':
 			return change(percent(gain.now), percent(gain.next), 'bigger');
+		case 'bonus':
+			return change(percent(gain.now), percent(gain.next), 'chance');
 		case 'unlock':
 			return { text: UNLOCKS[gain.unlock], isGain: true };
 		case 'targets-full':
@@ -61,6 +63,7 @@ export function noGainReason(gain: UpgradeGain | null): string | null {
 		case 'hit-pay':
 		case 'targets':
 		case 'hitbox':
+		case 'bonus':
 		case 'unlock':
 			return null;
 	}

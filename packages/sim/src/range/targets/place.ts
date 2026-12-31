@@ -20,6 +20,7 @@ export function newTarget(type: TargetType, { mode, nextTargetId }: Room) {
 		ageTicks: 0,
 		lifeTicks: Math.round(type.seconds * TICKS_PER_SECOND),
 		hitsLeft: type.id === 'plate' ? type.hits : 1,
+		bonus: false,
 		partnerId: null,
 		partnerHit: null,
 	} satisfies Partial<Target>;

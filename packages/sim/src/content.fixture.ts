@@ -109,8 +109,15 @@ export const contentFiles: ContentFiles = {
 			id: 'forgiving-hitbox',
 			baseCost: '80',
 			costGrowth: 2.2,
-			maxLevel: 3,
+			maxLevel: 5,
 			modifiers: [{ stat: 'headHitbox', op: 'add', value: '0.1' }],
+		},
+		{
+			id: 'bonus-bots',
+			baseCost: '8000',
+			costGrowth: 4,
+			maxLevel: 5,
+			modifiers: [{ stat: 'bonusBots', op: 'add', value: '0.05' }],
 		},
 	]),
 	...files(

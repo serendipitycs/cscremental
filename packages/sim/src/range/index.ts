@@ -8,7 +8,7 @@ import type { FeatureRules } from '../rules.ts';
 import { countOf, type GameState } from '../state.ts';
 import { TICKS_PER_SECOND } from '../time.ts';
 import { hasTreeUnlock } from '../tree/index.ts';
-import { AIM_MODES, MAX_HEAD_HITBOX, RANGE, STARTING_TARGETS } from './numbers.ts';
+import { AIM_MODES, MAX_BONUS_BOTS, MAX_HEAD_HITBOX, RANGE, STARTING_TARGETS } from './numbers.ts';
 import { fire, holdFire, reload } from './shots.ts';
 import { withRange, type Aim, type AimMode } from './state.ts';
 import { advanceRange } from './pass-time.ts';
@@ -16,6 +16,7 @@ import { advanceRange } from './pass-time.ts';
 export {
 	AIM_MODES,
 	LANES,
+	MAX_BONUS_BOTS,
 	MAX_HEAD_HITBOX,
 	RANGE,
 	RANGE_HEIGHT,
@@ -156,10 +157,40 @@ export function rangeTargetLimit(state: GameState, content: Content, mode: AimMo
 	return Math.min(AIM_MODES[mode].maxTargets, STARTING_TARGETS + extra);
 }
 
-/** How much larger the headshot circle is, from 1 to 1.3. */
+/** How much larger the headshot circle is, from 1 to 1.5. */
 export function headHitboxScale(state: GameState, content: Content): number {
 	const extra = Math.min(MAX_HEAD_HITBOX, modifiedNumber(state, content, 'headHitbox', 0));
 	return 1 + extra;
+}
+
+/** Chance that a bot with a head is a bonus bot, from 0 to 0.25. */
+export function bonusBotChance(state: GameState, content: Content): number {
+	return Math.min(MAX_BONUS_BOTS, modifiedNumber(state, content, 'bonusBots', 0));
+}
+
+/**
+ * First-run list grows with these milestones. An upgrade the player already bought always stays, and
+ * later runs show every upgrade.
+ */
+export function isAimUpgradeShown(state: GameState, id: string): boolean {
+	if (countOf(state.run.upgradeLevels, id) > 0) return true;
+	if (state.permanent.ascensions > 0) return true;
+	const bought = (other: string) => countOf(state.run.upgradeLevels, other) > 0;
+	switch (id) {
+		case 'hit-pay':
+			return true;
+		case 'extra-targets':
+			return bought('hit-pay');
+		case 'auto-reload':
+			return bought('extra-targets');
+		case 'forgiving-hitbox':
+		case 'hold-to-fire':
+			return bought('auto-reload');
+		case 'bonus-bots':
+			return Object.values(state.run.recruits).some((recruit) => recruit !== null);
+		default:
+			return true;
+	}
 }
 
 /** The target types that can appear. Those without a content file never do. */

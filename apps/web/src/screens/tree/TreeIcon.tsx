@@ -73,6 +73,12 @@ const ICONS: Record<TreeIconName, ReactNode> = {
 			<circle cx="12" cy="9" r="3.2" />
 		</>
 	),
+	bonusBots: (
+		<>
+			<circle cx="8" cy="12" r="4" />
+			<circle cx="16" cy="12" r="4" />
+		</>
+	),
 
 	plateTargets: (
 		<>

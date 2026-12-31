@@ -51,8 +51,10 @@ export const modifierSchema = z.strictObject({
 		'awayHours',
 		/** Extra targets on the range, added to the one a run starts with. */
 		'extraTargets',
-		/** Extra headshot radius, as a share of the original. 0.3 is 30% larger. */
+		/** Extra headshot radius, as a share of the original. 0.5 is 50% larger. */
 		'headHitbox',
+		/** Chance that a bot with a head is a bonus bot, from 0 to 0.25. */
+		'bonusBots',
 	]),
 	/** To lower a stat, multiply by less than 1. */
 	op: z.enum(['add', 'multiply']),

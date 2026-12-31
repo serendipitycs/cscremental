@@ -2,6 +2,7 @@ import type { AimUpgrade, Content } from '@cscremental/content';
 import {
 	AIM_MODES,
 	bodyHitPay,
+	bonusBotChance,
 	countOf,
 	headHitboxScale,
 	incomePerSecond,
@@ -25,6 +26,8 @@ export type UpgradeGain =
 	| { readonly kind: 'hitbox'; readonly now: number; readonly next: number }
 	/** Targets in five lanes have no head. */
 	| { readonly kind: 'no-heads' }
+	/** Chance that a bot is a bonus bot, such as 0.05. */
+	| { readonly kind: 'bonus'; readonly now: number; readonly next: number }
 	| { readonly kind: 'unlock'; readonly unlock: AimUpgrade['unlocks'][number] };
 
 const maxHitWorth = (pay: Num) =>
@@ -103,6 +106,12 @@ function gainBetween(
 	if (head.next > head.now) {
 		return mode === 'lanes' ? { kind: 'no-heads' } : { kind: 'hitbox', ...head };
 	}
+
+	const bonus = {
+		now: bonusBotChance(before, content),
+		next: bonusBotChance(after, content),
+	};
+	if (bonus.next > bonus.now) return { kind: 'bonus', ...bonus };
 
 	return unlock ? { kind: 'unlock', unlock } : null;
 }

@@ -28,7 +28,11 @@ const DRAWINGS: { readonly [Type in Target['type']]: ComponentType<TargetProps> 
 export const TargetDrawing = memo(function TargetDrawing({ target, look }: TargetProps) {
 	const Drawing = DRAWINGS[target.type];
 	return (
-		<g className={lookOf(look)?.className}>
+		<g
+			className={[lookOf(look)?.className, target.bonus && 'target-bonus']
+				.filter(Boolean)
+				.join(' ')}
+		>
 			<Drawing target={target} look={look} />
 		</g>
 	);

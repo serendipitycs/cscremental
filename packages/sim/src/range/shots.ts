@@ -47,7 +47,9 @@ export function fire(state: GameState, aim: Aim, { content, emit }: Rules): Game
 	const { pay, focusTicksOwed } = hitPay(
 		state,
 		content,
-		(zone === 'head' ? RANGE.headshotMultiplier : 1) * streakBonus,
+		(zone === 'head' ? RANGE.headshotMultiplier : 1) *
+			streakBonus *
+			(target.bonus ? RANGE.bonusBotMultiplier : 1),
 	);
 	const { score, completes, partnerHit } = focusScore(
 		target,

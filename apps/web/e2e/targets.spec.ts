@@ -98,7 +98,7 @@ test('hits the head of a runner while holding to fire', async ({ page }) => {
 	await expect(page.locator('.impact-head')).toHaveCount(1);
 });
 
-for (const level of [0, 3]) {
+for (const level of [0, 3, 5]) {
 	test(`never misses what it shows, with Forgiving Hitbox at level ${level}`, async ({ page }) => {
 		await openRange(page, level > 0 ? { 'forgiving-hitbox': level } : {});
 		const stage = page.getByTestId('range-stage');
@@ -114,7 +114,7 @@ for (const level of [0, 3]) {
 	});
 }
 
-for (const level of [0, 3]) {
+for (const level of [0, 3, 5]) {
 	test(`draws every head at its own size at Hitbox level ${level}`, async ({ page }) => {
 		await openRange(page, level > 0 ? { 'forgiving-hitbox': level } : {});
 		const stage = (await page.getByTestId('range-stage').boundingBox())!;

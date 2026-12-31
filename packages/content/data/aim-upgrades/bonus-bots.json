@@ -1,0 +1,9 @@
+{
+	"id": "bonus-bots",
+	"name": "Bonus",
+	"description": "Some bots have a magenta head and pay double. Each level makes them 5% of bots, up to 25%.",
+	"baseCost": "8000",
+	"costGrowth": 4,
+	"maxLevel": 5,
+	"modifiers": [{ "stat": "bonusBots", "op": "add", "value": "0.05" }]
+}

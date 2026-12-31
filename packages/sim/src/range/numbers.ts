@@ -6,6 +6,8 @@ export const RANGE = {
 	/** Money for a body hit before any upgrade. */
 	bodyPay: 1,
 	headshotMultiplier: 2,
+	/** What a bonus bot pays and fills, on top of the usual headshot and streak. */
+	bonusBotMultiplier: 2,
 	/** Extra pay for each hit in a row, up to `maxStreak` hits. */
 	streakBonus: 0.025,
 	maxStreak: 20,
@@ -53,7 +55,10 @@ export const AIM_MODES = {
 export const STARTING_TARGETS = 1;
 
 /** The most Hitbox adds to the head radius. */
-export const MAX_HEAD_HITBOX = 0.3;
+export const MAX_HEAD_HITBOX = 0.5;
+
+/** The most Bonus replaces of the bots that have a head. */
+export const MAX_BONUS_BOTS = 0.25;
 
 /** Range units, which the screen scales to any size. (0, 0) is the top left corner. */
 export const RANGE_WIDTH = 160;
