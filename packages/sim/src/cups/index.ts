@@ -6,6 +6,9 @@ import { isShooting } from '../range/index.ts';
 import type { FeatureRules, Rules } from '../rules.ts';
 import { countOf, SEATS, type GameState, type SeatId } from '../state.ts';
 import { TICKS_PER_SECOND } from '../time.ts';
+import { CUP_KILL_SECONDS } from './numbers.ts';
+
+export { CUP_KILL_SECONDS } from './numbers.ts';
 
 export type CupCommand = { readonly type: 'enterCup' };
 
@@ -56,6 +59,17 @@ export const cupRules: FeatureRules<CupCommand> = {
 		const elapsedTicks = run.activeCup.elapsedTicks + 1;
 		if (elapsedTicks >= cup.ticks) return winCup(state, cup, rules);
 		return { ...state, run: { ...run, activeCup: { elapsedTicks } } };
+	},
+
+	onEvent: (state, event, rules) => {
+		if (event.type !== 'targetHit' || !state.run.activeCup) return state;
+		// A kill is the hit that drops the target. A plate chip leaves it standing, so it is not a kill.
+		if (state.session.range.targets.some(({ id }) => id === event.targetId)) return state;
+		const cup = nextCup(state, rules.content);
+		if (!cup) return state;
+		const elapsedTicks = state.run.activeCup.elapsedTicks + CUP_KILL_SECONDS * TICKS_PER_SECOND;
+		if (elapsedTicks >= cup.ticks) return winCup(state, cup, rules);
+		return { ...state, run: { ...state.run, activeCup: { elapsedTicks } } };
 	},
 };
 

@@ -7,7 +7,8 @@ import { num } from '../num.ts';
 import type { FeatureRules } from '../rules.ts';
 import { samples } from '../samples.fixture.ts';
 import type { GameState, PermanentState, RunState } from '../state.ts';
-import { cupBlocker, cupMultiplier, cupRules, nextCup } from './index.ts';
+import { TICKS_PER_SECOND } from '../time.ts';
+import { CUP_KILL_SECONDS, cupBlocker, cupMultiplier, cupRules, nextCup } from './index.ts';
 
 const withRun = (state: GameState, run: Partial<RunState>): GameState => ({
 	...state,
@@ -108,6 +109,101 @@ describe('playing a cup', () => {
 
 	it('does nothing when no cup was entered', () => {
 		expect(play(samples.fullTeam, 100)).toEqual({ state: samples.fullTeam, events: [] });
+	});
+});
+
+describe('a kill during a cup', () => {
+	const BODY = { x: 40, y: 60 };
+	const HEAD = { x: 40, y: 50 };
+	const EMPTY = { x: 5, y: 5 };
+	const bonus = CUP_KILL_SECONDS * TICKS_PER_SECOND;
+	const cup = {
+		...samples.twoRecruits,
+		session: {
+			...samples.twoRecruits.session,
+			range: {
+				...samples.twoRecruits.session.range,
+				targets: samples.aiming.session.range.targets.slice(0, 1),
+				ammo: 10,
+			},
+		},
+	};
+	const shoot = (state: GameState, aim: { x: number; y: number }) =>
+		applyCommand(state, content, { type: 'shoot', aim });
+
+	it('takes half a second off for a body kill or a headshot', () => {
+		const body = shoot(cup, BODY);
+		if (!body.ok) throw new Error(body.reason);
+		expect(body.state.run.activeCup).toEqual({ elapsedTicks: 420 + bonus });
+		const head = shoot(cup, HEAD);
+		if (!head.ok) throw new Error(head.reason);
+		expect(head.state.run.activeCup).toEqual({ elapsedTicks: 420 + bonus });
+	});
+
+	it('leaves the timer alone on a miss or a plate that still stands', () => {
+		const missed = shoot(cup, EMPTY);
+		if (!missed.ok) throw new Error(missed.reason);
+		expect(missed.state.run.activeCup).toEqual({ elapsedTicks: 420 });
+
+		const [target] = cup.session.range.targets;
+		const plate = {
+			...cup,
+			session: {
+				...cup.session,
+				range: {
+					...cup.session.range,
+					targets: [
+						{ ...target!, type: 'plate' as const, head: null, hitsLeft: 3, bodyRadius: 12 },
+					],
+				},
+			},
+		};
+		const chip = shoot(plate, BODY);
+		if (!chip.ok) throw new Error(chip.reason);
+		expect(chip.state.run.activeCup).toEqual({ elapsedTicks: 420 });
+		const last = shoot(
+			{
+				...chip.state,
+				session: {
+					...chip.state.session,
+					range: { ...chip.state.session.range, ammo: 10 },
+				},
+			},
+			BODY,
+		);
+		if (!last.ok) throw new Error(last.reason);
+		expect(last.state.session.range.targets[0]?.hitsLeft).toBe(1);
+		expect(last.state.run.activeCup).toEqual({ elapsedTicks: 420 });
+		const killed = shoot(
+			{
+				...last.state,
+				session: {
+					...last.state.session,
+					range: { ...last.state.session.range, ammo: 10 },
+				},
+			},
+			BODY,
+		);
+		if (!killed.ok) throw new Error(killed.reason);
+		expect(killed.state.session.range.targets).toEqual([]);
+		expect(killed.state.run.activeCup).toEqual({ elapsedTicks: 420 + bonus });
+	});
+
+	it('does not change the range when no cup is running', () => {
+		const idle = withRun(cup, { activeCup: null });
+		const hit = shoot(idle, BODY);
+		if (!hit.ok) throw new Error(hit.reason);
+		expect(hit.state.run.activeCup).toBeNull();
+		expect(hit.state.session.range.targets).toEqual([]);
+	});
+
+	it('ends the cup when the bonus uses up the time left, and never goes past the end', () => {
+		const { ticks } = nextCup(cup, content)!;
+		const near = withRun(cup, { activeCup: { elapsedTicks: ticks - 3 } });
+		const won = shoot(near, BODY);
+		if (!won.ok) throw new Error(won.reason);
+		expect(won.state.run).toMatchObject({ cupsWon: 2, activeCup: null });
+		expect(won.events.map(({ type }) => type)).toContain('cupWon');
 	});
 });
 
