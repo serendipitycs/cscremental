@@ -32,6 +32,8 @@ export interface Target {
 	readonly lifeTicks: number;
 	/** Hits it still takes to fall. */
 	readonly hitsLeft: number;
+	/** Pays and fills double, and is drawn in another color. Plates never are. */
+	readonly bonus: boolean;
 	/** The other half of a pair, even after that one was hit. */
 	readonly partnerId: number | null;
 	/** Set while the other half of a pair was hit and there is still time to hit this one too. */

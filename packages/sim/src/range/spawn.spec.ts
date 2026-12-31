@@ -106,4 +106,29 @@ describe('targets', () => {
 		expect(countAfter('mouse')).toBe(2);
 		expect(countAfter('touch')).toBe(0);
 	});
+
+	it('replaces about a quarter of headed bots at Bonus 5', () => {
+		const start: GameState = {
+			...samples.start,
+			run: {
+				...samples.start.run,
+				upgradeLevels: { 'extra-targets': 4, 'bonus-bots': 5 },
+			},
+		};
+		const seen: Target[] = [];
+		const ids = new Set<number>();
+		for (let state = start, tick = 0; tick < 4000; tick++) {
+			state = advance(state, content, 1).state;
+			for (const target of state.session.range.targets) {
+				if (ids.has(target.id)) continue;
+				ids.add(target.id);
+				seen.push(target);
+			}
+		}
+		const headed = seen.filter(({ type }) => type !== 'plate');
+		const share = headed.filter(({ bonus }) => bonus).length / headed.length;
+		expect(share).toBeGreaterThan(0.15);
+		expect(share).toBeLessThan(0.35);
+		expect(seen.filter(({ type }) => type === 'plate').every(({ bonus }) => !bonus)).toBe(true);
+	});
 });

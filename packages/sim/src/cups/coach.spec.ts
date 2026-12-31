@@ -47,7 +47,8 @@ const maxedAim = {
 	'auto-reload': 1,
 	'hold-to-fire': 1,
 	'extra-targets': 4,
-	'forgiving-hitbox': 3,
+	'forgiving-hitbox': 5,
+	'bonus-bots': 5,
 };
 
 describe('the Coach', () => {

@@ -11,6 +11,7 @@ import { playGameSound, playReloadSounds, prepareSounds, unlockAudio } from '../
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import type { GameSession, Snapshot } from '../game/session.ts';
 import { AwaySummary } from '../screens/away/AwaySummary.tsx';
+import { RangeCup } from '../screens/range/RangeCup.tsx';
 import { CoachWaitBanner, usePlayerActivity } from '../screens/recruits/CoachWait.tsx';
 import { AboutPage } from './AboutPage.tsx';
 import { Icon, Logo, type IconName } from './Icon.tsx';
@@ -138,6 +139,15 @@ export function Shell({ session, snapshot }: { session: GameSession; snapshot: S
 								</a>
 							))}
 						</nav>
+					)}
+					{page.id === 'range' && (
+						<div className="screen-header-extra">
+							<RangeCup
+								state={state}
+								content={content}
+								subscribeToEvents={session.subscribeToEvents}
+							/>
+						</div>
 					)}
 				</header>
 				<Suspense>{page.body}</Suspense>

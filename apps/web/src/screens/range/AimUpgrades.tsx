@@ -1,5 +1,12 @@
 import type { AimUpgrade, Content } from '@cscremental/content';
-import { bodyHitPay, countOf, num, type GameState, type Num } from '@cscremental/sim';
+import {
+	bodyHitPay,
+	countOf,
+	isAimUpgradeShown,
+	num,
+	type GameState,
+	type Num,
+} from '@cscremental/sim';
 import type { ScreenProps } from '../../ui/screens.ts';
 import { useFormat } from '../../ui/use-format.ts';
 import { UpgradeRow } from './UpgradeRow.tsx';
@@ -16,7 +23,9 @@ interface Props {
 export function AimUpgrades({ state, content, perSecond, dispatch, focusUnlocked }: Props) {
 	const { amount } = useFormat();
 	const pay = bodyHitPay(state, content);
-	const byPrice = [...content.aimUpgrades.values()].sort((a, b) => num(a.baseCost).cmp(b.baseCost));
+	const byPrice = [...content.aimUpgrades.values()]
+		.filter(({ id }) => isAimUpgradeShown(state, id))
+		.sort((a, b) => num(a.baseCost).cmp(b.baseCost));
 	const isFinished = ({ id, maxLevel }: AimUpgrade) =>
 		maxLevel !== undefined && countOf(state.run.upgradeLevels, id) >= maxLevel;
 	const { settled, onPress } = useSettled(byPrice.filter(isFinished).map(({ id }) => id));

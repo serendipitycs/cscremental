@@ -1,8 +1,8 @@
 import type { Content, TargetType } from '@cscremental/content';
-import type { Roll } from '../rng.ts';
+import type { RngState, Roll } from '../rng.ts';
 import type { GameState } from '../state.ts';
 import { TICKS_PER_SECOND } from '../time.ts';
-import { openTargetTypes, rangeTargetLimit } from './index.ts';
+import { bonusBotChance, openTargetTypes, rangeTargetLimit } from './index.ts';
 import { RANGE } from './numbers.ts';
 import type { RangeState, Target } from './state.ts';
 import { placeStill, rollBetween, type Room } from './targets/place.ts';
@@ -26,15 +26,33 @@ export function spawnTarget(state: GameState, content: Content): RangeState {
 
 	const placed = place(type, waiting);
 	if (!placed.value) return { ...waiting, rng: placed.rng };
-	const hits = placed.value.reduce((sum, { hitsLeft }) => sum + hitsLeft, 0);
+	const marked = markBonus(placed.value, bonusBotChance(state, content), placed.rng);
+	const hits = marked.value.reduce((sum, { hitsLeft }) => sum + hitsLeft, 0);
 	return {
 		...range,
-		rng: placed.rng,
-		targets: [...range.targets, ...placed.value],
-		nextTargetId: range.nextTargetId + placed.value.length,
+		rng: marked.rng,
+		targets: [...range.targets, ...marked.value],
+		nextTargetId: range.nextTargetId + marked.value.length,
 		nextType: null,
 		spawnTicksLeft: Math.ceil((hits * TICKS_PER_SECOND) / RANGE.maxHitsPerSecond),
 	};
+}
+
+/** Rolls only when Bonus is owned, so a run without it keeps the targets it had. */
+function markBonus(
+	targets: readonly Target[],
+	chance: number,
+	rng: RngState,
+): Roll<readonly Target[]> {
+	if (chance <= 0) return { value: targets, rng };
+	let next = rng;
+	const marked = targets.map((target) => {
+		if (target.type === 'plate') return target;
+		const roll = rollBetween(next, 0, 1);
+		next = roll.rng;
+		return roll.value < chance ? { ...target, bonus: true } : target;
+	});
+	return { value: marked, rng: next };
 }
 
 /** Rolls only when there is a choice, so runs without other types keep the targets they had. */

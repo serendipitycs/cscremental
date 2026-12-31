@@ -81,37 +81,58 @@ async function waitForTarget(page: Page, selector: string) {
 	throw new Error(`No ${selector} appeared`);
 }
 
-test('keeps the range in place when a cup is running', async ({ page }) => {
-	const idle = { ...samples.twoRecruits, run: { ...samples.twoRecruits.run, activeCup: null } };
-	await openWith(page, idle);
-	const before = (await page.getByTestId('range-stage').boundingBox())!;
-	const beforeScroll = await page.evaluate(
-		() => document.documentElement.scrollHeight - document.documentElement.clientHeight,
-	);
-	await openWith(page, samples.twoRecruits);
-	const after = (await page.getByTestId('range-stage').boundingBox())!;
-	expect(after.y).toBeCloseTo(before.y, 0);
-	expect(after.height).toBeCloseTo(before.height, 0);
-	const afterScroll = await page.evaluate(
-		() => document.documentElement.scrollHeight - document.documentElement.clientHeight,
-	);
-	expect(afterScroll).toBeLessThanOrEqual(Math.max(beforeScroll, 1));
-});
+function overlaps(
+	a: { x: number; y: number; width: number; height: number },
+	b: { x: number; y: number; width: number; height: number },
+): boolean {
+	return a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
+}
 
-test('keeps the cup banner inside the play area on a phone', async ({ page }) => {
-	await page.setViewportSize({ width: 390, height: 844 });
-	await openWith(page, samples.twoRecruits);
+/** The bar sits with the title and stays clear of the range and every bot. */
+async function expectCupBesideTitle(page: Page) {
 	const cup = page.getByRole('region', { name: 'Cup' });
+	const title = page.getByRole('heading', { name: 'Aim range', level: 1 });
 	const stage = page.getByTestId('range-stage');
 	await expect(cup).toBeVisible();
 	const cupBox = (await cup.boundingBox())!;
+	const titleBox = (await title.boundingBox())!;
 	const stageBox = (await stage.boundingBox())!;
-	expect(cupBox.y).toBeGreaterThanOrEqual(stageBox.y - 1);
-	expect(cupBox.y).toBeLessThan(stageBox.y + stageBox.height / 2);
+	expect(cupBox.y).toBeLessThan(stageBox.y);
+	expect(cupBox.y + cupBox.height).toBeLessThanOrEqual(stageBox.y + 1);
+	expect(overlaps(cupBox, stageBox)).toBe(false);
+	// Same row as the title, or wrapped under it on a narrow phone.
+	expect(cupBox.y).toBeLessThan(titleBox.y + titleBox.height + 48);
+	for (const target of await page.locator('[data-target]').all()) {
+		const box = await target.boundingBox();
+		if (box) expect(overlaps(cupBox, box), 'cup covers a bot').toBe(false);
+	}
 	const overflow = await page.evaluate(
 		() => document.documentElement.scrollWidth - document.documentElement.clientWidth,
 	);
 	expect(overflow).toBeLessThanOrEqual(0);
+}
+
+test('puts the cup bar beside the Aim range title', async ({ page }) => {
+	await openWith(page, samples.twoRecruits);
+	await expectCupBesideTitle(page);
+	const title = (await page.getByRole('heading', { name: 'Aim range', level: 1 }).boundingBox())!;
+	const cup = (await page.getByRole('region', { name: 'Cup' }).boundingBox())!;
+	expect(cup.x).toBeGreaterThan(title.x + title.width - 1);
+	expect(Math.abs(cup.y - title.y)).toBeLessThan(24);
+});
+
+test('keeps the cup bar off the bots on a phone', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await openWith(page, samples.twoRecruits);
+	await page.clock.runFor(800);
+	await expectCupBesideTitle(page);
+});
+
+test('keeps the cup bar off the bots on a narrow phone', async ({ page }) => {
+	await page.setViewportSize({ width: 320, height: 640 });
+	await openWith(page, samples.twoRecruits);
+	await page.clock.runFor(800);
+	await expectCupBesideTitle(page);
 });
 
 test('shows the time left of a running cup on the range', async ({ page }) => {

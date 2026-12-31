@@ -25,7 +25,8 @@ export function focusScore(
 ): FocusScore {
 	const type = content.targets.get(target.type);
 	const asHeadshot = RANGE.headshotMultiplier * streakBonus;
-	const score = zone === 'head' ? asHeadshot : streakBonus;
+	const bonus = target.bonus ? RANGE.bonusBotMultiplier : 1;
+	const score = (zone === 'head' ? asHeadshot : streakBonus) * bonus;
 
 	if (type?.id === 'plate' && target.hitsLeft <= 1) {
 		return { score: RANGE.plateLastHit * streakBonus, completes: 'plate', partnerHit: null };
@@ -33,14 +34,18 @@ export function focusScore(
 	if (type?.id === 'pair') {
 		if (target.partnerHit) {
 			const { missingScore } = target.partnerHit;
-			return { score: asHeadshot + missingScore, completes: 'pair', partnerHit: null };
+			return {
+				score: asHeadshot * bonus + missingScore,
+				completes: 'pair',
+				partnerHit: null,
+			};
 		}
 		const seconds = isTouch ? type.touchWindowSeconds : type.windowSeconds;
 		const ticksLeft = Math.round(seconds * TICKS_PER_SECOND);
 		return {
 			score,
 			completes: null,
-			partnerHit: { ticksLeft, missingScore: asHeadshot - score },
+			partnerHit: { ticksLeft, missingScore: asHeadshot * bonus - score },
 		};
 	}
 	const multiplier = type?.id === 'runner' ? type.focusMultiplier : 1;

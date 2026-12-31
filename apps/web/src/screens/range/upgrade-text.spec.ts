@@ -9,6 +9,8 @@ describe('gainLine', () => {
 		const hitbox = { kind: 'hitbox', now: 0.05, next: 0.1 } as const;
 		expect(gainLine(hitbox, false, amount)?.text).toBe('5% → 10% bigger');
 		expect(gainLine(hitbox, true, amount)?.text).toBe('10% bigger');
+		const bonus = { kind: 'bonus', now: 0.05, next: 0.1 } as const;
+		expect(gainLine(bonus, false, amount)?.text).toBe('5% → 10% chance');
 		const pay = { kind: 'hit-pay', now: num(2), next: num(3) } as const;
 		expect(gainLine(pay, false, amount)?.text).toBe('2 → 3 a hit');
 	});

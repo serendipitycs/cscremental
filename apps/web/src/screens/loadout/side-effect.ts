@@ -15,6 +15,7 @@ const NAMES: Readonly<Record<Modifier['stat'], string>> = {
 	awayHours: 'hours of closed-game income',
 	extraTargets: 'targets on the range',
 	headHitbox: 'headshot area',
+	bonusBots: 'bonus bots',
 };
 
 /** Such as "−5% cup prices". Side effects are fixed and small, so a plain number is enough. */

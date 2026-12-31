@@ -69,20 +69,15 @@
 	font-weight: 600;
 }
 
-.range-play {
-	position: relative;
+.range-cup {
+	display: grid;
+	gap: 0.25rem;
+	width: 100%;
 }
 
-.range-cup {
-	position: absolute;
-	top: 0.4rem;
-	left: 50%;
-	z-index: 1;
-	display: grid;
-	gap: 0.35rem;
-	width: min(100%, max(18rem, calc((100dvh - 17rem) * 1.6)));
-	transform: translateX(-50%);
-	pointer-events: none;
+.range-cup .muted {
+	font-size: 0.8125rem;
+	line-height: 1.2;
 }
 
 .range-cup-news {
@@ -158,6 +153,17 @@
 .target-head {
 	fill: var(--accent);
 	stroke: #f1ffd6;
+}
+
+/* Magenta, so a bonus bot is easy to tell from the usual green head. */
+.target-bonus .target-head {
+	fill: #f472d6;
+	stroke: #ffd6f3;
+}
+
+/* Lanes have no head, so the body carries the color. */
+.target-bonus .target-body {
+	stroke: #f472d6;
 }
 
 .target-mark {

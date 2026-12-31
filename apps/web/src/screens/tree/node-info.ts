@@ -76,6 +76,7 @@ const STATS: Record<Modifier['stat'], { readonly label: string; readonly addedAs
 	awayHours: { label: 'Time earning while closed', addedAs: ' h' },
 	extraTargets: { label: 'Targets on the range' },
 	headHitbox: { label: 'Headshot area', addedAs: '%' },
+	bonusBots: { label: 'Bonus bots', addedAs: '%' },
 };
 
 /** What this node alone gives at its current level and at the next one. */

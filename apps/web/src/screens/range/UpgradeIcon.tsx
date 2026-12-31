@@ -35,6 +35,13 @@ const ICONS: Readonly<Record<string, ReactNode>> = {
 			<path d="M6 20.5h12" />
 		</>
 	),
+	'bonus-bots': (
+		<>
+			<circle cx="8.5" cy="13" r="4.2" />
+			<circle cx="15.5" cy="11" r="4.2" />
+			<path d="M15.5 8.2v5.6M12.7 11h5.6" />
+		</>
+	),
 };
 
 const FALLBACK = (

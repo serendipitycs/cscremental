@@ -104,6 +104,26 @@ describe('shoot', () => {
 		});
 	});
 
+	it('counts a farther miss once Hitbox reaches level 5', () => {
+		const farHead = { x: HEAD.x, y: HEAD.y - 4.2 };
+		const level3 = withRun(beginner(), { upgradeLevels: { 'forgiving-hitbox': 3 } });
+		expect(send(level3, { type: 'shoot', aim: farHead }).events[0]).toMatchObject({
+			type: 'shotMissed',
+		});
+		const level5 = withRun(beginner(), { upgradeLevels: { 'forgiving-hitbox': 5 } });
+		expect(send(level5, { type: 'shoot', aim: farHead }).events[0]).toMatchObject({
+			type: 'targetHit',
+			zone: 'head',
+		});
+	});
+
+	it('pays double for a bonus bot, on a body hit and on a headshot', () => {
+		const [target] = beginner().session.range.targets;
+		const bonus = beginner({ targets: [{ ...target!, bonus: true }] });
+		expect(send(bonus, { type: 'shoot', aim: BODY }).state.run.money.toNumber()).toBe(2);
+		expect(send(bonus, { type: 'shoot', aim: HEAD }).state.run.money.toNumber()).toBe(4);
+	});
+
 	it('hits the target in a lane, wherever in the lane the shot goes', () => {
 		const [target] = beginner().session.range.targets;
 		const state = beginner({ mode: 'lanes', targets: [{ ...target!, head: null, lane: 1 }] });

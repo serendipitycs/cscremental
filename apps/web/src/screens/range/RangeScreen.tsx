@@ -5,7 +5,6 @@ import { isFocusUnlocked } from '../../game/focus.ts';
 import { expectedIncome } from '../../game/recent-shooting.ts';
 import type { ScreenProps } from '../../ui/screens.ts';
 import { AimUpgrades } from './AimUpgrades.tsx';
-import { RangeCup } from './RangeCup.tsx';
 import { latestFocusGain } from './impacts.ts';
 import { RangeStatus } from './RangeStatus.tsx';
 import { Stage } from './Stage.tsx';
@@ -38,20 +37,17 @@ export function RangeScreen(props: ScreenProps) {
 	return (
 		<div className="range-screen">
 			<div className="range-main">
-				<div className="range-play">
-					<RangeCup state={state} content={content} subscribeToEvents={subscribeToEvents} />
-					<Stage
-						range={range}
-						impacts={impacts}
-						looks={{
-							rangeBackdrop: look('rangeBackdrop'),
-							targetLook: look('targetLook'),
-							hitEffect: look('hitEffect'),
-						}}
-						shooting={shooting}
-						onSubIn={player.isIn ? null : () => dispatch({ type: 'subIn', seat: player.seat })}
-					/>
-				</div>
+				<Stage
+					range={range}
+					impacts={impacts}
+					looks={{
+						rangeBackdrop: look('rangeBackdrop'),
+						targetLook: look('targetLook'),
+						hitEffect: look('hitEffect'),
+					}}
+					shooting={shooting}
+					onSubIn={player.isIn ? null : () => dispatch({ type: 'subIn', seat: player.seat })}
+				/>
 				{isNew && player.isIn && <p className="range-hint">{startHint(range.mode)}</p>}
 				<RangeStatus
 					{...{ state, content, dispatch, focusUnlocked }}

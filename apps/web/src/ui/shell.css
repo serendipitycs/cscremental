@@ -201,6 +201,17 @@
 	min-height: 2.75rem;
 }
 
+.screen-header-extra:empty {
+	display: none;
+}
+
+.screen-header-extra {
+	flex: 1 1 10rem;
+	min-width: 0;
+	max-width: 18rem;
+	margin-left: auto;
+}
+
 .back {
 	margin: 0 -1.25rem 0 -0.75rem;
 }

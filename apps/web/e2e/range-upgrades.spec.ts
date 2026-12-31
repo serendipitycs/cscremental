@@ -21,7 +21,7 @@ async function openUpgrades(
 		[serializeGame(state, Date.parse('2027-01-01T12:00:00Z')), JSON.stringify({ textSize })],
 	);
 	await page.goto('/#range');
-	await expect(page.locator('.range-upgrade')).toHaveCount(5);
+	await expect(page.locator('.range-upgrade').first()).toBeVisible();
 	await page.clock.runFor(200);
 }
 
@@ -38,8 +38,8 @@ test('moves a bought-out upgrade down only after the player stops clicking', asy
 	}
 	await expect(headings.nth(1)).toContainText('Targets Lv 4');
 	await page.clock.runFor(1000);
-	await expect(headings.nth(4)).toContainText('Targets Lv 4');
-	await expect(headings.nth(1)).toContainText('Auto-Reload');
+	await expect(headings.last()).toContainText('Targets Lv 4');
+	await expect(row(page, 'Auto-Reload')).toBeVisible();
 	await expect(row(page, 'Auto-Reload').getByRole('button', { name: /^Buy / })).toBeEnabled();
 
 	await row(page, 'Targets').getByRole('button', { name: 'About Targets' }).hover();
@@ -56,7 +56,7 @@ test('shows each description to a mouse that moves down the icons', async ({ pag
 });
 
 test('keeps the keyboard on an upgrade that it bought out', async ({ page }) => {
-	await openUpgrades(page, {});
+	await openUpgrades(page, { 'extra-targets': 1 });
 	const upgrade = row(page, 'Auto-Reload');
 	await upgrade.getByRole('button', { name: /^Buy / }).focus();
 	await page.keyboard.press('Enter');
@@ -75,7 +75,7 @@ for (const width of [320, 390, 1280]) {
 		}) => {
 			await page.setViewportSize({ width, height: 844 });
 			// Locked, for sale, bought out and special all at once.
-			await openUpgrades(page, { 'hit-pay': 40, 'extra-targets': 4 }, textSize);
+			await openUpgrades(page, { 'hit-pay': 40, 'extra-targets': 4, 'auto-reload': 1 }, textSize);
 			const {
 				heights,
 				wide,
@@ -102,3 +102,16 @@ for (const width of [320, 390, 1280]) {
 		});
 	}
 }
+
+test('starts a first run with only Grip', async ({ page }) => {
+	await openUpgrades(page, {});
+	await expect(page.locator('.range-upgrade')).toHaveCount(1);
+	await expect(page.locator('.range-upgrade h3')).toContainText('Grip');
+});
+
+test('shows Targets after the first Grip purchase', async ({ page }) => {
+	await openUpgrades(page, { 'hit-pay': 1 });
+	await expect(row(page, 'Grip')).toBeVisible();
+	await expect(row(page, 'Targets')).toBeVisible();
+	await expect(page.locator('.range-upgrade')).toHaveCount(2);
+});

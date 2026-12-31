@@ -21,7 +21,11 @@ function show(state: GameState, focusUnlocked: boolean): string {
 
 describe('AimUpgrades', () => {
 	it('says that Hold to Fire opens the first seat', () => {
-		const html = show(createGameState('seed'), false);
+		const start = createGameState('seed');
+		const html = show(
+			{ ...start, run: { ...start.run, upgradeLevels: { 'auto-reload': 1 } } },
+			false,
+		);
 		expect(html).toContain('Opens the entry seat, which starts the team.');
 		expect(html).toContain(
 			'aria-label="About hold-to-fire, a special upgrade that opens the entry seat"',
@@ -51,6 +55,29 @@ describe('AimUpgrades', () => {
 		expect(html).toContain('Test content: hit-pay');
 		expect(html).toContain('role="tooltip"');
 		expect(html).not.toContain('<p class="muted">Test content: hit-pay</p>');
+	});
+
+	it('starts a first run with only Grip, then opens the next after a purchase', () => {
+		const start = show(createGameState('seed'), false);
+		expect(start).toContain('About hit-pay');
+		expect(start).not.toContain('About extra-targets');
+		expect(start).not.toContain('About bonus-bots');
+		const afterGrip = createGameState('seed');
+		const html = show(
+			{ ...afterGrip, run: { ...afterGrip.run, upgradeLevels: { 'hit-pay': 1 } } },
+			false,
+		);
+		expect(html).toContain('About extra-targets');
+		expect(html).not.toContain('About auto-reload');
+	});
+
+	it('still shows an upgrade an old save already owns', () => {
+		const start = createGameState('seed');
+		const html = show(
+			{ ...start, run: { ...start.run, upgradeLevels: { 'forgiving-hitbox': 2 } } },
+			false,
+		);
+		expect(html).toContain('About forgiving-hitbox');
 	});
 
 	it('points to the team once that seat is open and empty', () => {

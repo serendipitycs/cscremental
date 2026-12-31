@@ -1,6 +1,7 @@
 import {
 	applyCommand,
 	bodyHitPay,
+	bonusBotChance,
 	headHitboxScale,
 	num,
 	rangeTargetLimit,
@@ -14,6 +15,7 @@ import { hitsFillFocus, lastGain, upgradeGain } from './upgrade-gain.ts';
 const hitPay = content.aimUpgrades.get('hit-pay')!;
 const targets = content.aimUpgrades.get('extra-targets')!;
 const hitbox = content.aimUpgrades.get('forgiving-hitbox')!;
+const bonus = content.aimUpgrades.get('bonus-bots')!;
 
 /** With enough cash for every level. */
 const withLevels = (upgradeLevels: Record<string, number>, mode: AimMode): GameState => ({
@@ -57,6 +59,7 @@ describe('upgradeGain', () => {
 			[hitPay, (state: GameState) => bodyHitPay(state, content)],
 			[targets, (state: GameState) => rangeTargetLimit(state, content, 'mouse')],
 			[hitbox, (state: GameState) => headHitboxScale(state, content) - 1],
+			[bonus, (state: GameState) => bonusBotChance(state, content)],
 		] as const) {
 			let state = withLevels({ [upgrade.id]: 0 }, 'mouse');
 			for (let level = 1; level <= upgrade.maxLevel!; level++) {

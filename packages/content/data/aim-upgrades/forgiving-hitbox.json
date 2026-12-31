@@ -1,9 +1,9 @@
 {
 	"id": "forgiving-hitbox",
 	"name": "Hitbox",
-	"description": "Shots that just miss the head still count. The hitbox gets 10% wider per level, up to 30%.",
+	"description": "Shots that just miss the head still count. The hitbox gets 10% wider per level, up to 50%.",
 	"baseCost": "400",
 	"costGrowth": 8,
-	"maxLevel": 3,
+	"maxLevel": 5,
 	"modifiers": [{ "stat": "headHitbox", "op": "add", "value": "0.1" }]
 }

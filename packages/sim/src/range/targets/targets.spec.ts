@@ -336,6 +336,7 @@ describe('a runner', () => {
 			body: behind,
 			head: null,
 			speed: 0,
+			bonus: false,
 		};
 		const state = only('runner', { targets: [runner!, still] });
 		expect(shoot(state, { x: behind.x + bodyRadius - 1, y: body.y }).hit?.targetId).toBe(99);
