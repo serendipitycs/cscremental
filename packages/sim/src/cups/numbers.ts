@@ -1,3 +1,6 @@
+/** Seconds a kill takes off the running cup. Body and head both count, and only while a cup runs. */
+export const CUP_KILL_SECONDS = 0.5;
+
 /** How the Coach plays. All of these are guesses, and most come from the pacing model. */
 export const COACH = {
 	/** He buys a case when it costs at most this many seconds of income. */
